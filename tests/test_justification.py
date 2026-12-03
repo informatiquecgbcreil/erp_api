@@ -25,13 +25,35 @@ def _login_role(app, email, role_code, secteur=None):
     return c
 
 
+def _mois_de_reference(aujourd_hui=None):
+    """Premier jour du dernier mois dont le 12 est déjà passé.
+
+    Les séances du montage tombent le 5 et le 12 : placées dans le mois
+    courant, elles étaient dans le futur du 1er au 11, donc « non tenues »,
+    et le dossier de justification n'affichait plus les publics touchés —
+    le test échouait un tiers du mois.
+    """
+    jour = aujourd_hui or dt.date.today()
+    if jour.day >= 12:
+        return jour.replace(day=1)
+    return (jour.replace(day=1) - dt.timedelta(days=1)).replace(day=1)
+
+
+def test_mois_de_reference_toujours_passe():
+    for jour in (dt.date(2026, 1, 3), dt.date(2026, 3, 11), dt.date(2026, 3, 12), dt.date(2026, 12, 31)):
+        mois = _mois_de_reference(jour)
+        assert mois.day == 1 and mois.replace(day=12) <= jour
+    assert _mois_de_reference(dt.date(2026, 1, 3)) == dt.date(2025, 12, 1)
+
+
 def _montage(app, *, suf, annee=None):
-    """Subvention + atelier financé + 2 séances du mois courant + présences."""
+    """Subvention + atelier financé + 2 séances passées d'un même mois + présences."""
     from app.extensions import db
     from app.models import (AtelierActivite, Participant, PresenceActivite,
                             SessionActivite, Subvention, SubventionAtelier)
     today = dt.date.today()
-    annee = annee or today.year
+    mois = _mois_de_reference(today)
+    annee = annee or mois.year
     with app.app_context():
         sect = f"Just{suf}"
         sub = Subvention(nom=f"ProjetASL{suf}", secteur=sect, annee_exercice=annee,
@@ -40,16 +62,16 @@ def _montage(app, *, suf, annee=None):
         db.session.add_all([sub, at]); db.session.flush()
         db.session.add(SubventionAtelier(subvention_id=sub.id, atelier_id=at.id, poids_pct=100.0))
         s1 = SessionActivite(atelier_id=at.id, secteur=sect, session_type="COLLECTIF",
-                             date_session=today.replace(day=5), heure_debut="14:00", heure_fin="16:00")
+                             date_session=mois.replace(day=5), heure_debut="14:00", heure_fin="16:00")
         s2 = SessionActivite(atelier_id=at.id, secteur=sect, session_type="COLLECTIF",
-                             date_session=today.replace(day=12), heure_debut="10:00", heure_fin="11:30")
+                             date_session=mois.replace(day=12), heure_debut="10:00", heure_fin="11:30")
         db.session.add_all([s1, s2]); db.session.flush()
         p = Participant(nom=f"Benef{suf}", prenom="A", genre="Femme",
                         date_naissance=dt.date(today.year - 30, 1, 1))
         db.session.add(p); db.session.flush()
         db.session.add(PresenceActivite(session_id=s1.id, participant_id=p.id))
         db.session.commit()
-        return {"sub_id": sub.id, "atelier_id": at.id, "secteur": sect, "pid": p.id}
+        return {"sub_id": sub.id, "atelier_id": at.id, "secteur": sect, "pid": p.id, "mois": mois}
 
 
 # ---------- 1. Feuille de temps ----------
@@ -57,8 +79,7 @@ def _montage(app, *, suf, annee=None):
 def test_feuille_de_temps_seances_et_totaux(app, admin_client):
     suf = uuid.uuid4().hex[:6]
     m = _montage(app, suf=suf)
-    today = dt.date.today()
-    du, au = today.replace(day=1), today.replace(day=28)
+    du, au = m["mois"], m["mois"].replace(day=28)
 
     r = admin_client.get(f"/subvention/{m['sub_id']}/feuille-de-temps?du={du}&au={au}")
     body = r.get_data(as_text=True)
@@ -72,8 +93,7 @@ def test_feuille_de_temps_seances_et_totaux(app, admin_client):
 def test_feuille_de_temps_preparation_forfaitaire(app, admin_client):
     suf = uuid.uuid4().hex[:6]
     m = _montage(app, suf=suf)
-    today = dt.date.today()
-    du, au = today.replace(day=1), today.replace(day=28)
+    du, au = m["mois"], m["mois"].replace(day=28)
 
     body = admin_client.get(
         f"/subvention/{m['sub_id']}/feuille-de-temps?du={du}&au={au}&prep=30"
@@ -88,22 +108,21 @@ def test_feuille_de_temps_inclut_les_creneaux_du_projet(app, admin_client):
     from app.models import AgendaCreneau, User
     suf = uuid.uuid4().hex[:6]
     m = _montage(app, suf=suf)
-    today = dt.date.today()
     with app.app_context():
         uid = User.query.first().id
         db.session.add(AgendaCreneau(
             user_id=uid, type_creneau="reunion", titre=f"CoPil{suf}",
-            date_creneau=today.replace(day=8), heure_debut="09:00", heure_fin="11:00",
+            date_creneau=m["mois"].replace(day=8), heure_debut="09:00", heure_fin="11:00",
             subvention_id=m["sub_id"],
         ))
         # Créneau NON rattaché : ne doit pas apparaître
         db.session.add(AgendaCreneau(
             user_id=uid, type_creneau="reunion", titre=f"HorsProjet{suf}",
-            date_creneau=today.replace(day=8), heure_debut="09:00", heure_fin="10:00",
+            date_creneau=m["mois"].replace(day=8), heure_debut="09:00", heure_fin="10:00",
         ))
         db.session.commit()
 
-    du, au = today.replace(day=1), today.replace(day=28)
+    du, au = m["mois"], m["mois"].replace(day=28)
     body = admin_client.get(
         f"/subvention/{m['sub_id']}/feuille-de-temps?du={du}&au={au}"
     ).get_data(as_text=True)
@@ -186,16 +205,16 @@ def test_dossier_demographie_depenses_benevolat(app, admin_client):
     from app.models import BenevoleHeures, Depense, DepenseAffectation, Participant
     suf = uuid.uuid4().hex[:6]
     m = _montage(app, suf=suf)
-    today = dt.date.today()
     with app.app_context():
         # Dépense imputée à la subvention
-        dep = Depense(libelle=f"Fournitures{suf}", montant=180.0, date_paiement=today)
+        jour = m["mois"].replace(day=12)
+        dep = Depense(libelle=f"Fournitures{suf}", montant=180.0, date_paiement=jour)
         db.session.add(dep); db.session.flush()
         db.session.add(DepenseAffectation(depense_id=dep.id, subvention_id=m["sub_id"], montant=180.0))
         # Bénévolat sur le secteur
         benevole = Participant(nom=f"Benevole{suf}", prenom="B", est_benevole=True)
         db.session.add(benevole); db.session.flush()
-        db.session.add(BenevoleHeures(participant_id=benevole.id, date_action=today,
+        db.session.add(BenevoleHeures(participant_id=benevole.id, date_action=jour,
                                       heures=6.0, secteur=m["secteur"]))
         db.session.commit()
 
