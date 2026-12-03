@@ -23,6 +23,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from app.extensions import db
 from app.models import Participant, PresenceActivite, Quartier, SessionActivite
+from app.services.code_pseudonyme import assurer_codes
 from app.services.presences_comptees import seance_tenue
 from app.utils.xlsx_safe import Formule
 
@@ -44,6 +45,24 @@ LIGNES_LIBRES = 15          # pour ajouter une personne oubliée
 # Mieux vaut refuser clairement que livrer un classeur tronqué.
 COUT_MAX = 1_200_000        # ordre de grandeur du nombre de cellules calculées
 SEANCES_MAX = 16_000
+
+# Pseudonymisé : le code prend la place du nom ; prénom et naissance ne sont
+# pas exportés (colonnes vides et masquées, gardées pour ne pas décaler les formules).
+COLONNES_PSEUDONYMISE = ("Code personne", "Prénom (non exporté)", "Genre", "Naissance (non exportée)",
+                         "Année (non exportée)", "Âge") + COLONNES_FICHE[6:]
+
+CONSIGNE_NOMINATIF = ("Saisissez ici uniquement l’identité et les pointages (P présent, R retard, "
+                      "E excusé ; vide = non pointé). Ne déplacez pas et ne triez pas des cellules isolées.")
+CONSIGNE_PSEUDONYMISE = ("Saisissez ici uniquement les pointages (P présent, R retard, E excusé ; vide = non "
+                         "pointé) et, si besoin, le genre, l’âge ou le quartier. Le code personne se retrouve "
+                         "avec la recherche de l’ERP. Ne déplacez pas et ne triez pas des cellules isolées.")
+AVERTISSEMENT_NOMINATIF = ("Classeur nominatif à usage interne : ne le transmettez ni à l’extérieur ni à un "
+                           "outil d’IA en ligne. Les corrections faites ici ne remontent pas dans l’ERP : "
+                           "reportez-les dans l’ERP.")
+AVERTISSEMENT_PSEUDONYMISE = ("Classeur pseudonymisé : ni nom, ni prénom, ni date de naissance, mais il reste des "
+                              "données personnelles (code, âge, quartier, venues). Gardez-le en interne et ne le "
+                              "transmettez ni à l’extérieur ni à un outil d’IA en ligne. Les corrections se "
+                              "reportent dans l’ERP.")
 
 NON_RENSEIGNE = "Non renseigné"
 GENRES = ("Femmes", "Hommes", "Autre / non renseigné")
@@ -182,17 +201,17 @@ def _ecrire_referentiel(feuille, quartiers):
 
 
 def _ecrire_general(feuille, flt, personnes, seances, blocs, pointages, libelles_quartiers,
-                    nb_quartiers, derniere_ligne):
+                    nb_quartiers, derniere_ligne, pseudonymise=False, codes=None):
     titre_seance = _titres_seances(seances)
     fin_seances = lettre(COL_SEANCES + len(seances) - 1)
     perimetre = f"Secteur : {_resolve_secteur_scope(flt) or 'Tous'} · Période : {_export_period_label(flt)}"
 
     # En-tête et compteurs de tête.
-    _texte(feuille["A1"], "Magatomatique dynamique · Général")
+    _texte(feuille["A1"], "Magatomatique dynamique pseudonymisé · Général" if pseudonymise
+           else "Magatomatique dynamique · Général")
     feuille["A1"].font = Font(size=16, bold=True, color="17534A")
     _texte(feuille["A2"], perimetre)
-    _texte(feuille["A3"], "Saisissez ici uniquement l’identité et les pointages (P présent, R retard, "
-                          "E excusé ; vide = non pointé). Ne déplacez pas et ne triez pas des cellules isolées.")
+    _texte(feuille["A3"], CONSIGNE_PSEUDONYMISE if pseudonymise else CONSIGNE_NOMINATIF)
     _texte(feuille["A4"], "Personnes différentes")
     feuille["B4"] = Formule(f'=COUNTIF({PRESENCES}{PREMIERE_LIGNE}:{PRESENCES}{derniere_ligne},">0")')
     _texte(feuille["C4"], "Présences")
@@ -202,11 +221,10 @@ def _ecrire_general(feuille, flt, personnes, seances, blocs, pointages, libelles
     _texte(feuille["A5"], "Âge calculé au")
     feuille["B5"] = flt.date_to or date.today()
     feuille["B5"].number_format = "dd/mm/yyyy"
-    _texte(feuille["A6"], f"Classeur nominatif à usage interne : ne le transmettez ni à l’extérieur ni à un "
-                          f"outil d’IA en ligne. Les corrections faites ici ne remontent pas dans l’ERP : "
-                          f"reportez-les dans l’ERP. {LIGNES_LIBRES} lignes libres pour ajouter des personnes.")
+    _texte(feuille["A6"], (AVERTISSEMENT_PSEUDONYMISE if pseudonymise else AVERTISSEMENT_NOMINATIF)
+           + f" {LIGNES_LIBRES} lignes libres pour ajouter des personnes.")
 
-    _entetes(feuille, LIGNE_ENTETES, COLONNES_FICHE)
+    _entetes(feuille, LIGNE_ENTETES, COLONNES_PSEUDONYMISE if pseudonymise else COLONNES_FICHE)
     for libelle, colonne_depart, seances_bloc in blocs:
         _texte(feuille.cell(LIGNE_ATELIERS, colonne_depart), libelle)
         _entetes(feuille, LIGNE_ENTETES, [titre_seance[s.id] for s in seances_bloc], colonne_depart)
@@ -215,6 +233,10 @@ def _ecrire_general(feuille, flt, personnes, seances, blocs, pointages, libelles
         feuille.column_dimensions[lettre(colonne)].width = 15
     feuille.freeze_panes = f"{lettre(COL_SEANCES)}{PREMIERE_LIGNE}"
     feuille.sheet_view.zoomScale = 85
+    if pseudonymise:
+        # Colonnes vides (rien n'y est écrit), masquées pour alléger la grille.
+        for colonne in (PRENOM, NAISSANCE, ANNEE):
+            feuille.column_dimensions[colonne].hidden = True
 
     # Listes déroulantes : genre, quartier, pointage.
     _liste_deroulante(feuille, f"{GENRE}{PREMIERE_LIGNE}:{GENRE}{derniere_ligne}",
@@ -232,8 +254,8 @@ def _ecrire_general(feuille, flt, personnes, seances, blocs, pointages, libelles
     for ligne in range(PREMIERE_LIGNE, derniere_ligne + 1):
         rang = ligne - PREMIERE_LIGNE
         personne = personnes[rang] if rang < len(personnes) else None
-        _ecrire_fiche(feuille, ligne, personne, date_age, libelles_quartiers)
-        _ecrire_formules_fiche(feuille, ligne, referentiel, fin_seances if seances else None)
+        _ecrire_fiche(feuille, ligne, personne, date_age, libelles_quartiers, pseudonymise, codes)
+        _ecrire_formules_fiche(feuille, ligne, referentiel, fin_seances if seances else None, pseudonymise)
 
     # Ligne 5 au-dessus de chaque séance : nombre de venues, repris par les vues atelier.
     for colonne in range(COL_SEANCES, COL_SEANCES + len(seances)):
@@ -258,18 +280,27 @@ def _titres_seances(seances):
     return titres
 
 
-def _ecrire_fiche(feuille, ligne, personne, date_age, libelles_quartiers):
-    """Cases de saisie d'une personne (vides pour les lignes libres)."""
+def _ecrire_fiche(feuille, ligne, personne, date_age, libelles_quartiers, pseudonymise=False, codes=None):
+    """Cases de saisie d'une personne (vides pour les lignes libres).
+
+    Pseudonymisé : le code remplace le nom ; prénom et naissance ne sont pas
+    écrits du tout (une colonne masquée n'est pas une protection) ; l'âge
+    exact, calculé ici, devient une case de saisie."""
     valeurs = {}
     if personne:
-        valeurs = {NOM: personne.nom, PRENOM: personne.prenom,
+        valeurs = {NOM: codes[personne.id] if pseudonymise else personne.nom,
+                   PRENOM: None if pseudonymise else personne.prenom,
                    GENRE: _participant_genre_bucket(personne, date_age),
                    QUARTIER: libelles_quartiers.get(personne.quartier_id)}
     for colonne in (NOM, PRENOM, GENRE, QUARTIER):
         cellule = feuille[f"{colonne}{ligne}"]
         cellule.fill = FOND_SAISIE
         _texte(cellule, valeurs.get(colonne))
-    if personne:
+    if pseudonymise:
+        feuille[f"{AGE}{ligne}"].fill = FOND_SAISIE
+        if personne:
+            feuille[f"{AGE}{ligne}"] = age_au(personne, date_age)
+    elif personne:
         feuille[f"{NAISSANCE}{ligne}"] = personne.date_naissance
         feuille[f"{ANNEE}{ligne}"] = personne.annee_naissance
     feuille[f"{NAISSANCE}{ligne}"].number_format = "dd/mm/yyyy"
@@ -277,15 +308,30 @@ def _ecrire_fiche(feuille, ligne, personne, date_age, libelles_quartiers):
     feuille[f"{ANNEE}{ligne}"].fill = FOND_SAISIE
 
 
-def _ecrire_formules_fiche(feuille, ligne, referentiel, fin_seances):
+def age_au(personne, reference):
+    """Âge exact au jour de référence, avec la règle de la formule de Général."""
+    naissance = personne.date_naissance
+    if naissance:
+        if naissance > reference:
+            return None
+        return reference.year - naissance.year - ((reference.month, reference.day) < (naissance.month, naissance.day))
+    annee = personne.annee_naissance
+    if annee and 1900 <= annee <= reference.year and (reference.month, reference.day) == (12, 31):
+        return reference.year - annee
+    return None
+
+
+def _ecrire_formules_fiche(feuille, ligne, referentiel, fin_seances, pseudonymise=False):
     d, e, g, i = (f"{c}{ligne}" for c in (NAISSANCE, ANNEE, QUARTIER, PRESENCES))
     # Âge au dernier jour du périmètre (B5). Une année seule ne donne un âge
     # exact qu'à un arrêté au 31 décembre : sinon on laisse vide plutôt que
-    # d'inventer une date de naissance.
-    feuille[f"{AGE}{ligne}"] = Formule(
-        f'=IF(ISNUMBER({d}),IF({d}>$B$5,"",YEAR($B$5)-YEAR({d})'
-        f'-IF(MONTH($B$5)*100+DAY($B$5)<MONTH({d})*100+DAY({d}),1,0)),'
-        f'IF(AND(ISNUMBER({e}),{e}>=1900,{e}<=YEAR($B$5),MONTH($B$5)=12,DAY($B$5)=31),YEAR($B$5)-{e},""))')
+    # d'inventer une date de naissance. Même règle que age_au() ci-dessous,
+    # qui sert quand la date de naissance n'est pas exportée.
+    if not pseudonymise:
+        feuille[f"{AGE}{ligne}"] = Formule(
+            f'=IF(ISNUMBER({d}),IF({d}>$B$5,"",YEAR($B$5)-YEAR({d})'
+            f'-IF(MONTH($B$5)*100+DAY($B$5)<MONTH({d})*100+DAY({d}),1,0)),'
+            f'IF(AND(ISNUMBER({e}),{e}>=1900,{e}<=YEAR($B$5),MONTH($B$5)=12,DAY($B$5)=31),YEAR($B$5)-{e},""))')
     # Les jokers ~ * ? d'un nom de quartier sont neutralisés pour la recherche.
     recherche = f'SUBSTITUTE(SUBSTITUTE(SUBSTITUTE({g},"~","~~"),"*","~*"),"?","~?")'
     feuille[f"{RESIDENCE}{ligne}"] = Formule(
@@ -295,7 +341,8 @@ def _ecrire_formules_fiche(feuille, ligne, referentiel, fin_seances):
     feuille[i] = Formule(f'=IF(AND({NOM}{ligne}="",{PRENOM}{ligne}=""),0,{venues})')
 
 
-def _ecrire_vue_atelier(classeur, general, libelle, colonne_depart, seances, derniere_ligne):
+def _ecrire_vue_atelier(classeur, general, libelle, colonne_depart, seances, derniere_ligne,
+                        pseudonymise=False):
     """Onglet en lecture seule : les personnes venues à cet atelier, lues dans Général.
 
     Quatre colonnes d'aide masquées permettent de lister ces personnes sans
@@ -308,10 +355,13 @@ def _ecrire_vue_atelier(classeur, general, libelle, colonne_depart, seances, der
     feuille["A3"], feuille["A4"], feuille["A5"] = "Personnes différentes", "Présences", "Présences par séance"
     for rang in range(len(seances)):
         feuille.cell(5, 8 + rang, Formule(f"={g}{lettre(colonne_depart + rang)}5"))
-    _entetes(feuille, LIGNE_ENTETES, ["Nom", "Prénom", "Genre", "Âge", "Quartier · commune", "Résidence QPV", "Présences"]
+    identite = ["Code personne", "Prénom (non exporté)"] if pseudonymise else ["Nom", "Prénom"]
+    _entetes(feuille, LIGNE_ENTETES, identite + ["Genre", "Âge", "Quartier · commune", "Résidence QPV", "Présences"]
              + [general.cell(LIGNE_ENTETES, colonne_depart + rang).value for rang in range(len(seances))])
     feuille.freeze_panes = f"H{PREMIERE_LIGNE}"
     feuille.protection.sheet = True
+    if pseudonymise:
+        feuille.column_dimensions["B"].hidden = True
     _largeurs(feuille, "ABCDEFG", (23, 21, 24, 10, 38, 19, 12))
 
     venues, cumul, rang_si_venu, source = (lettre(8 + len(seances) + k) for k in range(4))
@@ -393,7 +443,10 @@ def _ecrire_synthese(feuille, flt, general, vues, derniere_ligne):
 # Point d'entrée
 # --------------------------------------------------------------------------
 
-def construire_magatomatique_dynamique(flt):
+def construire_magatomatique_dynamique(flt, *, pseudonymise=False, resume=None):
+    """Construit le classeur. ``pseudonymise`` : code à la place du nom, ni
+    prénom ni date de naissance, âge exact conservé (bilans). ``resume``,
+    s'il est fourni, reçoit des compteurs pour le journal d'audit."""
     # Même règle d'imputation par secteur et même sélection d'ateliers que Stats Impact.
     if _resolve_secteur_scope(flt) == "__restricted__":
         raise PermissionError("Périmètre nominatif non autorisé")
@@ -407,8 +460,15 @@ def construire_magatomatique_dynamique(flt):
                                        "moins d’ateliers. L’export classique reste disponible.")
     personnes = (Participant.query.filter(Participant.id.in_(ids_personnes))
                  .order_by(Participant.nom, Participant.prenom, Participant.id).all()) if ids_personnes else []
+    codes = {}
+    if pseudonymise:
+        codes = assurer_codes(personnes)
+        # Trié par code : un tri par nom laisserait deviner les initiales.
+        personnes.sort(key=lambda p: codes[p.id])
     quartiers = Quartier.query.order_by(Quartier.ville, Quartier.nom).all()
     derniere_ligne = PREMIERE_LIGNE + nb_lignes - 1
+    if resume is not None:
+        resume.update(personnes=len(personnes), seances=len(seances), ateliers=len(blocs))
 
     classeur = Workbook()
     # Recalcul complet à l'ouverture : les valeurs ne sont pas précalculées.
@@ -421,8 +481,9 @@ def construire_magatomatique_dynamique(flt):
 
     libelles_quartiers = _ecrire_referentiel(referentiel, quartiers)
     _ecrire_general(general, flt, personnes, seances, blocs, pointages, libelles_quartiers,
-                    len(quartiers), derniere_ligne)
-    vues = [(libelle, _ecrire_vue_atelier(classeur, general, libelle, colonne_depart, seances_bloc, derniere_ligne),
+                    len(quartiers), derniere_ligne, pseudonymise, codes)
+    vues = [(libelle, _ecrire_vue_atelier(classeur, general, libelle, colonne_depart, seances_bloc,
+                                          derniere_ligne, pseudonymise),
              len(seances_bloc))
             for libelle, colonne_depart, seances_bloc in blocs]
     _ecrire_synthese(synthese, flt, general, vues, derniere_ligne)

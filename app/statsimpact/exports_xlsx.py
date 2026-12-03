@@ -849,6 +849,21 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
     return wb
 
 
+def _journaliser_export(action, flt, **details):
+    """Trace d'un export de données personnelles : qui, quand, quel périmètre.
+
+    Jamais de nom ni de code de personne dans le journal : seulement le
+    périmètre et des compteurs."""
+    from app.services.audit import journaliser
+    journaliser(action, cible="stats-impact", details={
+        "secteur": flt.secteur or "tous",
+        "du": flt.date_from.isoformat() if flt.date_from else None,
+        "au": flt.date_to.isoformat() if flt.date_to else None,
+        "ateliers": sorted(flt.atelier_ids or []) or "tous",
+        **details,
+    })
+
+
 @bp.route("/stats-impact/export-fidele.xlsx", methods=["GET"])
 @login_required
 def export_fidele_xlsx():
@@ -861,6 +876,7 @@ def export_fidele_xlsx():
     bio = BytesIO()
     wb.save(bio)
     bio.seek(0)
+    _journaliser_export("statsimpact.export_fidele", flt)
     return send_file(
         bio,
         as_attachment=True,
@@ -903,6 +919,7 @@ def magatomatique_export_csv():
         }
         writer.writerow([CSV_FIELD_MAP[f]["getter"](ctx) for f in fields])
 
+    _journaliser_export("statsimpact.export_csv", flt, colonnes=fields)
     csv_name = f"magatomatique_export_{_export_period_slug(flt)}.csv"
     resp = Response(output.getvalue(), mimetype="text/csv")
     resp.headers["Content-Disposition"] = f"attachment; filename={csv_name}"
@@ -936,8 +953,10 @@ def magatomatique_dynamique_xlsx():
         abort(403, description="La sélection d’ateliers ne correspond pas au périmètre autorisé.")
     if flt.date_from and flt.date_to and flt.date_from > flt.date_to:
         abort(400, description="La date de début est postérieure à la date de fin.")
+    pseudonymise = (request.args.get("pseudonymise") or "").strip().lower() in ("1", "oui", "true", "on")
+    resume = {}
     try:
-        wb = construire_magatomatique_dynamique(flt)
+        wb = construire_magatomatique_dynamique(flt, pseudonymise=pseudonymise, resume=resume)
     except ExportDynamiqueTropGrand as exc:
         abort(422, description=str(exc))
     except PermissionError:
@@ -945,8 +964,11 @@ def magatomatique_dynamique_xlsx():
     bio = BytesIO()
     wb.save(bio)
     bio.seek(0)
+    _journaliser_export("statsimpact.export_dynamique", flt,
+                        mode="pseudonymisé" if pseudonymise else "nominatif", **resume)
+    prefixe = "magatomatique_dynamique_pseudonymise" if pseudonymise else "magatomatique_dynamique"
     response = send_file(bio, as_attachment=True,
-                         download_name=_magatomatique_filename("magatomatique_dynamique", flt),
+                         download_name=_magatomatique_filename(prefixe, flt),
                          mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -987,6 +1009,7 @@ def magatomatique_export():
 
         prefix = "magatomatique_par_atelier" if export_mode in ("per_atelier", "per-atelier", "atelier") else "magatomatique_complet"
         filename = _magatomatique_filename(prefix, flt)
+        _journaliser_export("statsimpact.export_magatomatique", flt, mode=export_mode)
         return send_file(
             bio,
             as_attachment=True,
@@ -1089,6 +1112,7 @@ def magatomatique_export():
     bio.seek(0)
 
     filename = _magatomatique_filename("magatomatique_simple", flt)
+    _journaliser_export("statsimpact.export_magatomatique", flt, mode=export_mode)
     return send_file(
         bio,
         as_attachment=True,

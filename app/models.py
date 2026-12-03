@@ -1532,6 +1532,14 @@ class Participant(db.Model):
         )
 
     @property
+    def code_pseudonyme(self):
+        """Code des exports pseudonymisés (« P-7K3Q9X »), ou None s'il n'en a pas."""
+        if self.id is None:
+            return None
+        return (db.session.query(CodePseudonyme.code)
+                .filter(CodePseudonyme.participant_id == self.id).scalar())
+
+    @property
     def is_qpv(self):
         """La personne habite-t-elle un quartier prioritaire ?
 
@@ -1672,6 +1680,24 @@ class InsertionNiveauRef(db.Model):
 
     def __repr__(self) -> str:
         return f"<InsertionNiveauRef {self.label}>"
+
+
+class CodePseudonyme(db.Model):
+    """Table de correspondance fiche ↔ code des exports pseudonymisés.
+
+    Table à part plutôt que colonne sur participant : la correspondance est
+    ce qui rend des données pseudonymisées réidentifiables, elle se garde à
+    l'écart des fiches ; et la table participant reste inchangée pour les
+    bases et les outils qui la lisent. Voir app/services/code_pseudonyme.py.
+    """
+
+    __tablename__ = "participant_code_pseudonyme"
+    __table_args__ = (db.Index("uq_participant_code_pseudonyme_code", "code", unique=True),)
+
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id", ondelete="CASCADE"),
+                               primary_key=True)
+    code = db.Column(db.String(12), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
 class ParticipantInsertionProfile(db.Model):
