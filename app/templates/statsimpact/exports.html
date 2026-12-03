@@ -33,6 +33,12 @@
     <h2 class="section-title">Exports rapides</h2>
     <ul class="muted" style="margin:0 0 14px; padding-left:18px;"><li><strong>CSV défaut</strong> : 1 ligne = 1 présence (participant × session).</li><li><strong>XLSX Magatomatique</strong> : synthèse + (optionnel) matrice.</li><li><strong>XLSX annuel</strong> : 1 feuille par atelier avec matrice participants × sessions.</li></ul>
     <div class="inline-actions"><a class="btn ok" href="{{ url_for('statsimpact.magatomatique_export') }}?{{ request.query_string.decode('utf-8') }}">Exporter XLSX (Magatomatique)</a><a class="btn" href="{{ url_for('statsimpact.magatomatique_export') }}?{{ request.query_string.decode('utf-8') }}&export_mode=per_atelier">XLSX annuel</a><a class="btn" href="{{ url_for('statsimpact.magatomatique_export_csv') }}?{{ request.query_string.decode('utf-8') }}">Exporter CSV</a></div>
+    {% if can("participants:view") or can("participants:view_all") %}
+    <div class="inline-actions">
+      <a class="btn" href="{{ url_for('statsimpact.magatomatique_dynamique_xlsx') }}?{{ export_qs }}">Magatomatique dynamique (.xlsx)</a>
+      <span class="muted">Nominatif, usage interne. Corriger dans Général ; aucun retour dans l’ERP.</span>
+    </div>
+    {% endif %}
   </div>
   <div class="section-card compact">
     <div class="table-toolbar"><h2 class="section-title" style="margin:0">CSV sur mesure</h2><div class="inline-actions"><button class="btn" type="button" data-csv-select="all">Tout sélectionner</button><button class="btn" type="button" data-csv-select="none">Tout désélectionner</button></div></div>

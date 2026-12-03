@@ -909,6 +909,49 @@ def magatomatique_export_csv():
     return resp
 
 
+@bp.route("/stats-impact/magatomatique-dynamique.xlsx", methods=["GET"])
+@login_required
+def magatomatique_dynamique_xlsx():
+    from .engine import _parse_date, _parse_int_list, _selected_atelier_ids
+    from .export_dynamique import ExportDynamiqueTropGrand, construire_magatomatique_dynamique
+
+    if not _can_view() or not (can("participants:view") or can("participants:view_all")):
+        abort(403)
+    full_scope = can("scope:all_secteurs") and can("participants:view_all")
+    own = (getattr(current_user, "secteur_assigne", None) or "").strip()
+    if not full_scope and not own:
+        abort(403)
+    # Un filtre invalide ne doit pas élargir le périmètre d'un export nominatif.
+    for key in ("date_from", "date_to"):
+        if request.args.get(key) and _parse_date(request.args[key]) is None:
+            abort(400, description="La période contient une date non valide.")
+    requested = [v for k in ("atelier_ids", "atelier_id", "atelier")
+                 for v in request.args.getlist(k) if v.strip() and v.strip().lower() not in ("all","none")]
+    if any(not _parse_int_list([v]) for v in requested):
+        abort(400, description="Sélection d’ateliers non valide.")
+    flt = _ensure_default_export_period(normalize_filters(request.args, user=current_user))
+    if not full_scope:
+        flt.secteur = own
+    if requested and set(_parse_int_list(requested)) != set(_selected_atelier_ids(flt)):
+        abort(403, description="La sélection d’ateliers ne correspond pas au périmètre autorisé.")
+    if flt.date_from and flt.date_to and flt.date_from > flt.date_to:
+        abort(400, description="La date de début est postérieure à la date de fin.")
+    try:
+        wb = construire_magatomatique_dynamique(flt)
+    except ExportDynamiqueTropGrand as exc:
+        abort(422, description=str(exc))
+    except PermissionError:
+        abort(403)
+    bio = BytesIO()
+    wb.save(bio)
+    bio.seek(0)
+    response = send_file(bio, as_attachment=True,
+                         download_name=_magatomatique_filename("magatomatique_dynamique", flt),
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @bp.route("/stats-impact/magatomatique.xlsx", methods=["GET"])
 @login_required
 def magatomatique_export():
