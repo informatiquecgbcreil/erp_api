@@ -36,7 +36,7 @@
     {% if can("participants:view") or can("participants:view_all") %}
     <div class="inline-actions">
       <a class="btn" href="{{ url_for('statsimpact.magatomatique_dynamique_xlsx') }}?{{ export_qs }}">Magatomatique dynamique (.xlsx)</a>
-      <span class="muted">Nominatif, usage interne. Corriger dans Général ; aucun retour dans l’ERP.</span>
+      <span class="muted">Nominatif, usage interne : pour vérifier les chiffres avant un bilan. Les corrections se reportent ensuite dans l’ERP.</span>
     </div>
     {% endif %}
   </div>

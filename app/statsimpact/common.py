@@ -230,9 +230,28 @@ def _safe_sheet_title(name: str, fallback: str = "Atelier") -> str:
     if not name:
         name = fallback
     bad = set('[]:*?/\\')
-    cleaned = "".join(c for c in name if c not in bad).strip()
-    cleaned = cleaned[:31] if cleaned else fallback
-    return cleaned
+    # Excel refuse aussi un titre qui commence ou finit par une apostrophe.
+    cleaned = "".join(c for c in name if c not in bad).strip().strip("'").strip()
+    cleaned = cleaned[:31].rstrip() if cleaned else fallback
+    return cleaned or fallback
+
+
+def _titre_onglet_unique(wb, nom: str, fallback: str = "Atelier") -> str:
+    """Titre d'onglet valide et pas encore pris dans le classeur.
+
+    Deux ateliers dont les 31 premiers caractères coïncident donnaient le
+    même titre ; openpyxl y ajoutait alors « 1 », ce qui faisait 32
+    caractères : Excel déclarait le fichier illisible et proposait de le
+    réparer. Excel ne distingue pas les majuscules dans les noms d'onglets.
+    """
+    base = _safe_sheet_title(nom, fallback)
+    pris = {titre.casefold() for titre in wb.sheetnames}
+    titre, rang = base, 2
+    while titre.casefold() in pris:
+        suffixe = f" ({rang})"
+        titre = base[:31 - len(suffixe)].rstrip() + suffixe
+        rang += 1
+    return titre
 
 
 

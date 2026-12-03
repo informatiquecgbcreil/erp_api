@@ -63,7 +63,7 @@ from app.statsimpact.common import (
     _export_period_slug,
     _individual_consumption_stats_for_filter,
     _magatomatique_filename,
-    _safe_sheet_title,
+    _titre_onglet_unique,
 )
 from app.services.presences_comptees import est_seance_tenue, venue_reelle
 from app.statsimpact.pedagogie import (
@@ -693,7 +693,7 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
             aliases = sorted({m.nom for m in members if m.nom != at.nom})
             if aliases:
                 group_label = f"{at.nom} ({', '.join(aliases)})"
-        ws = wb.create_sheet(_safe_sheet_title(f"{at.nom}"))
+        ws = wb.create_sheet(_titre_onglet_unique(wb, at.nom))
 
         ws.append([f"{at.secteur} — {group_label}"])
         ws.append([f"Période : {_export_period_label(flt)}"])

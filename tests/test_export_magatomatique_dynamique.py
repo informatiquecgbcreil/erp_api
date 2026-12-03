@@ -89,7 +89,7 @@ def test_hors_authentification(scenario,client):
 def test_refuse_classeur_trop_volumineux(scenario, monkeypatch):
     from app.statsimpact import export_dynamique
     c,route,args,*_=scenario
-    monkeypatch.setattr(export_dynamique,"MAX_COST",1)
+    monkeypatch.setattr(export_dynamique, "COUT_MAX", 1)
     assert c.get(route,query_string=args).status_code==422
 
 
@@ -131,29 +131,106 @@ def test_corrections_recalculees_dans_le_classeur(scenario, tmp_path):
         assert not [(s.title,x.coordinate,x.value) for s in w for row in s for x in row if x.data_type=="e"]
 
 
-def test_responsable_ne_peut_pas_elargir_son_secteur(scenario,app):
+def test_responsable_ne_peut_pas_elargir_son_secteur(scenario, app):
     from app.extensions import db
     from app.models import Role, User
-    _, route, args, _, other, _=scenario
+    _, route, args, _, other, _ = scenario
+    email = f"responsable-dyn-{uuid.uuid4().hex[:6]}@example.invalid"
     with app.app_context():
-        email="responsable-dyn@example.invalid"
-        u=User(email=email,nom="Rôle test",secteur_assigne=args["secteur"])
+        u = User(email=email, nom="Rôle test", secteur_assigne=args["secteur"])
         u.set_password("test-secteur-du-dynamique")
         u.roles.append(Role.query.filter_by(code="responsable_secteur").one())
         db.session.add(u)
         db.session.commit()
-    c=app.test_client()
-    assert c.post("/",data={"email":email,"password":"test-secteur-du-dynamique"}).status_code==302
-    assert c.get(route,query_string={**args,"atelier_ids":str(other)}).status_code in (403,200)
-    # Qu'il soit refusé ou borné à son secteur, le fichier ne doit pas exporter
-    # la personne de l'autre secteur, même en modifiant l'URL.
-    r=c.get(route,query_string={**args,"secteur":"Autre","atelier_ids":str(other)})
-    if r.status_code==200:
-        g=load_workbook(BytesIO(r.data))["Général"]
-        assert g["F4"].value==0
-        assert not any(x[0]=="Hors périmètre" for x in g.iter_rows(min_row=8,max_col=1,values_only=True))
-    else:
-        assert r.status_code==403
-    r=c.get(route,query_string=args)
-    assert r.status_code==200
-    assert load_workbook(BytesIO(r.data))["Général"]["F4"].value==2
+    c = app.test_client()
+    assert c.post("/", data={"email": email, "password": "test-secteur-du-dynamique"}).status_code == 302
+    # Un atelier d'un autre secteur demandé explicitement : refus net.
+    assert c.get(route, query_string={**args, "atelier_ids": str(other)}).status_code == 403
+    assert c.get(route, query_string={**args, "secteur": "Autre", "atelier_ids": str(other)}).status_code == 403
+    # Un secteur modifié dans l'adresse est ramené au secteur de la personne :
+    # le fichier ne contient que son secteur, jamais la personne d'ailleurs.
+    r = c.get(route, query_string={**args, "secteur": "Autre-" + args["secteur"], "atelier_ids": []})
+    assert r.status_code == 200
+    g = load_workbook(BytesIO(r.data))["Général"]
+    assert g["F4"].value == 2
+    assert not any(x[0] == "Hors périmètre" for x in g.iter_rows(min_row=8, max_col=1, values_only=True))
+    r = c.get(route, query_string=args)
+    assert r.status_code == 200
+    assert load_workbook(BytesIO(r.data))["Général"]["F4"].value == 2
+
+
+def test_classeur_rappelle_son_usage_interne(scenario):
+    c, route, args, *_ = scenario
+    w = load_workbook(BytesIO(c.get(route, query_string=args).data))
+    g = w["Général"]
+    # Vouvoiement, consigne de non-diffusion et rappel que l'ERP reste la référence.
+    assert "ne le transmettez ni à l" in g["A6"].value
+    assert "reportez-les dans l" in g["A6"].value
+    assert g["A3"].value.startswith("Saisissez")
+    assert all(v.error.startswith("Choisissez") for v in g.data_validations.dataValidation)
+
+
+def test_memes_chiffres_que_le_magatomatique_classique(scenario):
+    """Personnes différentes et présences : le dynamique part des mêmes
+    chiffres que le classique (lus ici dans les pointages, sans tableur)."""
+    c, route, args, *_ = scenario
+    g = load_workbook(BytesIO(c.get(route, query_string=args).data))["Général"]
+    fin = 9 + g["F4"].value
+    venues = [sum(1 for v in ligne if v in ("P", "R"))
+              for ligne in g.iter_rows(min_row=8, min_col=10, max_col=fin, values_only=True)]
+    classique = load_workbook(BytesIO(c.get("/stats-impact/magatomatique.xlsx",
+                                            query_string={**args, "export_mode": "complete"}).data))
+    kpis = {ligne[0]: ligne[1] for ligne in classique["Lecture financeur"].values if ligne[0]}
+    assert sum(1 for n in venues if n) == kpis["Personnes différentes dans le périmètre"] == 3
+    assert sum(venues) == kpis["Présences totales"] == 3
+
+
+def test_titres_d_onglets_valides_et_uniques():
+    from openpyxl import Workbook
+    from app.statsimpact.common import _titre_onglet_unique
+    wb = Workbook()
+    wb.active.title = "Général"
+    long = "Atelier au nom vraiment très long numéro "
+    titres = []
+    for nom in (long + "A", long + "B", long + "C", "général", "'Entre apostrophes'", "", "a/b:c*d?[e]"):
+        titre = _titre_onglet_unique(wb, nom)
+        wb.create_sheet(titre)
+        titres.append(titre)
+    assert all(0 < len(t) <= 31 for t in wb.sheetnames)
+    assert len({t.casefold() for t in wb.sheetnames}) == len(wb.sheetnames)
+    assert titres[3] == "général (2)" and titres[4] == "Entre apostrophes" and titres[5] == "Atelier"
+    assert not any(ch in titres[6] for ch in "[]:*?/\\")
+
+
+def test_exports_avec_ateliers_au_debut_de_nom_identique(app, admin_client):
+    """Deux ateliers dont les 31 premiers caractères coïncident : Excel
+    refusait le 2e onglet (32 caractères), dans les deux Magatomatique."""
+    import warnings
+    from app.extensions import db
+    from app.models import AtelierActivite, Participant, PresenceActivite, SessionActivite
+    tag = uuid.uuid4().hex[:6]
+    secteur = "Titres-" + tag
+    jour = date.today() - timedelta(days=3)
+    with app.app_context():
+        p = Participant(nom="Titre" + tag, prenom="T")
+        db.session.add(p)
+        for suffixe in ("A", "B"):
+            a = AtelierActivite(nom=f"Accompagnement numérique du mardi {tag} {suffixe}", secteur=secteur)
+            db.session.add(a)
+            db.session.flush()
+            s = SessionActivite(atelier_id=a.id, secteur=secteur, date_session=jour, statut="realisee")
+            db.session.add(s)
+            db.session.flush()
+            db.session.add(PresenceActivite(session_id=s.id, participant_id=p.id))
+        db.session.commit()
+    args = {"secteur": secteur, "date_from": (jour - timedelta(days=1)).isoformat(),
+            "date_to": jour.isoformat()}
+    for route, extra in (("/stats-impact/magatomatique-dynamique.xlsx", {}),
+                         ("/stats-impact/magatomatique.xlsx", {"export_mode": "complete"})):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")      # openpyxl prévient au-delà de 31 caractères
+            r = admin_client.get(route, query_string={**args, **extra})
+        assert r.status_code == 200, route
+        noms = load_workbook(BytesIO(r.data)).sheetnames
+        assert all(len(n) <= 31 for n in noms), noms
+        assert sum(1 for n in noms if n.startswith("Accompagnement numérique")) == 2, noms

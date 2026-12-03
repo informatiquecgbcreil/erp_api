@@ -545,11 +545,14 @@ AIDE_PAGES: dict[str, dict] = {
     },
     "statsimpact.exports": {
         "titre": "Exports des résultats et de l'impact",
-        "resume": "Les exports Excel détaillés de la fréquentation, dont le classeur « par atelier ».",
+        "resume": "Les exports Excel détaillés de la fréquentation, dont le classeur « par atelier » et le Magatomatique dynamique.",
         "etapes": [
             "Choisissez la période et le périmètre.",
             "Téléchargez l'export adapté à votre besoin.",
+            "Magatomatique dynamique : un classeur pour vérifier vos chiffres avant un bilan. Corrigez une fiche ou un pointage dans l'onglet « Général » (P présent, R retard, E excusé) : les onglets par atelier et la synthèse se recalculent.",
+            "Une erreur trouvée dans le classeur se corrige ensuite dans l'application (fiche participant, saisie en grille) : le classeur ne modifie jamais l'application.",
         ],
+        "astuce": "Le Magatomatique dynamique contient des noms : gardez-le en interne, ne l'envoyez pas à un partenaire et ne le déposez pas dans un outil d'IA en ligne. Ne triez pas des cellules isolées dans « Général » : triez des lignes entières, ou pas du tout.",
     },
 
     # ------------------------------------------------------------------
@@ -1370,6 +1373,8 @@ NOTICE: list[dict] = [
             ]),
             ("Stats-impact", [
                 "Pour aller plus loin : analyses démographiques, assiduité, comparaisons de périodes, exports détaillés par atelier.",
+                "Le Magatomatique dynamique est un classeur de vérification : on y repère un oubli (une présence non pointée, un quartier manquant) et l'on voit tout de suite l'effet sur les chiffres. La correction se fait ensuite dans l'application, qui reste la seule référence pour les bilans.",
+                "Ce classeur est nominatif : il reste en interne et ne s'envoie ni à un partenaire ni à un outil d'IA en ligne.",
             ]),
         ],
     },
