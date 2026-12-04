@@ -250,6 +250,11 @@ def calculer_dossier(flt, aujourd_hui: date | None = None) -> dict:
 
     aujourd_hui = aujourd_hui or date.today()
     date_arret = min(flt.date_to, aujourd_hui)
+    # Âge au dernier jour de la période, pas à la date d'arrêt : même
+    # référence que le Magatomatique (classique et dynamique) et que le SENACS
+    # pour une année civile. Sinon une personne née un 15 décembre n'a pas le
+    # même âge dans le dossier et dans le dynamique pendant l'année en cours.
+    reference_age = flt.date_to
     selection = _selected_atelier_ids(flt)
 
     lignes = _query_sessions_for_period(flt, flt.date_from, flt.date_to).all()
@@ -282,7 +287,7 @@ def calculer_dossier(flt, aujourd_hui: date | None = None) -> dict:
 
     terr = territoire()
     villes_qpv = villes_avec_qpv(terr)
-    genre_de = {pid: _participant_genre_bucket(p, date_arret) for pid, p in personnes.items()}
+    genre_de = {pid: _participant_genre_bucket(p, reference_age) for pid, p in personnes.items()}
     lieux = _lieux([s for s, _ in lignes])
     declares = declares_par_atelier({a.id for _, a in lignes} | set(selection))
 
@@ -311,7 +316,7 @@ def calculer_dossier(flt, aujourd_hui: date | None = None) -> dict:
         moyennes_par_groupe[g] = moyenne
         types = sorted({c for _, a in membres for c in declares.get(a.id, [])},
                        key=list(LIBELLES_TYPES).index)
-        suggestion = suggerer([personnes[pid] for pid in distincts], date_arret)
+        suggestion = suggerer([personnes[pid] for pid in distincts], reference_age)
         modalites = sorted({"Individuel" if (s.session_type or "").upper() != "COLLECTIF" else "Collectif"
                             for s in seances})
         ateliers.append({
@@ -355,37 +360,37 @@ def calculer_dossier(flt, aujourd_hui: date | None = None) -> dict:
     par_provenance = defaultdict(list)
     par_qpv = defaultdict(list)
     for p in liste:
-        par_tranche[_tranche_age(p.age_au(date_arret))].append(p)
+        par_tranche[_tranche_age(p.age_au(reference_age))].append(p)
         par_provenance[provenance(p, villes_qpv, terr)].append(p)
         if p.is_qpv:
             nom_qpv = (getattr(p.quartier, "qpv", None) or "").strip() if p.quartier is not None else ""
             par_qpv[nom_qpv or QPV_NON_PRECISE].append(p)
-    tranches = [_ligne_genre(lib, par_tranche.get(lib, []), date_arret)
+    tranches = [_ligne_genre(lib, par_tranche.get(lib, []), reference_age)
                 for lib in [t[0] for t in TRANCHES_AGE] + [NON_RENSEIGNE]]
     colonnes_prov = list(terr.colonnes_provenance)
     colonnes_prov += [c for c in par_provenance if c not in colonnes_prov]
-    provenances = [_ligne_genre(lib, par_provenance.get(lib, []), date_arret) for lib in colonnes_prov]
+    provenances = [_ligne_genre(lib, par_provenance.get(lib, []), reference_age) for lib in colonnes_prov]
     residents_qpv = [p for v in par_qpv.values() for p in v]
     venues_genre = Counter(genre_de[pid] for _, pid in venues if pid in personnes)
-    ages = [a for a in (p.age_au(date_arret) for p in liste) if a is not None]
+    ages = [a for a in (p.age_au(reference_age) for p in liste) if a is not None]
     publics = {
         "personnes": len(liste),
-        **_repartition_genre(liste, date_arret),
+        **_repartition_genre(liste, reference_age),
         "venues": len(venues),
         "venues_par_genre": {g: venues_genre.get(g, 0) for g in GENRES},
         "venues_par_personne": round(len(venues) / len(liste), 2) if liste else None,
         "age_moyen": round(sum(ages) / len(ages), 1) if ages else None,
         "tranches_age": tranches,
         "provenance": provenances,
-        "residents_qpv": _ligne_genre("Résidents QPV", residents_qpv, date_arret),
-        "par_qpv": sorted((_ligne_genre(nom, ps, date_arret) for nom, ps in par_qpv.items()),
+        "residents_qpv": _ligne_genre("Résidents QPV", residents_qpv, reference_age),
+        "par_qpv": sorted((_ligne_genre(nom, ps, reference_age) for nom, ps in par_qpv.items()),
                           key=lambda l: (l["libelle"] == QPV_NON_PRECISE, l["libelle"].casefold())),
     }
 
     # ---- Types de public (ensemble du périmètre) ---------------------------
     tous_declares = sorted({t for a in ateliers for t in a["types_public_declares"]},
                            key=list(LIBELLES_TYPES.values()).index)
-    suggestion_globale = {LIBELLES_TYPES[c]: r for c, r in suggerer(liste, date_arret).items()}
+    suggestion_globale = {LIBELLES_TYPES[c]: r for c, r in suggerer(liste, reference_age).items()}
 
     # ---- Synthèse ------------------------------------------------------------
     synthese = {

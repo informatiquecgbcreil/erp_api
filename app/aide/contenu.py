@@ -1385,7 +1385,7 @@ NOTICE: list[dict] = [
             ("Le Dossier bilan", [
                 "Page Exports de Stats-impact : choisissez un secteur ou des ateliers et une période, puis « Dossier bilan ». Vous obtenez tous les chiffres que demandent les bilans de financeurs (bilan Contrat de ville, grille égalité femmes-hommes, rapport d'activité).",
                 "Il ne contient que des comptes et des sommes : ni nom, ni code personne, ni date de naissance. C'est le seul export Stats-impact que vous pouvez confier à un assistant d'IA en ligne.",
-                "La date d'arrêt est la fin de la période, ou aujourd'hui si la période n'est pas finie. La projection ajoute les séances déjà programmées jusqu'au 31 décembre : c'est une estimation, à présenter comme telle.",
+                "La date d'arrêt est la fin de la période, ou aujourd'hui si la période n'est pas finie. Les âges sont pris au dernier jour de la période (le 31 décembre pour une année civile, comme le SENACS et le Magatomatique). La projection ajoute les séances déjà programmées jusqu'au 31 décembre : c'est une estimation, à présenter comme telle.",
                 "Le type de public (familles, jeunes, personnes âgées…) se coche sur la fiche de chaque atelier. L'application propose une suggestion d'après les venues, mais ne coche jamais à votre place.",
                 "Les finances n'apparaissent que pour les personnes qui ont accès aux subventions. La rubrique « Qualité des données » dit ce qui fragilise un chiffre (sexe ou âge non renseigné, séance sans émargement) : corrigez dans l'application, puis retéléchargez le dossier.",
             ]),

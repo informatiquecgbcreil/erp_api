@@ -39,6 +39,7 @@ from .engine import (
     compute_magatomatique,
     normalize_filters,
     _participant_genre_bucket,
+    _selected_atelier_ids,
     _session_duration_minutes,
 )
 
@@ -440,10 +441,19 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
     """Magatomatique complet : 1 feuille par atelier + stats riches sur la période filtrée."""
     flt = _ensure_default_export_period(flt)
 
-    # Cloisonnement : un responsable_secteur ne doit exporter que son secteur
+    # Cloisonnement : sans portée globale, on n'exporte que son secteur. Un
+    # compte sans secteur n'exporte rien : il retombait sur le secteur demandé
+    # dans l'adresse, voire sur TOUS les secteurs, noms compris.
     eff_secteur = flt.secteur
     if not can("scope:all_secteurs"):
-        eff_secteur = (getattr(current_user, "secteur_assigne", None) or "").strip() or eff_secteur
+        eff_secteur = (getattr(current_user, "secteur_assigne", None) or "").strip()
+        if not eff_secteur:
+            raise PermissionError("aucun secteur associé au compte")
+    # Âge au dernier jour de la période : même référence que le Magatomatique
+    # dynamique et le Dossier bilan (31/12 pour une année civile, comme le
+    # SENACS). L'âge du jour du téléchargement vieillissait les publics d'un
+    # bilan passé (70 ans en 2006 affichés 90).
+    reference_age = flt.date_to or date.today()
 
     # Liste des ateliers dans le périmètre. Une séance pouvant être imputée à
     # un autre secteur que celui de son atelier, on retient : les ateliers du
@@ -468,6 +478,12 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
             AtelierActivite.secteur == eff_secteur,
             AtelierActivite.id.in_(ateliers_impute_q),
         ))
+    # Sélection d'ateliers : elle était affichée dans les paramètres mais pas
+    # appliquée, si bien qu'un bilan de deux ateliers sortait tout le secteur
+    # (803 personnes au lieu de 358) et des onglets nominatifs d'autres ateliers.
+    selection = _selected_atelier_ids(flt)
+    if selection:
+        aq = aq.filter(AtelierActivite.id.in_(selection))
     ateliers = aq.order_by(AtelierActivite.secteur.asc(), AtelierActivite.nom.asc()).all()
     consumption_by_atelier = _consumption_by_atelier_for_filter(flt)
 
@@ -620,7 +636,7 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
                 .all()
             )
 
-        ages = [p.age for p in participants if getattr(p, "age", None) is not None]
+        ages = [a for a in (p.age_au(reference_age) for p in participants) if a is not None]
         age_avg = round(sum(ages) / len(ages), 1) if ages else None
 
         prov = {colonne: 0 for colonne in colonnes_provenance}
@@ -771,7 +787,7 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
             pid = int(p.id)
             nom = p.nom or ""
             prenom = p.prenom or ""
-            age = getattr(p, "age", None)
+            age = p.age_au(reference_age)
             age = age if age is not None else ""
             ville = p.ville or ""
             quartier = p.quartier.nom if getattr(p, "quartier", None) is not None else ""
@@ -1029,10 +1045,25 @@ def dossier_bilan(fmt):
 @bp.route("/stats-impact/magatomatique.xlsx", methods=["GET"])
 @login_required
 def magatomatique_export():
+    from .engine import _parse_date, _parse_int_list, _selected_atelier_ids
+
     if not _can_view():
         abort(403)
+    # Mêmes garde-fous que le Magatomatique dynamique : un filtre invalide ne
+    # doit pas élargir le périmètre d'un export nominatif.
+    for key in ("date_from", "date_to"):
+        if request.args.get(key) and _parse_date(request.args[key]) is None:
+            abort(400, description="La période contient une date non valide.")
+    requested = [v for k in ("atelier_ids", "atelier_id", "atelier")
+                 for v in request.args.getlist(k) if v.strip() and v.strip().lower() not in ("all", "none")]
+    if any(not _parse_int_list([v]) for v in requested):
+        abort(400, description="Sélection d’ateliers non valide.")
 
     flt = _ensure_default_export_period(normalize_filters(request.args, user=current_user))
+    if requested and set(_parse_int_list(requested)) != set(_selected_atelier_ids(flt)):
+        abort(403, description="La sélection d’ateliers ne correspond pas au périmètre autorisé.")
+    if flt.date_from and flt.date_to and flt.date_from > flt.date_to:
+        abort(400, description="La date de début est postérieure à la date de fin.")
 
     export_mode = (request.args.get("export_mode") or "complete").strip().lower()
     participant_q = (request.args.get("participant_q") or "").strip() or None
@@ -1054,7 +1085,10 @@ def magatomatique_export():
     # C'est désormais le Magatomatique principal, pour éviter les écarts avec
     # l'ancien export résumé qui ne portait pas les mêmes conventions de calcul.
     if export_mode in ("complete", "complet", "full", "per_atelier", "per-atelier", "atelier"):
-        wb = _build_magato_per_atelier_workbook(flt)
+        try:
+            wb = _build_magato_per_atelier_workbook(flt)
+        except PermissionError:
+            abort(403, description="Aucun secteur n’est associé à votre compte.")
         bio = BytesIO()
         wb.save(bio)
         bio.seek(0)
