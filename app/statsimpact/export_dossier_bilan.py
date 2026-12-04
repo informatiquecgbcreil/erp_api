@@ -54,6 +54,8 @@ CONSIGNES_ASSISTANT = (
     "Une projection est une estimation : présente-la comme telle, jamais comme un réalisé.",
     "Si une rubrique demandée par le financeur n’a pas de chiffre ici, écris « à compléter » au lieu de deviner.",
     "Signale les points de la rubrique « Qualité des données » qui fragilisent un chiffre.",
+    "Un montant marqué « À vérifier » dans les finances ne se reprend pas tel quel : recopie l’alerte et "
+    "demande à l’équipe de compléter les charges dans l’ERP.",
     "Les rubriques qualitatives (objectifs atteints, difficultés, perspectives) se rédigent avec l’équipe : "
     "propose une trame, n’affirme rien qui ne figure pas ici.",
 )
@@ -176,11 +178,31 @@ LIBELLES_QUALITE = (
     ("seances_tenues_sans_lieu", "Séances tenues sans lieu renseigné"),
     ("seances_tenues_sans_duree", "Séances tenues sans horaire ni durée"),
     ("ateliers_sans_type_public", "Ateliers sans type de public déclaré"),
+    ("subventions_a_verifier", "Subventions dont les charges saisies sont à vérifier"),
 )
 
 
 def _lignes_qualite(d):
-    return [[libelle, d["qualite"][cle]] for cle, libelle in LIBELLES_QUALITE]
+    # La ligne des subventions n'existe que pour qui voit les finances.
+    return [[libelle, d["qualite"][cle]] for cle, libelle in LIBELLES_QUALITE if cle in d["qualite"]]
+
+
+ALERTE = "⚠ À vérifier"
+ROUGE = Font(bold=True, color="B42318")
+
+
+def _alertes_finances(s) -> list[str]:
+    """Phrases d'alerte d'une subvention, avec ses montants."""
+    phrases = {
+        "charges_absentes": (f"Aucune charge réalisée n’est saisie pour {_euros(s['montant_recu'])} perçus : "
+                             "le taux de couverture ne peut pas être calculé. Complétez les charges dans l’ERP."),
+        "charges_incompletes": (f"Le montant perçu ({_euros(s['montant_recu'])}) dépasse les charges réalisées "
+                                f"saisies ({_euros(s['total_charges_realise'])}) : les charges de l’action sont "
+                                "probablement incomplètes dans l’ERP. Ne reprenez pas ce pourcentage sans vérifier."),
+        "realise_en_retard": (f"Les dépenses imputées ({_euros(s['depenses_imputees'])}) dépassent le réalisé "
+                              f"saisi ({_euros(s['total_charges_realise'])}) : le réalisé n’est peut-être pas à jour."),
+    }
+    return [phrases[code] for code in s["alertes"]]
 
 
 def _tables_finances(d):
@@ -195,8 +217,11 @@ def _tables_finances(d):
             ["Charges prévues", _euros(s["total_charges_prevu"])],
             ["Charges réalisées", _euros(s["total_charges_realise"])],
             ["Dépenses imputées", _euros(s["depenses_imputees"])],
-            ["Part des charges réalisées couverte par le montant perçu", _pct(s["part_recu_sur_charges_realisees"])],
+            ["Part des charges réalisées couverte par le montant perçu",
+             _pct(s["part_recu_sur_charges_realisees"])
+             + (" (à vérifier)" if "charges_incompletes" in s["alertes"] else "")],
         ]
+        resume += [[ALERTE, phrase] for phrase in _alertes_finances(s)]
         entetes = ["Nature", "Compte", "Libellé", "Prévu", "Réalisé", "Dépenses imputées"]
         lignes = [["Charge", l["compte"], l["libelle"], l["prevu"], l["realise"], l["depenses_imputees"]]
                   for l in s["charges"]]
@@ -302,8 +327,11 @@ def _table_xlsx(ws, ligne, entetes, lignes) -> int:
 
 def _cle_valeur_xlsx(ws, ligne, lignes) -> int:
     for k, v in lignes:
-        ws.cell(ligne, 1, k).font = GRAS
-        ws.cell(ligne, 2, v)
+        ws.cell(ligne, 1, k).font = ROUGE if k == ALERTE else GRAS
+        c = ws.cell(ligne, 2, v)
+        if k == ALERTE:
+            c.font = ROUGE
+            c.alignment = Alignment(wrap_text=True, vertical="top")
         ligne += 1
     return ligne + 1
 
