@@ -9,6 +9,7 @@ from app.rbac import can
 
 from app.extensions import db
 from app.models import (
+    CodePseudonyme,
     Subvention,
     Projet,
     AtelierActivite,
@@ -293,6 +294,8 @@ def _run_global_search(term: str, *, panel_limit: int = 20, page_limit: int = 10
 
     if (wanted_type in {None, "Participant"}) and (can("participants:view") or can("participants:view_all")):
         participants_q = Participant.query.outerjoin(Quartier, Quartier.id == Participant.quartier_id)
+        # Le code des exports pseudonymisés retrouve la fiche.
+        participants_q = participants_q.outerjoin(CodePseudonyme, CodePseudonyme.participant_id == Participant.id)
         if quartier_filter:
             participants_q = participants_q.filter(
                 db.or_(
@@ -316,7 +319,8 @@ def _run_global_search(term: str, *, panel_limit: int = 20, page_limit: int = 10
             )
         rows = _run_ranked_rows(
             participants_q,
-            [Participant.nom, Participant.prenom, Participant.email, Participant.telephone, Participant.ville, Participant.adresse, Participant.created_secteur, Quartier.nom, Quartier.ville],
+            [Participant.nom, Participant.prenom, Participant.email, Participant.telephone, Participant.ville, Participant.adresse, Participant.created_secteur, Quartier.nom, Quartier.ville,
+             CodePseudonyme.code],
             [Participant.updated_at.desc(), Participant.nom.asc(), Participant.prenom.asc()],
         )
         for row in rows:
@@ -331,7 +335,8 @@ def _run_global_search(term: str, *, panel_limit: int = 20, page_limit: int = 10
                 "meta": meta,
                 "secteur": row.created_secteur or "",
                 "url": url_for("participants.edit_participant", participant_id=row.id),
-                "score": _score_item(label, meta, row.adresse, quartier_nom, row.ville, row.email, row.telephone),
+                "score": _score_item(label, meta, row.adresse, quartier_nom, row.ville, row.email, row.telephone,
+                                     row.code_pseudonyme),
             })
 
     if (wanted_type in {None, "Quartier"}) and can("quartiers:view"):

@@ -161,3 +161,56 @@ def test_export_fidele_reste_disponible(app, admin_client):
     assert r.status_code == 200
     wb = load_workbook(BytesIO(r.data))
     assert "Publics" in wb.sheetnames
+
+
+def test_magatomatique_dedoublonne_synthese_genre_et_provenance(app, admin_client):
+    from app.extensions import db
+    from app.models import AtelierActivite, Participant, PresenceActivite, SessionActivite
+    tag = uuid.uuid4().hex[:6]
+    secteur, a_nom = _jeu_de_donnees(app, tag=tag, avec_corbeille=True)
+    date_seance = dt.date(dt.date.today().year, 3, 21)
+    with app.app_context():
+        a = AtelierActivite(nom="Autre" + tag, secteur=secteur, type_atelier="COLLECTIF")
+        db.session.add(a)
+        db.session.flush()
+        b = SessionActivite(atelier_id=a.id, secteur=secteur, date_session=date_seance, statut="realisee")
+        c = SessionActivite(atelier_id=a.id, secteur="AutreSecteur" + tag, date_session=date_seance, statut="realisee")
+        x = SessionActivite(atelier_id=a.id, secteur=secteur, date_session=date_seance, statut="annulee")
+        f = SessionActivite(atelier_id=a.id, secteur=secteur,
+                            date_session=dt.date.today() + dt.timedelta(days=1), statut="realisee")
+        exclu = Participant(nom="Exclu"+tag, prenom="Test", genre="Homme")
+        db.session.add_all([b, c, x, f, exclu])
+        db.session.flush()
+        femme = Participant.query.filter_by(nom="Femme"+tag).one()
+        db.session.add_all([
+            PresenceActivite(session_id=b.id, participant_id=femme.id, presence_type="retard"),
+            PresenceActivite(session_id=b.id, participant_id=exclu.id, presence_type="absent_excuse"),
+            *[PresenceActivite(session_id=s.id, participant_id=exclu.id) for s in (c,x,f)],
+        ])
+        db.session.commit()
+        atelier_id = a.id
+
+    def summary(wb):
+        return {r[0]:r[1] for r in wb["Lecture financeur"].values if r[0]}
+
+    wb = _exporter(admin_client, secteur)
+    assert _ligne_synthese(wb, a_nom)["Nb inscrits (uniques)"] == 3
+    assert _ligne_synthese(wb, "Autre"+tag)["Nb inscrits (uniques)"] == 1
+    kpis = summary(wb)
+    assert kpis["Personnes différentes dans le périmètre"] == 3
+    assert kpis["Cumul des uniques par atelier (non dédoublonné)"] == 4
+    assert kpis["Présences totales"] == 7
+    assert [kpis[k] for k in ("Dont femmes", "Dont hommes", "Dont autre / non renseigné")] == [1,1,1]
+    rows = list(wb["Synthese"].values)
+    prov = next(i for i, row in enumerate(rows) if str(row[0]).startswith("Provenance globale"))
+    stop = next(i for i in range(prov+1,len(rows)) if not rows[i][0])
+    assert sum(r[1] for r in rows[prov+1:stop]) == 3
+    gender = next(i for i, row in enumerate(rows) if str(row[0]).startswith("Répartition par genre"))
+    assert [r[1] for r in rows[gender+1:gender+4]] == [1,1,1]
+    res = admin_client.get("/stats-impact/magatomatique.xlsx", query_string={
+        "export_mode":"complete","secteur":secteur,"atelier_ids":atelier_id,
+        "date_from":date_seance,"date_to":date_seance,
+    })
+    assert res.status_code == 200
+    selected = summary(load_workbook(BytesIO(res.data)))
+    assert selected["Personnes différentes dans le périmètre"] == selected["Présences totales"] == 1

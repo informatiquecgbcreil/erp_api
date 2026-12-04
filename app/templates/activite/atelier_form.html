@@ -92,6 +92,31 @@
 
         <div class="spacer"></div>
 
+        <fieldset class="types-public" style="border:1px solid var(--border, #d0d7de); border-radius:8px; padding:10px 12px;">
+          <legend>Type de public {{ ux.tooltip("Ce que demandent les bilans de financeurs (bilan Contrat de ville, etc.) : à qui s'adresse cet atelier. Cochez ce que l'équipe a voulu, même si une année les venues ont été différentes. Repris tel quel dans le Dossier bilan.") }}</legend>
+          <input type="hidden" name="types_public_formulaire" value="1">
+          <div style="display:flex; flex-wrap:wrap; gap:6px 18px;">
+            {% for code, libelle in types_public_choix %}
+              <label style="display:flex; gap:6px; align-items:center; font-weight:normal;">
+                <input type="checkbox" name="types_public" value="{{ code }}" {% if code in types_public_coches %}checked{% endif %}>
+                {{ libelle }}
+              </label>
+            {% endfor %}
+          </div>
+          {% if types_public_suggestion %}
+            <div class="muted" style="margin-top:6px;">
+              Suggestion d’après les venues des douze derniers mois (rien n’est coché pour vous) :
+              {% for code, raison in types_public_suggestion.items() %}
+                <strong>{{ types_public_libelles[code] }}</strong> ({{ raison }}){% if not loop.last %} ·{% endif %}
+              {% endfor %}
+            </div>
+          {% elif atelier %}
+            <div class="muted" style="margin-top:6px;">Pas de suggestion : trop peu de venues récentes, ou des âges et foyers non renseignés.</div>
+          {% endif %}
+        </fieldset>
+
+        <div class="spacer"></div>
+
         <div class="grid" style="grid-template-columns:1fr 1fr 1fr; gap:12px;">
           <div>
             <label for="atelier-duree">Durée par défaut (min)</label>

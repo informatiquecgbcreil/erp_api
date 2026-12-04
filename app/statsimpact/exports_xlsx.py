@@ -63,7 +63,7 @@ from app.statsimpact.common import (
     _export_period_slug,
     _individual_consumption_stats_for_filter,
     _magatomatique_filename,
-    _safe_sheet_title,
+    _titre_onglet_unique,
 )
 from app.services.presences_comptees import est_seance_tenue, venue_reelle
 from app.statsimpact.pedagogie import (
@@ -537,6 +537,7 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
     # Agrégats globaux provenance + genre + lecture financeur
     global_prov = {colonne: 0 for colonne in colonnes_provenance}
     global_genre = {cle: 0 for cle in GENRE_BUCKETS}
+    global_participant_ids: set[int] = set()
     global_sessions_real = 0
     global_presences = 0
     global_uniques_sum = 0
@@ -626,12 +627,12 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
         for p in participants:
             colonne = provenance(p, villes_qpv, terr)
             prov[colonne] = prov.get(colonne, 0) + 1
-        for k in global_prov:
-            global_prov[k] += prov.get(k, 0)
+            if p.id not in global_participant_ids:
+                global_participant_ids.add(p.id)
+                global_prov[colonne] = global_prov.get(colonne, 0) + 1
+                global_genre[_participant_genre_bucket(p)] += 1
 
         genre_counts = _repartition_genre(participants)
-        for k in global_genre:
-            global_genre[k] += genre_counts.get(k, 0)
 
         occupation_rate = round((presences_total / real_capacity * 100.0), 1) if real_capacity > 0 else 0.0
         avg_per_session = round((presences_total / sessions_real), 2) if sessions_real > 0 else 0.0
@@ -692,7 +693,7 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
             aliases = sorted({m.nom for m in members if m.nom != at.nom})
             if aliases:
                 group_label = f"{at.nom} ({', '.join(aliases)})"
-        ws = wb.create_sheet(_safe_sheet_title(f"{at.nom}"))
+        ws = wb.create_sheet(_titre_onglet_unique(wb, at.nom))
 
         ws.append([f"{at.secteur} — {group_label}"])
         ws.append([f"Période : {_export_period_label(flt)}"])
@@ -809,13 +810,15 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
     total_real_capacity = sum(int(ws0.cell(row=r, column=7).value or 0) for r in range(4, synthese_last_row + 1))
     avg_fill_global = round((global_presences / total_real_capacity * 100), 1) if total_real_capacity else 0
 
+    global_uniques = len(global_participant_ids)
     summary_rows = [
         ["Période", _export_period_label(flt), "Périmètre temporel exact appliqué à cet export."],
         ["Séances réalisées", global_sessions_real, "Volume total de séances non annulées dans le périmètre."],
-        ["Présences totales", global_presences, "Nombre total d'émargements saisis."],
-        ["Participants uniques cumulés", global_uniques_sum, "Somme des participants uniques par atelier ; un participant présent sur plusieurs ateliers peut être compté plusieurs fois."],
-        ["Dont femmes", global_genre.get("Femmes", 0), "Répartition par genre sur ce même cumul par atelier."],
-        ["Dont hommes", global_genre.get("Hommes", 0), "Répartition par genre sur ce même cumul par atelier."],
+        ["Présences totales", global_presences, "Venues sur des séances tenues : présents et retards."],
+        ["Personnes différentes dans le périmètre", global_uniques, "Chaque personne est comptée une seule fois après application des filtres."],
+        ["Cumul des uniques par atelier (non dédoublonné)", global_uniques_sum, "Contrôle des lignes atelier uniquement : une personne peut y compter plusieurs fois."],
+        ["Dont femmes", global_genre.get("Femmes", 0), "Parmi les personnes différentes dans le périmètre."],
+        ["Dont hommes", global_genre.get("Hommes", 0), "Parmi les personnes différentes dans le périmètre."],
         ["Dont autre / non renseigné", global_genre.get("Autre / non renseigné", 0), "Genre non saisi ou hors catégories : à réduire pour fiabiliser les bilans."],
         ["Heures réalisées", round(global_real_hours, 2), "Volume horaire animé sur les séances réalisées."],
         ["Remplissage moyen estimé (%)", avg_fill_global, "Indicateur de lecture rapide basé sur présences / capacité réelle cumulée."],
@@ -824,19 +827,18 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
         ["Séances équipées", global_conso_sessions, "Nombre de séances avec au moins une ligne matériel renseignée."],
     ]
     _add_financeur_quick_sheet(wb, summary_rows, financeur_alert_rows[:20], top_ateliers_rows)
-    # Bloc "Provenance globale" en bas de la synthèse
+    # Dénominateur commun des répartitions globales, jamais la somme des ateliers.
     ws0.append([])
-    ws0.append(["Provenance globale (inscrits uniques sur l'ensemble du périmètre)"])
+    ws0.append(["Personnes différentes dans le périmètre", global_uniques])
+    ws0.append(["Provenance globale (personnes différentes sur l'ensemble du périmètre)"])
     for colonne in colonnes_provenance:
         ws0.append([colonne, global_prov.get(colonne, 0)])
 
-    # Bloc "Répartition par genre" globale (cumul par atelier : une personne
-    # présente sur plusieurs ateliers est comptée dans chacun d'eux).
     ws0.append([])
-    ws0.append(["Répartition par genre (cumul des inscrits uniques par atelier)"])
+    ws0.append(["Répartition par genre (personnes différentes dans le périmètre)"])
     for cle in GENRE_BUCKETS:
         nb = global_genre.get(cle, 0)
-        part = round(nb / global_uniques_sum * 100.0, 1) if global_uniques_sum else 0.0
+        part = round(nb / global_uniques * 100.0, 1) if global_uniques else 0.0
         ws0.append([cle, nb, part])
 
     # Largeurs synthèse
@@ -845,6 +847,21 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
 
     _format_magato_workbook(wb)
     return wb
+
+
+def _journaliser_export(action, flt, **details):
+    """Trace d'un export de données personnelles : qui, quand, quel périmètre.
+
+    Jamais de nom ni de code de personne dans le journal : seulement le
+    périmètre et des compteurs."""
+    from app.services.audit import journaliser
+    journaliser(action, cible="stats-impact", details={
+        "secteur": flt.secteur or "tous",
+        "du": flt.date_from.isoformat() if flt.date_from else None,
+        "au": flt.date_to.isoformat() if flt.date_to else None,
+        "ateliers": sorted(flt.atelier_ids or []) or "tous",
+        **details,
+    })
 
 
 @bp.route("/stats-impact/export-fidele.xlsx", methods=["GET"])
@@ -859,6 +876,7 @@ def export_fidele_xlsx():
     bio = BytesIO()
     wb.save(bio)
     bio.seek(0)
+    _journaliser_export("statsimpact.export_fidele", flt)
     return send_file(
         bio,
         as_attachment=True,
@@ -901,10 +919,111 @@ def magatomatique_export_csv():
         }
         writer.writerow([CSV_FIELD_MAP[f]["getter"](ctx) for f in fields])
 
+    _journaliser_export("statsimpact.export_csv", flt, colonnes=fields)
     csv_name = f"magatomatique_export_{_export_period_slug(flt)}.csv"
     resp = Response(output.getvalue(), mimetype="text/csv")
     resp.headers["Content-Disposition"] = f"attachment; filename={csv_name}"
     return resp
+
+
+@bp.route("/stats-impact/magatomatique-dynamique.xlsx", methods=["GET"])
+@login_required
+def magatomatique_dynamique_xlsx():
+    from .engine import _parse_date, _parse_int_list, _selected_atelier_ids
+    from .export_dynamique import ExportDynamiqueTropGrand, construire_magatomatique_dynamique
+
+    if not _can_view() or not (can("participants:view") or can("participants:view_all")):
+        abort(403)
+    full_scope = can("scope:all_secteurs") and can("participants:view_all")
+    own = (getattr(current_user, "secteur_assigne", None) or "").strip()
+    if not full_scope and not own:
+        abort(403)
+    # Un filtre invalide ne doit pas élargir le périmètre d'un export nominatif.
+    for key in ("date_from", "date_to"):
+        if request.args.get(key) and _parse_date(request.args[key]) is None:
+            abort(400, description="La période contient une date non valide.")
+    requested = [v for k in ("atelier_ids", "atelier_id", "atelier")
+                 for v in request.args.getlist(k) if v.strip() and v.strip().lower() not in ("all","none")]
+    if any(not _parse_int_list([v]) for v in requested):
+        abort(400, description="Sélection d’ateliers non valide.")
+    flt = _ensure_default_export_period(normalize_filters(request.args, user=current_user))
+    if not full_scope:
+        flt.secteur = own
+    if requested and set(_parse_int_list(requested)) != set(_selected_atelier_ids(flt)):
+        abort(403, description="La sélection d’ateliers ne correspond pas au périmètre autorisé.")
+    if flt.date_from and flt.date_to and flt.date_from > flt.date_to:
+        abort(400, description="La date de début est postérieure à la date de fin.")
+    pseudonymise = (request.args.get("pseudonymise") or "").strip().lower() in ("1", "oui", "true", "on")
+    resume = {}
+    try:
+        wb = construire_magatomatique_dynamique(flt, pseudonymise=pseudonymise, resume=resume)
+    except ExportDynamiqueTropGrand as exc:
+        abort(422, description=str(exc))
+    except PermissionError:
+        abort(403)
+    bio = BytesIO()
+    wb.save(bio)
+    bio.seek(0)
+    _journaliser_export("statsimpact.export_dynamique", flt,
+                        mode="pseudonymisé" if pseudonymise else "nominatif", **resume)
+    prefixe = "magatomatique_dynamique_pseudonymise" if pseudonymise else "magatomatique_dynamique"
+    response = send_file(bio, as_attachment=True,
+                         download_name=_magatomatique_filename(prefixe, flt),
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@bp.route("/stats-impact/dossier-bilan.<fmt>", methods=["GET"])
+@login_required
+def dossier_bilan(fmt):
+    """Dossier bilan agrégé (aucune donnée personnelle) : classeur ou Markdown.
+
+    Statistiques seules : la permission des statistiques suffit, le
+    périmètre est borné au secteur de la personne comme le reste de Stats
+    Impact ; les finances n'y figurent qu'avec l'accès aux subventions."""
+    from app.services.dossier_bilan import calculer_dossier
+    from .engine import _parse_date, _parse_int_list, _resolve_secteur_scope, _selected_atelier_ids
+    from .export_dossier_bilan import rendre_markdown, rendre_xlsx
+
+    if fmt not in ("xlsx", "md"):
+        abort(404)
+    if not _can_view():
+        abort(403)
+    for key in ("date_from", "date_to"):
+        if request.args.get(key) and _parse_date(request.args[key]) is None:
+            abort(400, description="La période contient une date non valide.")
+    requested = [v for k in ("atelier_ids", "atelier_id", "atelier")
+                 for v in request.args.getlist(k) if v.strip() and v.strip().lower() not in ("all", "none")]
+    if any(not _parse_int_list([v]) for v in requested):
+        abort(400, description="Sélection d’ateliers non valide.")
+    flt = _ensure_default_export_period(normalize_filters(request.args, user=current_user))
+    # Une seule borne saisie : l'année civile de cette borne, jamais tout l'historique.
+    flt.date_from = flt.date_from or date(flt.date_to.year, 1, 1)
+    flt.date_to = flt.date_to or date(flt.date_from.year, 12, 31)
+    if _resolve_secteur_scope(flt) == "__restricted__":
+        abort(403, description="Aucun secteur n’est associé à votre compte.")
+    if requested and set(_parse_int_list(requested)) != set(_selected_atelier_ids(flt)):
+        abort(403, description="La sélection d’ateliers ne correspond pas au périmètre autorisé.")
+    if flt.date_from > flt.date_to:
+        abort(400, description="La date de début est postérieure à la date de fin.")
+
+    dossier = calculer_dossier(flt)
+    _journaliser_export("statsimpact.dossier_bilan", flt, format=fmt,
+                        personnes=dossier["synthese"]["personnes"],
+                        finances="oui" if dossier["finances"] is not None else "non")
+    nom = f"dossier_bilan_{_export_period_slug(flt)}.{fmt}"
+    if fmt == "md":
+        response = Response(rendre_markdown(dossier), mimetype="text/markdown; charset=utf-8")
+        response.headers["Content-Disposition"] = f'attachment; filename="{nom}"'
+    else:
+        bio = BytesIO()
+        rendre_xlsx(dossier).save(bio)
+        bio.seek(0)
+        response = send_file(bio, as_attachment=True, download_name=nom,
+                             mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @bp.route("/stats-impact/magatomatique.xlsx", methods=["GET"])
@@ -942,6 +1061,7 @@ def magatomatique_export():
 
         prefix = "magatomatique_par_atelier" if export_mode in ("per_atelier", "per-atelier", "atelier") else "magatomatique_complet"
         filename = _magatomatique_filename(prefix, flt)
+        _journaliser_export("statsimpact.export_magatomatique", flt, mode=export_mode)
         return send_file(
             bio,
             as_attachment=True,
@@ -1044,6 +1164,7 @@ def magatomatique_export():
     bio.seek(0)
 
     filename = _magatomatique_filename("magatomatique_simple", flt)
+    _journaliser_export("statsimpact.export_magatomatique", flt, mode=export_mode)
     return send_file(
         bio,
         as_attachment=True,

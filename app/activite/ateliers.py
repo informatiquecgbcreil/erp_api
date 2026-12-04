@@ -29,6 +29,12 @@ from .services.emargement_models import (
     encode_storage_value,
 )
 from app.utils.delete_guard import commit_delete
+from app.services.types_public import (
+    LIBELLES as LIBELLES_TYPES_PUBLIC,
+    TYPES_PUBLIC,
+    enregistrer_types,
+    suggestion_recente,
+)
 from app.activite.helpers import (
     _atelier_model_context,
     _can_access_activity_secteur,
@@ -91,6 +97,18 @@ def index():
 # ------------------ Gestion Ateliers ------------------
 
 
+def _types_public_context(atelier, coches=None) -> dict:
+    """Cases « type de public » du formulaire, et suggestion calculée."""
+    if coches is None:
+        coches = atelier.types_public if atelier else []
+    return {
+        "types_public_choix": TYPES_PUBLIC,
+        "types_public_coches": set(coches),
+        "types_public_suggestion": suggestion_recente(atelier) if atelier else {},
+        "types_public_libelles": LIBELLES_TYPES_PUBLIC,
+    }
+
+
 @bp.route("/atelier/new", methods=["GET", "POST"])
 @login_required
 def atelier_new():
@@ -135,6 +153,7 @@ def atelier_new():
                 selected_competences=set(),
                 peut_choisir_secteur=peut_choisir_secteur,
                 secteurs_disponibles=secteurs_disponibles,
+                **_types_public_context(None, request.form.getlist("types_public")),
                 **_atelier_model_context(secteur),
             )
 
@@ -179,6 +198,7 @@ def atelier_new():
         if competence_ids:
             a.competences = Competence.query.filter(Competence.id.in_(competence_ids)).all()
         db.session.add(a)
+        enregistrer_types(a, request.form.getlist("types_public"))
         db.session.commit()
         flash("L'activité a bien été créée.", "success")
         return redirect(url_for("activite.index"))
@@ -197,6 +217,7 @@ def atelier_new():
         ateliers_continuite=ateliers_continuite,
         peut_choisir_secteur=peut_choisir_secteur,
         secteurs_disponibles=secteurs_disponibles,
+        **_types_public_context(None),
         **_atelier_model_context(secteur),
     )
 
@@ -265,6 +286,11 @@ def atelier_edit(atelier_id: int):
         else:
             atelier.competences = []
 
+        # Seulement si le formulaire portait les cases : un autre écran qui
+        # posterait ici sans elles ne doit pas effacer la déclaration.
+        if request.form.get("types_public_formulaire") == "1":
+            enregistrer_types(atelier, request.form.getlist("types_public"))
+
         db.session.commit()
         flash("L'activité a bien été mise à jour.", "success")
         return redirect(url_for("activite.index"))
@@ -282,6 +308,7 @@ def atelier_edit(atelier_id: int):
         referentiels=referentiels,
         selected_competences=selected_competences,
         ateliers_continuite=ateliers_continuite,
+        **_types_public_context(atelier),
         **_atelier_model_context(atelier.secteur, atelier),
     )
 

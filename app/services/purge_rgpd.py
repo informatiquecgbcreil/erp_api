@@ -266,6 +266,8 @@ def anonymiser_participant(p: Participant, actor_id: int | None = None) -> None:
     p.annee_naissance = p.annee_naissance or (p.date_naissance.year if p.date_naissance else None)
     p.date_naissance = None
     p.portail_code = None
+    from app.services.code_pseudonyme import effacer_code
+    effacer_code(p.id)
     for field in ("latitude", "longitude", "geocode_precision", "geocode_score", "geocoded_at", "geocode_query"):
         setattr(p, field, None)
     if p.foyer_id:
