@@ -1,0 +1,44 @@
+{#- Sélecteur d'ateliers commun au tableau de bord et à la page Exports.
+
+Paramètres attendus dans le contexte :
+- ateliers : ateliers_selectionnables(flt, inclure_inactifs=True) ;
+- flt.atelier_ids : la sélection appliquée ;
+- inclure_inactifs : case « Inclure les ateliers inactifs » cochée ;
+- secteur_effectif : secteur des chiffres (None = tous), pour signaler
+  les ateliers d'un autre secteur dont des séances sont imputées ici ;
+- aide_selection : phrase d'aide propre à la page.
+
+Les ateliers inactifs non cochés sont rendus mais masqués (hidden) : le
+script les montre dès qu'on coche la case, sans recharger la page ; sans
+JavaScript, cocher la case puis « Appliquer » les affiche aussi.
+-#}
+{#- .atelier-check impose display:flex, qui l’emporterait sur l’attribut hidden. -#}
+<style>.atelier-check[hidden]{display:none;} .atelier-inactifs{display:flex; gap:6px; align-items:center; font-weight:400;}</style>
+{%- set selection = flt.atelier_ids or [] -%}
+{%- set nb_inactifs = ateliers|rejectattr("is_active")|list|length -%}
+<fieldset class="field-stack" data-selecteur-ateliers style="grid-column:1 / -1; border:0; margin:0; padding:0; min-width:0;">
+  <legend style="padding:0; font-size:13px; font-weight:700;">Ateliers</legend>
+  <div class="help-inline">{{ aide_selection }} Aucun atelier coché = tous les ateliers du périmètre.</div>
+  <details class="atelier-multi-panel" {% if selection or inclure_inactifs %}open{% endif %}>
+    <summary>{% if selection %}{{ selection|length }} atelier{% if selection|length > 1 %}s{% endif %} sélectionné{% if selection|length > 1 %}s{% endif %}{% else %}Tous les ateliers{% endif %}</summary>
+    <div class="atelier-multi-actions">
+      <button class="btn" type="button" data-atelier-check="all">Tout cocher</button>
+      <button class="btn" type="button" data-atelier-check="none">Tout décocher</button>
+      {% if nb_inactifs %}<label class="atelier-inactifs"><input type="checkbox" name="inclure_inactifs" value="1" data-atelier-inactifs {% if inclure_inactifs %}checked{% endif %}> Inclure les ateliers inactifs ({{ nb_inactifs }})</label>{% endif %}
+    </div>
+    <div class="help-inline" data-atelier-compteur aria-live="polite">{% if selection %}{{ selection|length }} atelier{% if selection|length > 1 %}s{% endif %} coché{% if selection|length > 1 %}s{% endif %}.{% else %}Aucun atelier coché : les chiffres portent sur tous les ateliers du périmètre.{% endif %}</div>
+    <div class="atelier-checkbox-grid">
+      {%- for a in ateliers %}
+      {%- set coche = a.id in selection %}
+      {%- set autre_secteur = secteur_effectif and a.secteur != secteur_effectif %}
+      <label class="atelier-check"{% if not a.is_active %} data-atelier-inactif{% if not coche and not inclure_inactifs %} hidden{% endif %}{% endif %}>
+        <input type="checkbox" name="atelier_ids" value="{{ a.id }}" {% if coche %}checked{% endif %}>
+        <span><strong>{{ a.nom }}</strong><small>{{ a.secteur }}{% if autre_secteur %} · autre secteur, séances imputées ici{% endif %}{% if not a.is_active %} · inactif{% endif %}</small></span>
+      </label>
+      {%- else %}
+      <p class="muted">Aucun atelier à proposer pour ce périmètre.</p>
+      {%- endfor %}
+    </div>
+  </details>
+</fieldset>
+<script src="{{ url_for('static', filename='js/selecteur-ateliers.js') }}?v=20261204" defer></script>

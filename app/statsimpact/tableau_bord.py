@@ -43,7 +43,7 @@ from .engine import (
 
 from app.statsimpact.common import bp
 from app.statsimpact.common import (
-    _apply_atelier_lifecycle_filters,
+    ateliers_selectionnables,
     _can_view,
     _consumption_stats_for_filter,
     _csv_fields_for_current_user,
@@ -340,11 +340,10 @@ def dashboard():
             if s and s[0]
         ]
 
-    q = _apply_atelier_lifecycle_filters(AtelierActivite.query, flt)
-    eff_secteur = _resolve_secteur_scope(flt)
-    if eff_secteur and eff_secteur != "__restricted__":
-        q = q.filter(AtelierActivite.secteur == eff_secteur)
-    ateliers = q.order_by(AtelierActivite.secteur.asc(), AtelierActivite.nom.asc()).all()
+    inclure_inactifs = request.args.get("inclure_inactifs") == "1"
+    # Tous les ateliers comptables sont envoyés ; les inactifs non cochés sont
+    # masqués à l’écran tant que la case « inclure les inactifs » est vide.
+    ateliers = ateliers_selectionnables(flt, inclure_inactifs=True)
 
     quartiers = Quartier.query.order_by(Quartier.ville.asc(), Quartier.nom.asc()).all()
 
@@ -396,6 +395,8 @@ def dashboard():
         demo=demo,
         secteurs=secteurs,
         ateliers=ateliers,
+        inclure_inactifs=inclure_inactifs,
+        secteur_effectif=_resolve_secteur_scope(flt),
         occupancy=occupancy,
         participants=participants,
         magato=magato,

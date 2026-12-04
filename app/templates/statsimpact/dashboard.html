@@ -87,34 +87,7 @@
     </div>
     {% endif %}
 
-    <fieldset style="grid-column: 1 / -1; border:0; margin:0; padding:0; min-width:0;">
-      <legend style="padding:0; font-size:13px; font-weight:700;">Ateliers</legend>
-      <div class="help">Cochez un ou plusieurs ateliers pour recalculer toutes les statistiques uniquement sur cette sélection.</div>
-      <details class="atelier-multi-panel" {% if flt.atelier_ids %}open{% endif %}>
-        <summary>
-          {% if flt.atelier_ids %}
-            {{ flt.atelier_ids|length }} atelier{% if flt.atelier_ids|length > 1 %}s{% endif %} sélectionné{% if flt.atelier_ids|length > 1 %}s{% endif %}
-          {% else %}
-            Tous les ateliers
-          {% endif %}
-        </summary>
-        <div class="atelier-multi-actions">
-          <button type="button" class="btn" data-atelier-check="all">Tout cocher</button>
-          <button type="button" class="btn" data-atelier-check="none">Tout décocher</button>
-        </div>
-        <div class="atelier-checkbox-grid">
-          {% for a in ateliers %}
-            <label class="atelier-check">
-              <input type="checkbox" name="atelier_ids" value="{{ a.id }}" {% if a.id in (flt.atelier_ids or []) %}checked{% endif %}>
-              <span>
-                <strong>{{ a.nom }}</strong>
-                <small>{{ a.secteur }}</small>
-              </span>
-            </label>
-          {% endfor %}
-        </div>
-      </details>
-    </fieldset>
+    {% with aide_selection="Cochez un ou plusieurs ateliers pour recalculer toutes les statistiques uniquement sur cette sélection." %}{% include "statsimpact/_selecteur_ateliers.html" %}{% endwith %}
 
     <div>
       <label for="si-date-from">Du</label><br>
@@ -1154,16 +1127,6 @@
         const mode = btn.getAttribute('data-csv-select');
         const checkboxes = document.querySelectorAll('[name="fields"]');
         checkboxes.forEach(cb => {
-          cb.checked = (mode === 'all');
-        });
-      });
-    });
-
-    const atelierButtons = document.querySelectorAll('[data-atelier-check]');
-    atelierButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const mode = btn.getAttribute('data-atelier-check');
-        document.querySelectorAll('[name="atelier_ids"]').forEach(cb => {
           cb.checked = (mode === 'all');
         });
       });
