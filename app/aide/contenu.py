@@ -547,11 +547,13 @@ AIDE_PAGES: dict[str, dict] = {
     },
     "statsimpact.exports": {
         "titre": "Exports des résultats et de l'impact",
-        "resume": "Les exports Excel détaillés de la fréquentation, dont le classeur « par atelier » et le Magatomatique dynamique.",
+        "resume": "Les exports de la fréquentation : le Dossier bilan pour les financeurs, puis les fichiers de vérification et les tableaux détaillés, réservés à l'usage interne.",
         "etapes": [
             "Choisissez la période et le périmètre.",
             "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
             "Téléchargez l'export adapté à votre besoin.",
+            "Chaque bouton porte une étiquette : « Agrégé » (aucune donnée personnelle, peut être transmis à un financeur ou à un assistant d'IA en ligne), « Pseudonymisé » (les noms sont remplacés par un code, mais cela reste une donnée personnelle) ou « Nominatif » (noms des participants). Seuls les fichiers « Agrégé » sortent du centre.",
+            "Magatomatique classique : une synthèse, puis une feuille par atelier avec les participants en lignes et les séances en colonnes.",
             "Magatomatique dynamique : un classeur pour vérifier vos chiffres avant un bilan. Corrigez une fiche ou un pointage dans l'onglet « Général » (P présent, R retard, E excusé) : les onglets par atelier et la synthèse se recalculent.",
             "Une erreur trouvée dans le classeur se corrige ensuite dans l'application (fiche participant, saisie en grille) : le classeur ne modifie jamais l'application.",
             "« Version pseudonymisée » : le nom est remplacé par un code (P-…), sans prénom ni date de naissance ; l'âge, le genre, le quartier et les présences restent. Tapez le code dans la barre de recherche pour retrouver la fiche.",

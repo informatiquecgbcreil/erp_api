@@ -17,8 +17,74 @@
     </form>
     <div class="context-strip"><span class="context-pill">Période : {{ flt.date_from }} → {{ flt.date_to }}</span><span class="context-pill">Secteur : {{ flt.secteur or "Tous" }}</span><span class="context-pill">Ateliers : {% if flt.atelier_ids %}{{ flt.atelier_ids|length }} sélectionné{% if flt.atelier_ids|length > 1 %}s{% endif %}{% else %}Tous{% endif %}</span></div>
   </div>
-  {{ ux.callout("Choix de l’export", "Utilisez le CSV pour retraiter les données ligne par ligne. Utilisez le fichier XLSX si vous souhaitez une synthèse exploitable immédiatement dans un tableur.") }}
+  {#- Chaque export porte son niveau de données personnelles. Recette de
+      décembre 2026 : l'assistant d'IA a reçu un Magatomatique nominatif
+      faute de savoir lequel des fichiers était anonyme. Le texte du badge
+      dit tout, la couleur ne fait que le souligner. -#}
+  {%- macro niveau(code) -%}
+    {%- if code == "agrege" -%}<span class="ui-badge ui-badge--ok" data-niveau-donnees="agrege">Agrégé : aucune donnée personnelle</span>
+    {%- elif code == "pseudonymise" -%}<span class="ui-badge ui-badge--warn" data-niveau-donnees="pseudonymise">Pseudonymisé : reste une donnée personnelle</span>
+    {%- elif code == "colonnes" -%}<span class="ui-badge ui-badge--bad" data-niveau-donnees="nominatif">Nominatif selon les colonnes cochées</span>
+    {%- else -%}<span class="ui-badge ui-badge--bad" data-niveau-donnees="nominatif">Nominatif : noms des participants</span>
+    {%- endif -%}
+  {%- endmacro %}
+  <div class="soft-panel">
+    <strong>Quel fichier pour quel usage ?</strong>
+    <ul class="muted" style="margin:6px 0 0; padding-left:18px;">
+      <li>{{ niveau("agrege") }} : peut être transmis à un financeur ou déposé dans un assistant d’IA en ligne.</li>
+      <li>{{ niveau("pseudonymise") }} : les noms sont remplacés par un code, mais la personne reste retrouvable. Usage interne uniquement, jamais dans un assistant d’IA en ligne.</li>
+      <li>{{ niveau("nominatif") }} : usage interne uniquement, à ne pas envoyer par courriel ni déposer dans un outil en ligne.</li>
+    </ul>
+  </div>
 
+  <div class="section-card" id="export-dossier-bilan">
+    <h2 class="section-title">Pour un bilan de financeur ou un rapport d’activité</h2>
+    <p>{{ niveau("agrege") }}</p>
+    <p class="muted"><strong>Dossier bilan</strong> : tous les chiffres d’un bilan sur le périmètre choisi ci-dessus (séances, heures, lieux, personnes par sexe, âge et quartier, résidents QPV, types de public, projection jusqu’au 31 décembre, subventions et bénévolat). Seulement des comptes et des sommes. Le fichier texte (.md) est fait pour un assistant d’IA : il commence par un mode d’emploi qui lui explique les chiffres. Chaque téléchargement est journalisé.</p>
+    <div class="inline-actions"><a class="btn ok" href="{{ url_for('statsimpact.dossier_bilan', fmt='xlsx') }}?{{ export_qs }}">Dossier bilan (.xlsx)</a><a class="btn" href="{{ url_for('statsimpact.dossier_bilan', fmt='md') }}?{{ export_qs }}">Dossier pour l’assistant d’IA (.md)</a></div>
+  </div>
+
+  {% if can("participants:view") or can("participants:view_all") %}
+  <div class="section-card compact" id="export-verification">
+    <h2 class="section-title">Pour vérifier les chiffres avant un bilan (usage interne)</h2>
+    <p class="muted"><strong>Magatomatique dynamique</strong> : un classeur qui se recalcule quand on corrige un pointage, pour repérer les erreurs. Les corrections se reportent ensuite dans l’application : le classeur ne la modifie jamais. Chaque téléchargement est journalisé.</p>
+    <div class="inline-actions">
+      <a class="btn" href="{{ url_for('statsimpact.magatomatique_dynamique_xlsx') }}?{{ export_qs }}">Magatomatique dynamique (.xlsx)</a>{{ niveau("nominatif") }}
+    </div>
+    <div class="inline-actions">
+      <a class="btn" href="{{ url_for('statsimpact.magatomatique_dynamique_xlsx') }}?{{ export_qs }}{{ '&' if export_qs }}pseudonymise=1">Version pseudonymisée (.xlsx)</a>{{ niveau("pseudonymise") }}
+    </div>
+    <p class="muted">La version pseudonymisée remplace le nom par un code (P-…) et retire prénom et date de naissance ; l’âge, le genre, le quartier et les présences restent.</p>
+  </div>
+  {% endif %}
+
+  <div class="section-card" id="export-detail">
+    <h2 class="section-title">Tableaux détaillés (usage interne)</h2>
+    <div class="stack">
+      <div>
+        <div class="inline-actions"><a class="btn" href="{{ url_for('statsimpact.magatomatique_export') }}?{{ export_qs }}">Magatomatique classique (.xlsx)</a>{{ niveau("nominatif") }}</div>
+        <p class="muted" style="margin:6px 0 0;">Une synthèse, puis une feuille par atelier : participants en lignes, séances en colonnes.</p>
+      </div>
+      <div>
+        <div class="inline-actions"><a class="btn" href="{{ url_for('statsimpact.magatomatique_export_csv') }}?{{ export_qs }}">Liste des présences (.csv)</a>{{ niveau("nominatif") }}</div>
+        <p class="muted" style="margin:6px 0 0;">Une ligne par présence (participant × séance), à retraiter dans un tableur ou un autre outil.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card compact">
+    <div class="table-toolbar"><h2 class="section-title" style="margin:0">Liste des présences sur mesure (.csv)</h2>{{ niveau("colonnes") }}<div class="inline-actions"><button class="btn" type="button" data-csv-select="all">Tout sélectionner</button><button class="btn" type="button" data-csv-select="none">Tout désélectionner</button></div></div>
+    <p class="muted">Choisissez les colonnes : une ligne par présence. Même sans nom ni prénom, une liste de présences reste une donnée personnelle : gardez-la en interne ; pour un financeur, utilisez le Dossier bilan. Pour une feuille par atelier avec les séances en colonnes, utilisez plutôt le Magatomatique classique.</p>
+    <form method="get" action="{{ url_for('statsimpact.magatomatique_export_csv') }}" class="stack" style="margin-top:10px;">
+      {% if flt.secteur %}<input type="hidden" name="secteur" value="{{ flt.secteur }}">{% endif %}
+      {% for atelier_id in flt.atelier_ids or [] %}<input type="hidden" name="atelier_ids" value="{{ atelier_id }}">{% endfor %}
+      <input type="hidden" name="date_from" value="{{ flt.date_from or '' }}"><input type="hidden" name="date_to" value="{{ flt.date_to or '' }}">
+      {% for group in csv_field_groups or [] %}
+      <div class="soft-panel"><div class="table-toolbar"><strong>{{ group.label }}</strong></div><div class="choice-pills" role="group" aria-label="{{ group.label }}">{% for field in group.fields %}<label><input type="checkbox" name="fields" value="{{ field.key }}" {% if field.key in csv_default_fields %}checked{% endif %}>{{ field.label }}</label>{% endfor %}</div></div>
+      {% endfor %}
+      <div class="inline-actions"><button class="btn ok" type="submit">Exporter la liste sur mesure (.csv)</button></div>
+    </form>
+  </div>
   <div class="section-card compact">
     <h2 class="section-title">Éco-conso individuelle sur le périmètre</h2>
     <div class="screen-grid-kpis stats-kpis">
@@ -29,37 +95,6 @@
     </div>
   </div>
 
-  <div class="section-card">
-    <h2 class="section-title">Exports rapides</h2>
-    <ul class="muted" style="margin:0 0 14px; padding-left:18px;"><li><strong>CSV défaut</strong> : 1 ligne = 1 présence (participant × session).</li><li><strong>XLSX Magatomatique</strong> : synthèse + (optionnel) matrice.</li><li><strong>XLSX annuel</strong> : 1 feuille par atelier avec matrice participants × sessions.</li></ul>
-    <div class="inline-actions"><a class="btn ok" href="{{ url_for('statsimpact.magatomatique_export') }}?{{ request.query_string.decode('utf-8') }}">Exporter XLSX (Magatomatique)</a><a class="btn" href="{{ url_for('statsimpact.magatomatique_export') }}?{{ request.query_string.decode('utf-8') }}&export_mode=per_atelier">XLSX annuel</a><a class="btn" href="{{ url_for('statsimpact.magatomatique_export_csv') }}?{{ request.query_string.decode('utf-8') }}">Exporter CSV</a></div>
-    {% if can("participants:view") or can("participants:view_all") %}
-    <div class="inline-actions">
-      <a class="btn" href="{{ url_for('statsimpact.magatomatique_dynamique_xlsx') }}?{{ export_qs }}">Magatomatique dynamique (.xlsx)</a>
-      <a class="btn" href="{{ url_for('statsimpact.magatomatique_dynamique_xlsx') }}?{{ export_qs }}{{ '&' if export_qs }}pseudonymise=1">Version pseudonymisée</a>
-      <span class="muted">Usage interne, pour vérifier les chiffres avant un bilan ; les corrections se reportent ensuite dans l’ERP. La version pseudonymisée remplace le nom par un code et retire prénom et date de naissance (l’âge reste). Chaque téléchargement est journalisé.</span>
-    </div>
-    {% endif %}
-  </div>
-  <div class="section-card compact">
-    <h2 class="section-title">Dossier bilan (bilans de financeurs, rapport d’activité)</h2>
-    <p class="muted">Tous les chiffres d’un bilan sur le périmètre choisi ci-dessus : séances, heures, lieux, personnes par sexe, âge et quartier, résidents QPV, types de public, projection jusqu’au 31 décembre, subventions et bénévolat. <strong>Aucune donnée personnelle</strong> : seulement des comptes et des sommes. Le fichier texte (.md) est fait pour un assistant d’IA : il commence par un mode d’emploi qui lui explique les chiffres. Chaque téléchargement est journalisé.</p>
-    <div class="inline-actions"><a class="btn ok" href="{{ url_for('statsimpact.dossier_bilan', fmt='xlsx') }}?{{ export_qs }}">Dossier bilan (.xlsx)</a><a class="btn" href="{{ url_for('statsimpact.dossier_bilan', fmt='md') }}?{{ export_qs }}">Dossier pour l’assistant d’IA (.md)</a></div>
-  </div>
-  <div class="section-card compact">
-    <div class="table-toolbar"><h2 class="section-title" style="margin:0">CSV sur mesure</h2><div class="inline-actions"><button class="btn" type="button" data-csv-select="all">Tout sélectionner</button><button class="btn" type="button" data-csv-select="none">Tout désélectionner</button></div></div>
-    <p class="muted">Chaque ligne du CSV correspond à une présence. Pour obtenir une matrice par atelier et par séance, utilisez plutôt l’export XLSX annuel.</p>
-    <form method="get" action="{{ url_for('statsimpact.magatomatique_export_csv') }}" class="stack" style="margin-top:10px;">
-      {% if flt.secteur %}<input type="hidden" name="secteur" value="{{ flt.secteur }}">{% endif %}
-      {% for atelier_id in flt.atelier_ids or [] %}<input type="hidden" name="atelier_ids" value="{{ atelier_id }}">{% endfor %}
-      <input type="hidden" name="date_from" value="{{ flt.date_from or '' }}"><input type="hidden" name="date_to" value="{{ flt.date_to or '' }}">
-      {% for group in csv_field_groups or [] %}
-      <div class="soft-panel"><div class="table-toolbar"><strong>{{ group.label }}</strong></div><div class="choice-pills" role="group" aria-label="{{ group.label }}">{% for field in group.fields %}<label><input type="checkbox" name="fields" value="{{ field.key }}" {% if field.key in csv_default_fields %}checked{% endif %}>{{ field.label }}</label>{% endfor %}</div></div>
-      {% endfor %}
-      <div class="inline-actions"><button class="btn ok" type="submit">Exporter CSV sur mesure</button></div>
-    </form>
-  </div>
-  <div class="soft-panel"><strong>Aide</strong><div class="muted" style="margin-top:6px;">Choisissez l’export XLSX annuel pour obtenir une feuille par atelier avec les sessions en colonnes. Choisissez le CSV pour retraiter ensuite les données dans un autre outil.</div></div>
 </div>
 <script>(function(){document.querySelectorAll('[data-csv-select]').forEach(btn=>btn.addEventListener('click',()=>{const mode=btn.getAttribute('data-csv-select');document.querySelectorAll('[name="fields"]').forEach(cb=>cb.checked=(mode==='all'));}));})();</script>
 {% endblock %}
