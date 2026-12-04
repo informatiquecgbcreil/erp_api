@@ -124,7 +124,7 @@ def villes_avec_qpv(terr=None) -> set[str]:
     for q in Quartier.query.all():
         nom = sans_accent(q.nom) or ""
         est_qpv = bool((q.qpv or "").strip()) or bool(q.is_qpv) or "qpv" in nom \
-            or terr.nomme_un_qpv(q.nom)
+            or terr.nomme_un_qpv(q.nom, q.ville)
         if est_qpv and (q.ville or "").strip():
             villes.add((sans_accent(q.ville) or "").strip())
     return villes
@@ -164,7 +164,7 @@ def _bucket_quartier(p: Participant, villes_qpv: set[str] | None = None, terr=No
     nom = sans_accent(quartier.nom) or ""
     qpv = (getattr(quartier, "qpv", None) or "").strip()
 
-    distingue = terr.quartier_distingue(quartier.nom)
+    distingue = terr.quartier_distingue(quartier.nom, quartier.ville)
     if distingue:
         return distingue
     if qpv:

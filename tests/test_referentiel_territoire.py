@@ -139,8 +139,10 @@ def test_deux_quartiers_du_meme_qpv_restent_distincts(app, territoire_creil):
         from app.models import Participant, Quartier
 
         suf = _suffixe()
-        rouher = Quartier(ville=f"Creil{suf}", nom="Rouher", qpv="Hauts de Creil", is_qpv=True)
-        cavee = Quartier(ville=f"Creil{suf}", nom="Cavée de Senlis", qpv="Hauts de Creil", is_qpv=True)
+        # Le suffixe d'unicité va entre parenthèses dans le nom, pas dans la
+        # commune : le Rouher distingué est celui de la ville siège, Creil.
+        rouher = Quartier(ville="Creil", nom=f"Rouher ({suf})", qpv="Hauts de Creil", is_qpv=True)
+        cavee = Quartier(ville="Creil", nom=f"Cavée de Senlis ({suf})", qpv="Hauts de Creil", is_qpv=True)
         db.session.add_all([rouher, cavee])
         db.session.flush()
 

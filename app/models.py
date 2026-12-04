@@ -1562,7 +1562,7 @@ class Participant(db.Model):
         from app.services.territoire import territoire
 
         terr = territoire()
-        return terr.habite_ville_siege(self.quartier.ville) and terr.nomme_un_qpv(self.quartier.nom)
+        return terr.habite_ville_siege(self.quartier.ville) and terr.nomme_un_qpv(self.quartier.nom, self.quartier.ville)
 
     def age_au(self, reference: date | None = None):
         """Âge révolu à une date de référence (par défaut aujourd'hui).
