@@ -542,6 +542,7 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Réglez les filtres (période, secteur, ateliers).",
             "Les graphiques se mettent à jour automatiquement.",
+            "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
         ],
     },
     "statsimpact.exports": {
@@ -549,6 +550,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Les exports Excel détaillés de la fréquentation, dont le classeur « par atelier » et le Magatomatique dynamique.",
         "etapes": [
             "Choisissez la période et le périmètre.",
+            "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
             "Téléchargez l'export adapté à votre besoin.",
             "Magatomatique dynamique : un classeur pour vérifier vos chiffres avant un bilan. Corrigez une fiche ou un pointage dans l'onglet « Général » (P présent, R retard, E excusé) : les onglets par atelier et la synthèse se recalculent.",
             "Une erreur trouvée dans le classeur se corrige ensuite dans l'application (fiche participant, saisie en grille) : le classeur ne modifie jamais l'application.",

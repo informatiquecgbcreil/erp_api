@@ -374,6 +374,37 @@ def _apply_atelier_lifecycle_filters(query, flt, include_inactive: bool = False)
     return query
 
 
+def ateliers_selectionnables(flt, inclure_inactifs: bool = False) -> list:
+    """Ateliers proposés dans le sélecteur des statistiques.
+
+    Exactement ceux que les chiffres peuvent compter : les ateliers du
+    secteur, ET ceux d'un autre secteur qui ont une séance imputée à ce
+    secteur sur la période (recette : « Café familles » comptait dans le
+    total de Transitions sans pouvoir être coché). Les ateliers inactifs
+    sont proposés sur demande, et toujours quand ils sont déjà choisis.
+    Un compte sans secteur ne voit aucun atelier, pas même leurs noms.
+    """
+    from sqlalchemy import or_
+    from .engine import _selected_atelier_ids
+
+    secteur = _resolve_secteur_scope(flt)
+    if secteur == "__restricted__":
+        return []
+    q = AtelierActivite.query.filter(AtelierActivite.is_deleted.is_(False))
+    if not inclure_inactifs:
+        q = q.filter(or_(AtelierActivite.is_active.is_(True),
+                         AtelierActivite.id.in_(_selected_atelier_ids(flt) or [-1])))
+    if secteur:
+        imputes = db.session.query(SessionActivite.atelier_id).filter(
+            SessionActivite.is_deleted.is_(False), SessionActivite.secteur == secteur)
+        if getattr(flt, "date_from", None):
+            imputes = imputes.filter(_session_date_expr() >= flt.date_from)
+        if getattr(flt, "date_to", None):
+            imputes = imputes.filter(_session_date_expr() <= flt.date_to)
+        q = q.filter(or_(AtelierActivite.secteur == secteur, AtelierActivite.id.in_(imputes)))
+    return q.order_by(AtelierActivite.secteur.asc(), AtelierActivite.nom.asc()).all()
+
+
 def _sessions_for_consumption_stats(flt):
     """Sessions filtrées pour les KPI consommation.
 
