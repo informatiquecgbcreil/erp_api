@@ -144,6 +144,7 @@ def test_chiffres_du_secteur(app, dossier):
         "personnes_provenance_inconnue": d["qualite"]["personnes_provenance_inconnue"],
         "seances_tenues_sans_pointage": 1, "seances_tenues_sans_lieu": 2,
         "seances_tenues_sans_duree": 2, "ateliers_sans_type_public": 1,
+        "subventions_a_verifier": 1,     # « Fonds secteur » : perçu sans aucune charge saisie
     }
     assert d["qualite"]["personnes_provenance_inconnue"] >= 1     # sans quartier ni ville
 
@@ -439,3 +440,42 @@ def test_migration_types_public_rejouable(tmp_path):
                 assert cnx.exec_driver_sql("SELECT nom FROM atelier_activite WHERE id = 1").scalar_one() == "préservé"
     finally:
         moteur.dispose()
+
+
+def test_alerte_si_le_taux_de_couverture_trompe(app, dossier):
+    """Recette : 3 000 € reçus pour 180 € de charges saisies affichaient
+    « 1 666,70 % » sans avertissement, prêt à être recopié dans un bilan."""
+    from app.extensions import db
+    from app.models import Depense, LigneBudget, Subvention
+    d = _calculer(app, dossier["args"])
+    cv, fonds = d["finances"]["subventions"]
+    assert cv["alertes"] == [] and cv["part_recu_sur_charges_realisees"] == 50.0
+    assert fonds["alertes"] == ["charges_absentes"]          # 50 € reçus, aucune charge
+    assert d["qualite"]["subventions_a_verifier"] == 1
+    with app.app_context():
+        sub = db.session.get(Subvention, dossier["ids"]["sub"])
+        sub.montant_recu = 3000
+        achats = LigneBudget.query.filter_by(subvention_id=sub.id, compte="60").one()
+        db.session.add(Depense(ligne_budget_id=achats.id, libelle="Facture", montant=2500))
+        db.session.commit()
+    d = _calculer(app, dossier["args"])
+    cv = d["finances"]["subventions"][0]
+    # Pas plafonné (il serait faux), mais signalé.
+    assert cv["part_recu_sur_charges_realisees"] == 150.0
+    assert cv["alertes"] == ["charges_incompletes", "realise_en_retard"]
+    assert d["qualite"]["subventions_a_verifier"] == 2
+    r = dossier["client"].get("/stats-impact/dossier-bilan.md", query_string=dossier["args"])
+    texte = r.get_data(as_text=True)
+    assert "150 % (à vérifier)" in texte and "probablement incomplètes" in texte
+    assert "le réalisé n’est peut-être pas à jour" in texte and "ne se reprend pas tel quel" in texte
+    assert "Subventions dont les charges saisies sont à vérifier** : 2" in texte
+    w = load_workbook(BytesIO(dossier["client"].get("/stats-impact/dossier-bilan.xlsx",
+                                                    query_string=dossier["args"]).data))
+    alertes = [l for l in w["Finances"].iter_rows() if l[0].value == "⚠ À vérifier"]
+    assert len(alertes) == 3 and alertes[0][1].font.color.rgb.endswith("B42318")
+
+
+def test_sans_acces_aux_subventions_pas_de_ligne_finances_dans_la_qualite(app, dossier):
+    _, email = _client_role(app, "animateur", dossier["secteur"])
+    d = _calculer(app, dossier["args"], email=email)
+    assert d["finances"] is None and "subventions_a_verifier" not in d["qualite"]

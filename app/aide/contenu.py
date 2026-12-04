@@ -1388,6 +1388,7 @@ NOTICE: list[dict] = [
                 "La date d'arrêt est la fin de la période, ou aujourd'hui si la période n'est pas finie. Les âges sont pris au dernier jour de la période (le 31 décembre pour une année civile, comme le SENACS et le Magatomatique). La projection ajoute les séances déjà programmées jusqu'au 31 décembre : c'est une estimation, à présenter comme telle.",
                 "Le type de public (familles, jeunes, personnes âgées…) se coche sur la fiche de chaque atelier. L'application propose une suggestion d'après les venues, mais ne coche jamais à votre place.",
                 "Les finances n'apparaissent que pour les personnes qui ont accès aux subventions. La rubrique « Qualité des données » dit ce qui fragilise un chiffre (sexe ou âge non renseigné, séance sans émargement) : corrigez dans l'application, puis retéléchargez le dossier.",
+                "Une mention « ⚠ À vérifier » dans les finances signale des charges saisies incomplètes (par exemple plus d'argent reçu que de charges réalisées) : complétez le budget de la subvention avant de reprendre le pourcentage dans un bilan.",
             ]),
         ],
     },

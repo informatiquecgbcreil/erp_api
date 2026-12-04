@@ -152,6 +152,20 @@ def _finances(flt, annees, atelier_ids_selection):
             (produits if (ligne.nature or "charge") == "produit" else charges).append(entree)
         total_prevu = _arrondi(sum(c["prevu"] for c in charges))
         total_realise = _arrondi(sum(c["realise"] for c in charges))
+        imputees = _arrondi(sum(c["depenses_imputees"] for c in charges))
+        recu = _arrondi(sub.montant_recu)
+        part = _pct(recu, total_realise)
+        # Le taux de couverture n'est pas plafonné (il serait faux), mais un
+        # taux au-delà de 100 % trahit presque toujours des charges saisies
+        # incomplètes : recette, 3 000 € reçus pour 180 € de charges saisies
+        # affichaient « 1 666,70 % », prêt à être recopié dans un bilan.
+        alertes = []
+        if recu > 0 and not total_realise:
+            alertes.append("charges_absentes")
+        elif part is not None and part > 100:
+            alertes.append("charges_incompletes")
+        if imputees > total_realise:
+            alertes.append("realise_en_retard")
         subventions.append({
             "nom": sub.nom,
             "financeur": (sub.financeur or "").strip() or NON_RENSEIGNE,
@@ -167,10 +181,11 @@ def _finances(flt, annees, atelier_ids_selection):
             "total_charges_realise": total_realise,
             "total_produits_prevu": _arrondi(sum(p["prevu"] for p in produits)),
             "total_produits_realise": _arrondi(sum(p["realise"] for p in produits)),
-            "depenses_imputees": _arrondi(sum(c["depenses_imputees"] for c in charges)),
+            "depenses_imputees": imputees,
             # Part du coût réalisé couverte par ce financeur (« % » du bilan
             # Contrat de ville) : subvention perçue / charges réalisées.
-            "part_recu_sur_charges_realisees": _pct(float(sub.montant_recu or 0), total_realise),
+            "part_recu_sur_charges_realisees": part,
+            "alertes": alertes,
         })
 
     par_compte = defaultdict(lambda: {"prevu": 0.0, "realise": 0.0})
@@ -414,6 +429,9 @@ def calculer_dossier(flt, aujourd_hui: date | None = None) -> dict:
     }
 
     annees = list(range(flt.date_from.year, flt.date_to.year + 1))
+    finances = _finances(flt, annees, selection)
+    if finances is not None:
+        qualite["subventions_a_verifier"] = sum(1 for s in finances["subventions"] if s["alertes"])
     return {
         "identification": _identification(
             flt, date_arret,
@@ -422,7 +440,7 @@ def calculer_dossier(flt, aujourd_hui: date | None = None) -> dict:
         "ateliers": ateliers,
         "publics": publics,
         "types_public": {"declares": tous_declares, "suggeres": suggestion_globale},
-        "finances": _finances(flt, annees, selection),
+        "finances": finances,
         "contributions": _contributions(flt, flt.date_from, date_arret),
         "projection": _projection(flt, aujourd_hui, moyennes_par_groupe, libelles_groupe),
         "qualite": qualite,
