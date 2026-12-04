@@ -115,12 +115,34 @@ def test_reglages_kiosque_de_l_ancien_env_non_importes(tmp_path):
 # De bout en bout sur PostgreSQL
 # ---------------------------------------------------------------------------
 
-def _pg_bin():
-    for candidat in ("/usr/lib/postgresql/18/bin", "/usr/lib/postgresql/17/bin", "/usr/lib/postgresql/16/bin"):
-        if Path(candidat, "pg_dump").exists():
-            return Path(candidat)
+def _pg_bin(version_serveur: int | None = None, racine: Path = Path("/usr/lib/postgresql")):
+    """Outils PostgreSQL de la version du serveur de test.
+
+    Toujours la plus récente auparavant : sur une machine de CI qui embarque
+    les outils 18, le job PostgreSQL 16 faisait une sauvegarde au format 18
+    (« SET transaction_timeout ») que son serveur 16 refusait de relire.
+    pg_dump doit être au moins de la version du serveur : à défaut de la
+    version exacte, la plus proche au-dessus."""
+    installees = sorted(int(d.name) for d in racine.glob("*") if d.name.isdigit() and (d / "bin" / "pg_dump").exists()) \
+        if racine.is_dir() else []
+    if version_serveur is not None:
+        compatibles = [v for v in installees if v >= version_serveur]
+        if compatibles:
+            return racine / str(compatibles[0]) / "bin"
+    elif installees:
+        return racine / str(installees[-1]) / "bin"
     outil = shutil.which("pg_dump")
     return Path(outil).parent if outil else None
+
+
+def test_outils_de_la_version_du_serveur(tmp_path):
+    for version in (16, 18):
+        (tmp_path / str(version) / "bin").mkdir(parents=True)
+        (tmp_path / str(version) / "bin" / "pg_dump").touch()
+    assert _pg_bin(16, tmp_path) == tmp_path / "16" / "bin"
+    assert _pg_bin(17, tmp_path) == tmp_path / "18" / "bin"     # jamais plus ancien que le serveur
+    assert _pg_bin(18, tmp_path) == tmp_path / "18" / "bin"
+    assert _pg_bin(None, tmp_path) == tmp_path / "18" / "bin"
 
 
 @pytest.fixture
@@ -128,15 +150,18 @@ def pg():
     url = (os.environ.get("TESTS_DATABASE_URL") or "").strip()
     if not url.startswith("postgres"):
         pytest.skip("reprise de bout en bout : job PostgreSQL seulement")
-    binaires = _pg_bin()
-    if binaires is None:
-        pytest.skip("outils PostgreSQL (pg_dump) introuvables")
     from sqlalchemy import create_engine, text
     from sqlalchemy.engine import make_url
     base = make_url(url)
     suffixe = uuid.uuid4().hex[:8]
     noms = {"source": f"src_pytest_{suffixe}", "cible": f"cible_pytest_{suffixe}"}
     admin = create_engine(base, isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        version = int(conn.execute(text("SHOW server_version_num")).scalar_one()) // 10000
+    binaires = _pg_bin(version)
+    if binaires is None:
+        admin.dispose()
+        pytest.skip("outils PostgreSQL (pg_dump) introuvables")
     with admin.connect() as conn:
         for nom in noms.values():
             conn.execute(text(f'CREATE DATABASE "{nom}"'))
