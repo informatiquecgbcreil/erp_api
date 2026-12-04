@@ -79,7 +79,7 @@ def suggerer(personnes, reference: date) -> dict[str, str]:
     """Suggestion {code: raison chiffrée} pour des personnes venues.
 
     ``personnes`` : les participants distincts venus (objets Participant).
-    L'âge est pris au jour de référence (date d'arrêt du bilan). Les parts
+    L'âge est pris au jour de référence (dernier jour de la période du bilan). Les parts
     d'âge se calculent sur les seules personnes d'âge connu : la base est
     rappelée dans la raison pour qu'on juge de sa solidité."""
     suggestion: dict[str, str] = {}

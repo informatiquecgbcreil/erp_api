@@ -229,6 +229,81 @@ def test_memes_chiffres_que_le_magatomatique(dossier):
     assert venues == presences
 
 
+def _classique(client, args):
+    r = client.get("/stats-impact/magatomatique.xlsx", query_string={**args, "export_mode": "complete"})
+    assert r.status_code == 200
+    return load_workbook(BytesIO(r.data))
+
+
+def test_classique_respecte_la_selection_d_ateliers(dossier):
+    """Constat de recette : deux ateliers choisis, le classique sortait tout le
+    secteur (803 personnes au lieu de 358) et des onglets nominatifs d'autres
+    ateliers. Il doit donner les chiffres des autres sorties."""
+    c, args, tag = dossier["client"], dossier["args"], dossier["tag"]
+    selection = {**args, "atelier_ids": [dossier["ids"]["b"]]}
+    w = _classique(c, selection)
+    lignes = list(w["Synthese"].iter_rows(values_only=True))
+    assert [l[1] for l in lignes[3:] if l[1] and str(l[1]).endswith(tag)] == ["Jeux " + tag]
+    assert next(l[1] for l in lignes if l[0] == "Personnes différentes dans le périmètre") == 1
+    assert not any(f.title.startswith("Couture") for f in w)
+    textes = " ".join(str(cell.value) for f in w for ligne in f.iter_rows() for cell in ligne if cell.value)
+    assert "Ginette" not in textes and "Esmeralda" not in textes and "Kevin" in textes
+    dossier_md = c.get("/stats-impact/dossier-bilan.xlsx", query_string=selection)
+    synthese = {r[0]: r[1] for r in load_workbook(BytesIO(dossier_md.data))["Synthèse"].iter_rows(values_only=True) if r[0]}
+    assert synthese["Personnes différentes"] == 1
+    # Un atelier hors du périmètre demandé explicitement, ou un filtre illisible : refus.
+    assert c.get("/stats-impact/magatomatique.xlsx", query_string={**args, "atelier_ids": "oops"}).status_code == 400
+    assert c.get("/stats-impact/magatomatique.xlsx", query_string={**args, "date_from": "oops"}).status_code == 400
+
+
+def test_classique_ages_au_dernier_jour_de_la_periode(dossier):
+    """L'âge du jour du téléchargement vieillissait les publics d'un bilan passé."""
+    c, args, tag = dossier["client"], dossier["args"], dossier["tag"]
+    w = _classique(c, args)
+    lignes = list(w["Synthese"].iter_rows(values_only=True))
+    entetes = lignes[2]
+    couture = next(l for l in lignes if l[1] == "Couture " + tag)
+    # 76 et 16 ans au 30/06/2004 (et non 98 et 38 aujourd'hui).
+    assert couture[entetes.index("Moyenne d'âge")] == 46.0
+    feuille = next(f for f in w if f.title.startswith("Couture"))
+    ligne = next(l for l in feuille.iter_rows(values_only=True) if l[:2] == ("Zorglub", "Ginette"))
+    assert ligne[3] == 76
+
+
+def test_dossier_ages_au_dernier_jour_de_la_periode(app, dossier):
+    """Même référence que le dynamique : le 31/12 d'une année civile, même
+    quand la date d'arrêt (le réalisé) tombe avant."""
+    from app.extensions import db
+    from app.models import Participant, PresenceActivite, SessionActivite
+    with app.app_context():
+        seance = SessionActivite.query.filter_by(atelier_id=dossier["ids"]["a"], date_session=ARRET - timedelta(days=60)).one()
+        p = Participant(nom="Tardif", prenom="Automne", genre="Femme", date_naissance=date(ANNEE - 15, 9, 15))
+        db.session.add(p)
+        db.session.flush()
+        db.session.add(PresenceActivite(participant_id=p.id, session_id=seance.id, presence_type="present"))
+        db.session.commit()
+    d = _calculer(app, {**dossier["args"], "date_to": date(ANNEE, 12, 31).isoformat()})
+    tranches = {l["libelle"]: l for l in d["publics"]["tranches_age"]}
+    assert d["identification"]["date_arret"] == ARRET
+    # 14 ans au 30/06, 15 ans au 31/12 : c'est le 31/12 qui compte.
+    assert tranches["15-17 ans"]["Femmes"] == 1 and tranches["11-14 ans"]["total"] == 0
+
+
+def test_classique_refuse_un_compte_sans_secteur(app, dossier):
+    """Un compte des statistiques sans secteur exportait tous les secteurs, noms compris."""
+    c, _ = _client_role(app, "animateur", None)
+    assert c.get("/stats-impact/magatomatique.xlsx",
+                 query_string={**dossier["args"], "export_mode": "complete"}).status_code == 403
+    assert c.get("/stats-impact/magatomatique.xlsx",
+                 query_string={"date_from": dossier["args"]["date_from"], "date_to": dossier["args"]["date_to"],
+                               "export_mode": "per_atelier"}).status_code == 403
+    # Avec son secteur, l'animateur garde son export, borné à ce secteur.
+    c, _ = _client_role(app, "animateur", dossier["secteur"])
+    w = _classique(c, {**dossier["args"], "secteur": "Autre-" + dossier["tag"]})
+    noms = [l[1] for l in w["Synthese"].iter_rows(min_row=4, values_only=True) if l[1]]
+    assert "Ailleurs " + dossier["tag"] not in noms and "Couture " + dossier["tag"] in noms
+
+
 def test_journalise_sans_nom(dossier):
     from app.models import AuditLog
     c, args = dossier["client"], dossier["args"]

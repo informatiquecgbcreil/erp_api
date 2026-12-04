@@ -26,7 +26,8 @@ DEFINITIONS = (
     ("Séance tenue", "Séance ni annulée ni encore à venir à la date d’arrêt."),
     ("Date d’arrêt", "Fin de la période, ou date du jour si la période n’est pas terminée. Tout le réalisé "
                      "s’arrête à cette date."),
-    ("Âge", "Âge exact à la date d’arrêt. Tranches d’âge du SENACS."),
+    ("Âge", "Âge exact au dernier jour de la période (le 31 décembre pour une année civile, comme le SENACS), "
+             "même si la période n’est pas terminée. Tranches d’âge du SENACS."),
     ("Sexe", "Femmes / Hommes / Autre ou non renseigné, d’après la fiche ; les mineurs sont comptés avec "
              "leur sexe (filles avec les femmes)."),
     ("Provenance", "Lieu de résidence selon les règles du territoire réglé dans l’ERP (mêmes lignes que "
