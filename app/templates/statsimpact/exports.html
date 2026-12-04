@@ -42,6 +42,11 @@
     {% endif %}
   </div>
   <div class="section-card compact">
+    <h2 class="section-title">Dossier bilan (bilans de financeurs, rapport d’activité)</h2>
+    <p class="muted">Tous les chiffres d’un bilan sur le périmètre choisi ci-dessus : séances, heures, lieux, personnes par sexe, âge et quartier, résidents QPV, types de public, projection jusqu’au 31 décembre, subventions et bénévolat. <strong>Aucune donnée personnelle</strong> : seulement des comptes et des sommes. Le fichier texte (.md) est fait pour un assistant d’IA : il commence par un mode d’emploi qui lui explique les chiffres. Chaque téléchargement est journalisé.</p>
+    <div class="inline-actions"><a class="btn ok" href="{{ url_for('statsimpact.dossier_bilan', fmt='xlsx') }}?{{ export_qs }}">Dossier bilan (.xlsx)</a><a class="btn" href="{{ url_for('statsimpact.dossier_bilan', fmt='md') }}?{{ export_qs }}">Dossier pour l’assistant d’IA (.md)</a></div>
+  </div>
+  <div class="section-card compact">
     <div class="table-toolbar"><h2 class="section-title" style="margin:0">CSV sur mesure</h2><div class="inline-actions"><button class="btn" type="button" data-csv-select="all">Tout sélectionner</button><button class="btn" type="button" data-csv-select="none">Tout désélectionner</button></div></div>
     <p class="muted">Chaque ligne du CSV correspond à une présence. Pour obtenir une matrice par atelier et par séance, utilisez plutôt l’export XLSX annuel.</p>
     <form method="get" action="{{ url_for('statsimpact.magatomatique_export_csv') }}" class="stack" style="margin-top:10px;">

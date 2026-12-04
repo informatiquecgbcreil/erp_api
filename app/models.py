@@ -1863,6 +1863,30 @@ class AtelierActivite(db.Model):
         except Exception:
             return []
 
+    @property
+    def types_public(self) -> list[str]:
+        """Types de public déclarés (codes, dans l'ordre des bilans)."""
+        from app.services.types_public import types_declares
+        return types_declares(self.id) if self.id else []
+
+
+class AtelierTypePublic(db.Model):
+    """Type de public déclaré pour un atelier (familles, jeunes…).
+
+    Case « type de public » des bilans de financeurs (Contrat de ville…) :
+    c'est une intention déclarée par l'équipe, pas un calcul — un atelier
+    parents-enfants est « familles » même un jour où seuls des adultes
+    viennent. Table à part plutôt que colonne sur atelier_activite : les
+    tests de reprise d'anciens schémas insèrent des ateliers avec le modèle
+    courant. Voir app/services/types_public.py.
+    """
+
+    __tablename__ = "atelier_type_public"
+
+    atelier_id = db.Column(db.Integer, db.ForeignKey("atelier_activite.id", ondelete="CASCADE"),
+                           primary_key=True)
+    type_public = db.Column(db.String(30), primary_key=True)
+
 
 class SessionActivite(db.Model):
     __tablename__ = "session_activite"

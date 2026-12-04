@@ -974,6 +974,58 @@ def magatomatique_dynamique_xlsx():
     return response
 
 
+@bp.route("/stats-impact/dossier-bilan.<fmt>", methods=["GET"])
+@login_required
+def dossier_bilan(fmt):
+    """Dossier bilan agrégé (aucune donnée personnelle) : classeur ou Markdown.
+
+    Statistiques seules : la permission des statistiques suffit, le
+    périmètre est borné au secteur de la personne comme le reste de Stats
+    Impact ; les finances n'y figurent qu'avec l'accès aux subventions."""
+    from app.services.dossier_bilan import calculer_dossier
+    from .engine import _parse_date, _parse_int_list, _resolve_secteur_scope, _selected_atelier_ids
+    from .export_dossier_bilan import rendre_markdown, rendre_xlsx
+
+    if fmt not in ("xlsx", "md"):
+        abort(404)
+    if not _can_view():
+        abort(403)
+    for key in ("date_from", "date_to"):
+        if request.args.get(key) and _parse_date(request.args[key]) is None:
+            abort(400, description="La période contient une date non valide.")
+    requested = [v for k in ("atelier_ids", "atelier_id", "atelier")
+                 for v in request.args.getlist(k) if v.strip() and v.strip().lower() not in ("all", "none")]
+    if any(not _parse_int_list([v]) for v in requested):
+        abort(400, description="Sélection d’ateliers non valide.")
+    flt = _ensure_default_export_period(normalize_filters(request.args, user=current_user))
+    # Une seule borne saisie : l'année civile de cette borne, jamais tout l'historique.
+    flt.date_from = flt.date_from or date(flt.date_to.year, 1, 1)
+    flt.date_to = flt.date_to or date(flt.date_from.year, 12, 31)
+    if _resolve_secteur_scope(flt) == "__restricted__":
+        abort(403, description="Aucun secteur n’est associé à votre compte.")
+    if requested and set(_parse_int_list(requested)) != set(_selected_atelier_ids(flt)):
+        abort(403, description="La sélection d’ateliers ne correspond pas au périmètre autorisé.")
+    if flt.date_from > flt.date_to:
+        abort(400, description="La date de début est postérieure à la date de fin.")
+
+    dossier = calculer_dossier(flt)
+    _journaliser_export("statsimpact.dossier_bilan", flt, format=fmt,
+                        personnes=dossier["synthese"]["personnes"],
+                        finances="oui" if dossier["finances"] is not None else "non")
+    nom = f"dossier_bilan_{_export_period_slug(flt)}.{fmt}"
+    if fmt == "md":
+        response = Response(rendre_markdown(dossier), mimetype="text/markdown; charset=utf-8")
+        response.headers["Content-Disposition"] = f'attachment; filename="{nom}"'
+    else:
+        bio = BytesIO()
+        rendre_xlsx(dossier).save(bio)
+        bio.seek(0)
+        response = send_file(bio, as_attachment=True, download_name=nom,
+                             mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @bp.route("/stats-impact/magatomatique.xlsx", methods=["GET"])
 @login_required
 def magatomatique_export():
