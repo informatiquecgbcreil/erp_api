@@ -205,7 +205,7 @@ def _get_or_create_quartier(nom_quartier: str, ville: str, journal=None) -> Opti
 
     terr = territoire()
     qpv = terr.qpv_suivi_dans_le_nom(nom)
-    is_qpv = bool(qpv) or terr.nomme_un_qpv(nom) or "QPV" in nom.upper()
+    is_qpv = bool(qpv) or terr.nomme_un_qpv(nom, ville) or "QPV" in nom.upper()
 
     q = Quartier(ville=ville, nom=nom, qpv=qpv, is_qpv=is_qpv)
     db.session.add(q)

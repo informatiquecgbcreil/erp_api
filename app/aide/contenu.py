@@ -857,7 +857,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Indiquez la ville siège et, si besoin, les QPV à suivre à part : le bilan SENACS, les indicateurs et la carte s'en servent.",
             "Configurez la messagerie (SMTP) pour activer l'envoi des emails (réinitialisation de mot de passe).",
         ],
-        "astuce": "Sans QPV suivi, les bilans comptent simplement « QPV » et « hors QPV ». Un quartier distingué (facultatif) a sa propre ligne, avant celle de son QPV.",
+        "astuce": "Sans QPV suivi, les bilans comptent simplement « QPV » et « hors QPV ». Un quartier distingué (facultatif) a sa propre ligne, avant celle de son QPV. Sans précision, c'est le quartier de la ville du centre : pour un quartier d'une autre commune, écrivez-la entre parenthèses, par exemple « Gare (Nogent-sur-Oise) ».",
     },
     "admin.referentiels": {
         "titre": "Listes de compétences",

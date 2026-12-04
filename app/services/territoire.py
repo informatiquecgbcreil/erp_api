@@ -111,22 +111,56 @@ class Territoire:
         (« CREIL », « Creil (60) », « creil » sont une seule commune)."""
         return bool(self.ville_siege) and memes_villes(ville, self.ville_siege)
 
-    def quartier_distingue(self, nom_quartier: str | None) -> str | None:
-        """Le quartier distingué que ce nom désigne, s'il y en a un.
+    def quartier_distingue(self, nom_quartier: str | None, ville: str | None = None) -> str | None:
+        """Le quartier distingué que ce quartier désigne, s'il y en a un.
 
         Reconnu à son NOM, précisions entre parenthèses mises à part :
         « Rouher » et « Rouher (QPV Hauts de Creil) » sont le Rouher. Le
         bilan cherchait auparavant le mot n'importe où dans le nom, si bien
         que « Hauts de Creil (hors Rouher) » tombait dans la ligne Rouher,
         qui comptait alors tous les Hauts de Creil.
+
+        Puis à sa COMMUNE (``ville``, celle du quartier) : deux communes
+        peuvent avoir un quartier « Gare » ou « Centre », et la ligne du
+        bilan ne doit compter que le bon. Règle validée avec l'architecte
+        fonctionnelle : sans précision, le quartier distingué est celui de
+        la ville siège ; « Gare (Nogent-sur-Oise) » désigne celui d'une autre
+        commune. Un quartier dont la commune n'est pas remplie compte
+        toujours, comme avant, faute de pouvoir trancher.
         """
         nom = _sans_tirets(_SANS_PARENTHESES.sub(" ", nom_quartier or ""))
         if not nom:
             return None
         for distingue in self.quartiers_distingues:
-            if _sans_tirets(distingue) == nom:
+            nom_distingue, commune = decouper_distingue(distingue)
+            if _sans_tirets(nom_distingue) != nom:
+                continue
+            attendue = commune or self.ville_siege
+            if not attendue or not (ville or "").strip() or memes_villes(ville, attendue):
                 return distingue
         return None
+
+    def homonymes_ecartes(self, quartiers) -> list[tuple[str, str]]:
+        """(quartier distingué, commune) des quartiers portant le nom d'un
+        quartier distingué saisi sans commune, mais situés hors de la ville
+        siège : leurs habitants ne sont pas comptés dans la ligne. Sert à
+        prévenir sur la page des réglages, au cas où c'était justement
+        celui-là qui était voulu (un réglage écrit avant cette règle ne
+        précisait jamais de commune)."""
+        ecartes: list[tuple[str, str]] = []
+        for q in quartiers:
+            ville = (getattr(q, "ville", None) or "").strip()
+            if not ville:
+                continue
+            nom = _sans_tirets(_SANS_PARENTHESES.sub(" ", q.nom or ""))
+            for distingue in self.quartiers_distingues:
+                nom_distingue, commune = decouper_distingue(distingue)
+                if commune:
+                    continue  # commune choisie explicitement : rien à signaler
+                if _sans_tirets(nom_distingue) == nom and not self.quartier_distingue(q.nom, ville):
+                    if not any(d == distingue and memes_villes(v, ville) for d, v in ecartes):
+                        ecartes.append((distingue, ville))
+        return ecartes
 
     def qpv_suivi(self, nom_qpv: str | None) -> str | None:
         """Le QPV suivi dont ``nom_qpv`` est le nom exact (sans accent ni casse)."""
@@ -147,12 +181,24 @@ class Territoire:
                 return suivi
         return None
 
-    def nomme_un_qpv(self, nom_quartier: str | None) -> bool:
-        """Le nom du quartier cite-t-il un QPV suivi ou un quartier distingué ?"""
-        return bool(self.quartier_distingue(nom_quartier) or self.qpv_suivi_dans_le_nom(nom_quartier))
+    def nomme_un_qpv(self, nom_quartier: str | None, ville: str | None = None) -> bool:
+        """Le nom du quartier cite-t-il un QPV suivi ou un quartier distingué
+        (de la bonne commune, voir :meth:`quartier_distingue`) ?"""
+        return bool(self.quartier_distingue(nom_quartier, ville) or self.qpv_suivi_dans_le_nom(nom_quartier))
 
 
 _SANS_PARENTHESES = re.compile(r"\([^)]*\)")
+_COMMUNE_FINALE = re.compile(r"^(?P<nom>.*?)\s*\((?P<commune>[^()]*)\)\s*$")
+
+
+def decouper_distingue(valeur: str) -> tuple[str, str | None]:
+    """« Gare (Nogent-sur-Oise) » -> (« Gare », « Nogent-sur-Oise ») ;
+    « Rouher » -> (« Rouher », None). Seule une parenthèse finale est lue
+    comme une commune."""
+    m = _COMMUNE_FINALE.match(valeur or "")
+    if m and m.group("nom").strip() and m.group("commune").strip():
+        return m.group("nom").strip(), m.group("commune").strip()
+    return (valeur or "").strip(), None
 
 
 def _sans_tirets(valeur: str | None) -> str:

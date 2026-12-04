@@ -712,13 +712,18 @@ def instance_settings():
             flash(avertissement_carte, "warning")
         return redirect(url_for("admin.instance_settings"))
 
+    from app.models import Quartier
     from app.services.territoire import depuis_reglages, qpv_deja_saisis
 
+    terr = depuis_reglages(row if row.id else None)
     return render_template(
         "admin_instance.html",
         settings=row,
-        territoire=depuis_reglages(row if row.id else None),
+        territoire=terr,
         qpv_deja_saisis=qpv_deja_saisis(),
+        # Un quartier homonyme d'une autre commune n'est plus compté dans la
+        # ligne du quartier distingué : on le dit, au cas où c'était lui.
+        homonymes_ecartes=terr.homonymes_ecartes(Quartier.query.all()) if terr.quartiers_distingues else [],
     )
 
 

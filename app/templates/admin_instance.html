@@ -66,7 +66,10 @@
       <div>
         <label for="inst_territoire_quartiers_distingues">Quartiers à distinguer à l'intérieur de leur QPV (un par ligne, facultatif)</label>
         <textarea id="inst_territoire_quartiers_distingues" class="in" name="territoire_quartiers_distingues" rows="3" placeholder="Ex : Rouher">{{ territoire.quartiers_distingues | join('\n') }}</textarea>
-        <div class="muted">Pour un suivi interne plus fin : ces quartiers ont leur ligne à eux, avant celle de leur QPV.</div>
+        <div class="muted">Pour un suivi interne plus fin : ces quartiers ont leur ligne à eux, avant celle de leur QPV. Sans précision, il s’agit du quartier de la ville du centre ; pour un quartier d’une autre commune, ajoutez-la entre parenthèses, par exemple « Gare (Nogent-sur-Oise) ».</div>
+        {% for distingue, commune in homonymes_ecartes %}
+          <div class="muted" data-homonyme-ecarte>⚠️ Un quartier « {{ distingue }} » existe aussi à {{ commune }} : ses habitants ne sont pas comptés dans cette ligne. Si c’est celui-là que vous voulez voir à part, écrivez « {{ distingue }} ({{ commune }}) ».</div>
+        {% endfor %}
       </div>
     </div>
 
