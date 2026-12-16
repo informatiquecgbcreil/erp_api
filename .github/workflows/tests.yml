@@ -12,7 +12,9 @@ jobs:
   sqlite:
     name: Tests (SQLite)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Marge pour la suite, qui grossit : 7 à 12 minutes de tests selon la
+    # charge des machines GitHub, plus les installations.
+    timeout-minutes: 25
 
     steps:
       - name: Récupérer le code
@@ -27,8 +29,21 @@ jobs:
       - name: Installer les dépendances
         run: pip install -r requirements-dev.txt
 
+      # Le 4 décembre 2026, ce téléchargement est resté bloqué jusqu'à la fin
+      # du temps imparti au job : l'installateur Windows, qui attend ces
+      # tests, ne s'est pas construit, sans message clair. Il prend
+      # d'ordinaire moins d'une minute : chaque essai est coupé au bout de
+      # 4 minutes et recommencé, trois fois au plus.
       - name: Installer le navigateur Playwright (test de fumée)
-        run: python -m playwright install --with-deps chromium
+        timeout-minutes: 13
+        run: |
+          for essai in 1 2 3; do
+            timeout 4m python -m playwright install --with-deps chromium && exit 0
+            echo "::warning::Téléchargement du navigateur bloqué ou en échec (essai $essai sur 3), nouvel essai."
+            sleep 10
+          done
+          echo "::error::Impossible d'installer le navigateur Playwright après 3 essais."
+          exit 1
 
       # Certificat reconnu : Pebble (serveur ACME de test de Let's Encrypt) et
       # son DNS de test, sinon tests/test_certificat_public.py les ignore.
