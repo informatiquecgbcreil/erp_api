@@ -102,7 +102,7 @@
         </div>
         <div>
           <label for="site_valeur_locative_annuelle" class="ui-label">Valeur locative annuelle estimée (€)</label>
-          <input id="site_valeur_locative_annuelle" class="in" name="valeur_locative_annuelle" inputmode="decimal" style="width:100%;"
+          <input id="site_valeur_locative_annuelle" class="in" name="valeur_locative_annuelle" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;"
                  value="{{ site.valeur_locative_annuelle or '' if site else '' }}"
                  placeholder="Estimation, même approximative">
           <p class="muted" style="margin:5px 0 0; font-size:.82rem;">
@@ -137,4 +137,5 @@
     </div>
   {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

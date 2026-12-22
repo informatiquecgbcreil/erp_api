@@ -143,7 +143,7 @@
               {% if p.description %}<br><span class="muted" style="font-size:.8rem;">{{ p.description }}</span>{% endif %}
             </span>
             <span class="muted" style="white-space:nowrap;">{{ '%.2f'|format(p.montant) }} € · {{ p.unite_label|lower }}</span>
-            <input class="in" name="prestation_{{ p.id }}" inputmode="decimal"
+            <input class="in" name="prestation_{{ p.id }}" inputmode="decimal" autocomplete="off" data-nombre-input data-mini="0"
                    style="width:90px;" placeholder="0" aria-label="Quantité retenue : {{ p.libelle }}">
           </div>
         {% endfor %}
@@ -186,11 +186,11 @@
         <div class="inline" style="gap:10px; flex-wrap:wrap;">
           <div style="flex:1; min-width:160px;">
             <label for="resa_caution_montant" class="ui-label">Caution (€)</label>
-            <input id="resa_caution_montant" class="in" name="caution_montant" inputmode="decimal" style="width:100%;">
+            <input id="resa_caution_montant" class="in" name="caution_montant" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;">
           </div>
           <div style="flex:1; min-width:160px;">
             <label for="resa_acompte_montant" class="ui-label">Acompte (€)</label>
-            <input id="resa_acompte_montant" class="in" name="acompte_montant" inputmode="decimal" style="width:100%;">
+            <input id="resa_acompte_montant" class="in" name="acompte_montant" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;">
           </div>
           <div style="flex:1; min-width:190px;">
             <label for="resa_referent" class="ui-label">Référent (ouverture / fermeture)</label>
@@ -222,4 +222,5 @@
   </form>
   {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

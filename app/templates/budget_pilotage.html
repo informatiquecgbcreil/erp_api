@@ -142,7 +142,7 @@
                   {% for a in ateliers_disponibles %}<option value="{{ a.id }}">{{ a.nom }}</option>{% endfor %}
                 </select>
               </label>
-              <label class="field-stack"><span>Part (%)</span><input class="in" name="poids_pct" inputmode="decimal" value="100" style="width:90px;"></label>
+              <label class="field-stack"><span>Part (%)</span><input class="in" name="poids_pct" inputmode="decimal" autocomplete="off" value="100" required data-nombre-input data-mini="0" data-maxi="100" style="width:90px;"></label>
               <label class="field-stack" style="flex:1 1 240px;"><span>Justification (optionnel)</span><input class="in" name="justification" placeholder="Ex : 40 jeunes QPV, hors temps scolaire"></label>
               <button class="btn" type="submit">Rattacher</button>
             </form>
@@ -440,4 +440,5 @@
 })();
 </script>
 
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

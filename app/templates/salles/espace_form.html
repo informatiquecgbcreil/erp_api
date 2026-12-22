@@ -127,8 +127,8 @@
         <div class="inline" style="gap:10px; flex-wrap:wrap;">
           <div style="flex:1; min-width:150px;">
             <label for="esp_surface_m2" class="ui-label">Surface (m²)</label>
-            <input id="esp_surface_m2" class="in" name="surface_m2" inputmode="decimal" style="width:100%;"
-                   value="{{ espace.surface_m2 or '' if espace else '' }}">
+            <input id="esp_surface_m2" class="in" name="surface_m2" inputmode="decimal" autocomplete="off" data-nombre-input data-mini="0" style="width:100%;"
+                   value="{{ espace.surface_m2|round(2) if espace and espace.surface_m2 else '' }}">
           </div>
           <div style="flex:1; min-width:180px;">
             <label for="esp_battement_minutes" class="ui-label">Battement entre deux créneaux (min)</label>
@@ -157,7 +157,7 @@
         </div>
         <div>
           <label for="esp_valeur_locative_annuelle" class="ui-label">Valeur locative annuelle (€)</label>
-          <input id="esp_valeur_locative_annuelle" class="in" name="valeur_locative_annuelle" inputmode="decimal" style="width:100%;"
+          <input id="esp_valeur_locative_annuelle" class="in" name="valeur_locative_annuelle" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;"
                  value="{{ espace.valeur_locative_annuelle or '' if espace else '' }}">
         </div>
         <div>
@@ -180,4 +180,5 @@
     </div>
   </form>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

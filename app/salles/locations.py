@@ -55,7 +55,9 @@ from app.services.tarifs_salles import grille_en_vigueur
 from app.utils.delete_guard import commit_delete
 
 from . import bp
-from .routes import _case, _date, _decimal, _entier, _texte
+from app.utils.montants import MontantIllisible
+
+from .routes import _case, _date, _entier, _montant, _nombre, _texte
 
 #: Catégories proposées à l'installation. Point de départ discutable et
 #: modifiable — chaque structure a les siennes.
@@ -174,9 +176,16 @@ def tarifs():
         espace_id = _entier("espace_id")
         categorie_id = _entier("categorie_id")
         date_debut = _date("date_debut") or date.today()
+        # Tout est lu avant d'enregistrer : un tarif illisible était sauté, et
+        # l'ancien prix continuait de s'appliquer sans que rien ne le dise.
+        try:
+            montants = {unite: _montant(f"montant_{unite}", f"Le tarif « {UNITES_TARIF_LABELS[unite]} »")
+                        for unite in UNITES_TARIF}
+        except MontantIllisible as erreur:
+            flash(f"{erreur} Aucun tarif n'a été enregistré.", "danger")
+            return redirect(url_for("salles.tarifs", espace_id=espace_id, categorie_id=categorie_id))
         enregistres = 0
-        for unite in UNITES_TARIF:
-            montant = _decimal(f"montant_{unite}")
+        for unite, montant in montants.items():
             if montant is None:
                 continue
             db.session.add(TarifSalle(
@@ -262,6 +271,16 @@ def prestations():
     """Vidéoprojecteur, sono, ménage, mise en place des tables, café."""
     if request.method == "POST":
         cible = _texte("cible")
+        montant = pourcentage = montant_fixe = None
+        try:
+            if cible == "prestation":
+                montant = _montant("montant", "Le montant de la prestation")
+            elif cible == "majoration":
+                pourcentage = _nombre("pourcentage", "Le pourcentage")
+                montant_fixe = _montant("montant_fixe", "Le montant de la majoration")
+        except MontantIllisible as erreur:
+            flash(f"{erreur} Rien n'a été ajouté.", "danger")
+            return redirect(url_for("salles.prestations"))
         if cible == "prestation":
             libelle = _texte("libelle")
             if not libelle:
@@ -269,7 +288,7 @@ def prestations():
             else:
                 db.session.add(PrestationSalle(
                     libelle=libelle, description=_texte("description") or None,
-                    montant=_decimal("montant") or 0.0,
+                    montant=montant or 0.0,
                     unite=_texte("unite", "forfait"),
                     ressource_id=_entier("ressource_id"),
                     ordre=(PrestationSalle.query.count() + 1) * 10,
@@ -278,8 +297,6 @@ def prestations():
                 flash(f"Prestation « {libelle} » ajoutée.", "success")
         elif cible == "majoration":
             libelle = _texte("libelle_majoration")
-            pourcentage = _decimal("pourcentage")
-            montant_fixe = _decimal("montant_fixe")
             if not libelle:
                 flash("Le libellé de la majoration est obligatoire.", "danger")
             elif not pourcentage and not montant_fixe:
@@ -494,6 +511,15 @@ def reservation_nouvelle():
             normaliser_plage(debut, fin)
         except SalleErreur as exc:
             erreurs.append(str(exc))
+        caution = acompte = None
+        quantites = {}
+        try:
+            caution = _montant("caution_montant", "La caution")
+            acompte = _montant("acompte_montant", "L'acompte")
+            quantites = {p.id: _nombre(f"prestation_{p.id}", f"La quantité de « {p.libelle} »", mini=0)
+                         for p in catalogue}
+        except MontantIllisible as exc:
+            erreurs.append(str(exc))
 
         if erreurs:
             for message in erreurs:
@@ -524,8 +550,8 @@ def reservation_nouvelle():
             option_expire_le=_date("option_expire_le"),
             gratuite=_case("gratuite"),
             motif_gratuite=_texte("motif_gratuite") or None,
-            caution_montant=_decimal("caution_montant"),
-            acompte_montant=_decimal("acompte_montant"),
+            caution_montant=caution,
+            acompte_montant=acompte,
             referent=_texte("referent") or None,
             conditions_particulieres=_texte("conditions_particulieres") or None,
             notes=_texte("notes") or None,
@@ -540,8 +566,8 @@ def reservation_nouvelle():
         db.session.flush()
 
         for prestation in catalogue:
-            quantite = _decimal(f"prestation_{prestation.id}")
-            if not quantite or quantite <= 0:
+            quantite = quantites[prestation.id]
+            if not quantite:
                 continue
             db.session.add(ReservationPrestation(
                 reservation=reservation, prestation_id=prestation.id,
@@ -648,17 +674,23 @@ def reservation_statut(reservation_id: int):
 def reservation_reglements(reservation_id: int):
     """Caution, acompte, solde, clés : le suivi du quotidien."""
     reservation = Reservation.query.get_or_404(reservation_id)
-    reservation.caution_montant = _decimal("caution_montant")
+    try:
+        caution = _montant("caution_montant", "La caution")
+        acompte = _montant("acompte_montant", "L'acompte demandé")
+        montant_manuel = _montant("montant_manuel", "Le prix imposé")
+    except MontantIllisible as erreur:
+        flash(f"{erreur} Le suivi n'a pas été modifié.", "danger")
+        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+    reservation.caution_montant = caution
     reservation.caution_encaissee = _case("caution_encaissee")
     reservation.caution_restituee_le = _date("caution_restituee_le")
     # Montant d'acompte DEMANDÉ ; l'argent reçu s'enregistre en encaissements
     # (route « encaissement » ci-dessous), jamais par une simple date.
-    reservation.acompte_montant = _decimal("acompte_montant")
+    reservation.acompte_montant = acompte
     reservation.cles_remises_le = _date("cles_remises_le")
     reservation.cles_rendues_le = _date("cles_rendues_le")
 
     # Prix imposé à la main : possible, mais jamais muet.
-    montant_manuel = _decimal("montant_manuel")
     motif = _texte("motif_montant_manuel") or None
     if reservation.facture_numero and (montant_manuel != reservation.montant_manuel):
         flash("La facture est émise : son montant ne change plus. Annulez la réservation "

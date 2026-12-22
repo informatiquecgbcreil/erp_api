@@ -108,7 +108,7 @@
         {% for u in unites %}
           <div style="flex:1; min-width:120px;">
             <label for="tarif_montant_{{ u }}" class="ui-label">{{ unites_labels[u] }} (€)</label>
-            <input id="tarif_montant_{{ u }}" class="in" name="montant_{{ u }}" inputmode="decimal" style="width:100%;" placeholder="—">
+            <input id="tarif_montant_{{ u }}" class="in" name="montant_{{ u }}" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;" placeholder="—">
           </div>
         {% endfor %}
       </div>
@@ -156,4 +156,5 @@
   {% endif %}
   {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

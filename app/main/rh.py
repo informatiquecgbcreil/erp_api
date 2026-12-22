@@ -25,7 +25,7 @@ from app.services import espace_salarie as es
 from app.services.audit import journaliser
 
 from app.main.common import bp
-from app.utils.montants import nombre_fini
+from app.utils.montants import MontantIllisible, lire_montant_strict, lire_nombre_strict
 
 
 def _parse_date(raw):
@@ -41,20 +41,34 @@ def _parse_date(raw):
     return None
 
 
-def _parse_float(raw, default=None):
-    return nombre_fini(raw, default, decimales=2)
+def _lire_etp(brut) -> float:
+    return lire_nombre_strict(brut, nom="L'ETP (1 = temps plein)", mini=0, maxi=2)
+
+
+def _lire_salaire(brut) -> float:
+    return lire_montant_strict(brut, nom="Le salaire")
 
 
 def _remplir_salarie(salarie: Salarie, form) -> None:
+    """Remplit la fiche, ou lève ``MontantIllisible`` sans y avoir touché.
+
+    Un salaire illisible effaçait celui déjà enregistré, et un ETP illisible
+    devenait un temps plein, compté dans SENACS. Le salaire se vide toujours
+    en effaçant le champ.
+    """
+    if (form.get("etp") or "").strip():
+        etp = _lire_etp(form.get("etp"))
+    else:
+        etp = salarie.etp if salarie.etp is not None else 1.0
+    salaire = _lire_salaire(form.get("salaire_brut_charge")) if (form.get("salaire_brut_charge") or "").strip() else None
     salarie.nom = (form.get("nom") or salarie.nom or "").strip()
     salarie.prenom = (form.get("prenom") or "").strip() or None
     salarie.poste = (form.get("poste") or "").strip() or None
     salarie.secteur = (form.get("secteur") or "").strip() or None
     contrat = (form.get("type_contrat") or "cdi").strip()
     salarie.type_contrat = contrat if contrat in SENACS_TYPES_CONTRAT_DICT else "autre"
-    etp = _parse_float(form.get("etp"), 1.0) or 1.0
-    salarie.etp = min(max(etp, 0.0), 2.0)
-    salarie.salaire_brut_charge = _parse_float(form.get("salaire_brut_charge"))
+    salarie.etp = etp
+    salarie.salaire_brut_charge = salaire
     salarie.date_entree = _parse_date(form.get("date_entree"))
     salarie.date_sortie = _parse_date(form.get("date_sortie"))
     salarie.commentaire = (form.get("commentaire") or "").strip() or None
@@ -154,7 +168,11 @@ def rh_salarie_create():
         flash("Le nom du salarié est obligatoire.", "danger")
         return redirect(url_for("main.rh"))
     salarie = Salarie(nom=nom)
-    _remplir_salarie(salarie, request.form)
+    try:
+        _remplir_salarie(salarie, request.form)
+    except MontantIllisible as erreur:
+        flash(f"{erreur} Le salarié n'a pas été ajouté.", "danger")
+        return redirect(url_for("main.rh"))
     db.session.add(salarie)
     db.session.commit()
     journaliser("rh.salarie_create", cible=f"salarie#{salarie.id}",
@@ -170,7 +188,11 @@ def rh_salarie_create():
 @require_perm("rh:edit")
 def rh_salarie_update(salarie_id: int):
     salarie = db.get_or_404(Salarie, salarie_id)
-    _remplir_salarie(salarie, request.form)
+    try:
+        _remplir_salarie(salarie, request.form)
+    except MontantIllisible as erreur:
+        flash(f"{erreur} La fiche n'a pas été modifiée.", "danger")
+        return redirect(url_for("main.rh"))
     if not salarie.nom:
         flash("Le nom du salarié est obligatoire.", "danger")
         return redirect(url_for("main.rh"))
@@ -240,6 +262,7 @@ def rh_import():
         return ""
 
     crees, maj, ignores = 0, 0, 0
+    refus = []
     for ligne in lecteur:
         nom = val(ligne, "nom", "name", "last_name")
         if not nom:
@@ -262,12 +285,15 @@ def rh_import():
         contrat = val(ligne, "contrat", "type_contrat").lower()
         if contrat in SENACS_TYPES_CONTRAT_DICT:
             salarie.type_contrat = contrat
-        etp = _parse_float(val(ligne, "etp", "quotite"))
-        if etp is not None:
-            salarie.etp = min(max(etp, 0.0), 2.0)
-        salaire = _parse_float(val(ligne, "salaire", "salaire_brut_charge", "brut_charge"))
-        if salaire is not None:
-            salarie.salaire_brut_charge = salaire
+        for champ, brut_champ, lire in (
+            ("etp", val(ligne, "etp", "quotite"), _lire_etp),
+            ("salaire_brut_charge", val(ligne, "salaire", "salaire_brut_charge", "brut_charge"), _lire_salaire),
+        ):
+            if brut_champ:
+                try:
+                    setattr(salarie, champ, lire(brut_champ))
+                except MontantIllisible as erreur:
+                    refus.append(f"ligne {lecteur.line_num}, {erreur}")
         d_in = _parse_date(val(ligne, "date_entree", "entree", "embauche"))
         if d_in:
             salarie.date_entree = d_in
@@ -279,6 +305,12 @@ def rh_import():
     journaliser("rh.import", cible="salaries", details={"crees": crees, "maj": maj, "ignores": ignores})
     es.lier_automatiquement()
     flash(f"Import terminé : {crees} salarié(s) créé(s), {maj} mis à jour, {ignores} ligne(s) ignorée(s).", "success")
+    if refus:
+        # L'import les passait sous silence : la masse salariale était fausse
+        # sans qu'on sache quelles lignes reprendre.
+        flash(f"{len(refus)} valeur(s) non reprise(s) : " + " ; ".join(refus[:5])
+              + (" ; …" if len(refus) > 5 else "")
+              + " Ces champs gardent leur valeur d'avant (1 ETP, sans salaire, pour une nouvelle fiche).", "warning")
     return redirect(url_for("main.rh"))
 
 

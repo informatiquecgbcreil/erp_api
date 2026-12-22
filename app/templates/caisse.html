@@ -111,9 +111,9 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
         <label for="depot-especes">Espèces déposées (€) — max {{ "%.2f"|format(etat.recette_deposable) }}</label>
-        <input type="text" name="montant_especes" id="depot-especes" placeholder="0,00">
+        <input type="text" inputmode="decimal" autocomplete="off" name="montant_especes" id="depot-especes" placeholder="0,00" data-money-input>
         <label for="depot-cheques">Chèques déposés (€) — {{ "%.2f"|format(etat.cheques_en_attente) }} en attente</label>
-        <input type="text" name="montant_cheques" id="depot-cheques" placeholder="0,00">
+        <input type="text" inputmode="decimal" autocomplete="off" name="montant_cheques" id="depot-cheques" placeholder="0,00" data-money-input>
         <label for="depot-nb-cheques">Nombre de chèques</label>
         <input type="number" name="nb_cheques" id="depot-nb-cheques" min="0" placeholder="0">
         <label for="depot-date">Date du dépôt</label>
@@ -197,4 +197,5 @@
     {% endif %}
   </section>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

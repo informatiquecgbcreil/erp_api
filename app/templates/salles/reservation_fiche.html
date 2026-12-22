@@ -231,7 +231,7 @@
         <div class="inline" style="gap:10px; flex-wrap:wrap;">
           <div style="flex:1; min-width:150px;">
             <label for="fiche_caution_montant" class="ui-label">Caution (€)</label>
-            <input id="fiche_caution_montant" class="in" name="caution_montant" inputmode="decimal" style="width:100%;"
+            <input id="fiche_caution_montant" class="in" name="caution_montant" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;"
                    value="{{ r.caution_montant or '' }}">
           </div>
           <label class="inline" style="gap:6px; align-items:center; padding-bottom:9px;">
@@ -247,7 +247,7 @@
         <div class="inline" style="gap:10px; flex-wrap:wrap;">
           <div style="flex:1; min-width:150px;">
             <label for="fiche_acompte_montant" class="ui-label">Acompte demandé (€)</label>
-            <input id="fiche_acompte_montant" class="in" name="acompte_montant" inputmode="decimal" style="width:100%;"
+            <input id="fiche_acompte_montant" class="in" name="acompte_montant" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;"
                    value="{{ r.acompte_montant or '' }}">
           </div>
           <p class="muted" style="flex:2; min-width:230px; margin:0; font-size:.82rem;">
@@ -270,7 +270,7 @@
         <div class="inline" style="gap:10px; flex-wrap:wrap; align-items:flex-end;">
           <div style="flex:1; min-width:150px;">
             <label for="fiche_montant_manuel" class="ui-label">Prix imposé (€)</label>
-            <input id="fiche_montant_manuel" class="in" name="montant_manuel" inputmode="decimal" style="width:100%;"
+            <input id="fiche_montant_manuel" class="in" name="montant_manuel" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;"
                    value="{{ r.montant_manuel if r.montant_manuel is not none else '' }}">
           </div>
           <div style="flex:2; min-width:230px;">
@@ -374,4 +374,5 @@
     </div>
   {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

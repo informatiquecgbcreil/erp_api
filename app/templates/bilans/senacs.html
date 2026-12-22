@@ -169,7 +169,7 @@
           {% for val, lab in types_contrat %}<option value="{{ val }}">{{ lab }}</option>{% endfor %}
         </select>
       </label>
-      <label class="field-stack"><span>ETP</span><input class="in" name="etp" inputmode="decimal" value="1" style="width:80px;"></label>
+      <label class="field-stack"><span>ETP</span><input class="in" name="etp" inputmode="decimal" autocomplete="off" value="1" required data-nombre-input data-mini="0" data-maxi="2" style="width:80px;"></label>
       <label class="field-stack"><span>Commentaire</span><input class="in" name="commentaire"></label>
       <button class="btn ok" type="submit">Ajouter le poste</button>
     </form>
@@ -212,4 +212,5 @@
   </div>
 </div>
 
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

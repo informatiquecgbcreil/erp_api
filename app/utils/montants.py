@@ -82,6 +82,37 @@ _EURO_CENTRAL = re.compile(r"^([+-]?\d+)€(\d{2})$", re.ASCII)
 _AMBIGU = re.compile(r"[+-]?[1-9]\d{0,2}[.,]\d{3}", re.ASCII)
 
 
+#: Borne des nombres sans limite métier (objectif d'indicateur, quantité).
+NOMBRE_MAX = Decimal("1000000000")
+
+
+def _lire_strict(raw, *, nom: str, maxi: Decimal, exemple: str) -> tuple[Decimal, str]:
+    """``(valeur exacte, saisie à réafficher)``, ou ``MontantIllisible``."""
+    brut = str(raw if raw is not None else "").strip()
+    affiche = brut if len(brut) <= 30 else f"{brut[:30]}…"
+    s = re.sub(r"\s+", "", brut.translate(_MOINS))
+    s = _EURO_CENTRAL.sub(r"\1,\2", s)
+    s = s.removeprefix("€").removesuffix("€")
+    if not s:
+        raise MontantIllisible(f"{nom} est à indiquer.")
+    if _AMBIGU.fullmatch(s):
+        entier = s.replace(".", "").replace(",", "")
+        # « 33,333 » % ne peut pas vouloir dire 33 333 : une seule lecture tient.
+        if abs(Decimal(entier)) <= maxi:
+            centimes = Decimal(s.replace(",", ".")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            raise MontantIllisible(
+                f"{nom} « {affiche} » peut se lire de deux façons : "
+                f"écrivez {entier} ou {str(centimes).replace('.', ',')}."
+            )
+    if _MILLIERS.fullmatch(s):
+        decimale = max(s.rfind("."), s.rfind(",")) if ("." in s and "," in s) else len(s)
+        entier = s[:decimale].replace(".", "").replace(",", "")
+        s = f"{entier}.{s[decimale + 1:] or '0'}"
+    elif not _NOMBRE_SIMPLE.fullmatch(s):
+        raise MontantIllisible(f"{nom} « {affiche} » n'est pas lisible. Écrivez par exemple {exemple}.")
+    return Decimal(s.replace(",", ".")), affiche
+
+
 def lire_montant_strict(raw, *, nom: str = "Le montant", maxi: Decimal = MONTANT_MAX) -> float:
     """Montant d'argent, ou ``MontantIllisible`` : jamais de zéro par défaut.
 
@@ -92,32 +123,30 @@ def lire_montant_strict(raw, *, nom: str = "Le montant", maxi: Decimal = MONTANT
     La lecture est reproduite à l'identique dans ``static/js/montants.js``
     (contrôle avant envoi) ; un test vérifie que les deux concordent.
     """
-    brut = str(raw if raw is not None else "").strip()
-    affiche = brut if len(brut) <= 30 else f"{brut[:30]}…"
-    s = re.sub(r"\s+", "", brut.translate(_MOINS))
-    s = _EURO_CENTRAL.sub(r"\1,\2", s)
-    s = s.removeprefix("€").removesuffix("€")
-    if not s:
-        raise MontantIllisible(f"{nom} est à indiquer.")
-    if _AMBIGU.fullmatch(s):
-        entier = s.replace(".", "").replace(",", "")
-        centimes = Decimal(s.replace(",", ".")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        raise MontantIllisible(
-            f"{nom} « {affiche} » peut se lire de deux façons : "
-            f"écrivez {entier} ou {str(centimes).replace('.', ',')}."
-        )
-    if _MILLIERS.fullmatch(s):
-        decimale = max(s.rfind("."), s.rfind(",")) if ("." in s and "," in s) else len(s)
-        entier = s[:decimale].replace(".", "").replace(",", "")
-        s = f"{entier}.{s[decimale + 1:] or '0'}"
-    elif not _NOMBRE_SIMPLE.fullmatch(s):
-        raise MontantIllisible(f"{nom} « {affiche} » n'est pas lisible. Écrivez par exemple 1255,50.")
-    valeur = Decimal(s.replace(",", "."))
+    valeur, affiche = _lire_strict(raw, nom=nom, maxi=maxi, exemple="1255,50")
     if abs(valeur) <= maxi:  # au-delà, quantize peut lui-même échouer
         valeur = valeur.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if abs(valeur) > maxi:
         raise MontantIllisible(f"{nom} « {affiche} » dépasse un million d'euros : vérifiez la saisie.")
     return float(valeur) + 0.0  # « -0 » redevient 0
+
+
+def lire_nombre_strict(raw, *, nom: str, mini=None, maxi=None, decimales: int | None = 2) -> float:
+    """Nombre qui n'est pas de l'argent (ETP, part en %, objectif…), ou ``MontantIllisible``.
+
+    Même lecture que les montants. Hors bornes, la saisie est refusée et non
+    ramenée à la borne : « 35 » (des heures) devenait 2 ETP dans SENACS.
+    """
+    haut = Decimal(str(maxi)) if maxi is not None else NOMBRE_MAX
+    valeur, affiche = _lire_strict(raw, nom=nom, maxi=haut, exemple="12,5")
+    if (mini is not None and valeur < mini) or abs(valeur) > haut:
+        if mini is None or maxi is None:
+            attendu = f"ne peut pas être inférieur à {mini}" if mini is not None and valeur < mini else "est trop grand"
+        else:
+            attendu = f"doit être compris entre {mini} et {maxi}"
+        raise MontantIllisible(f"{nom} « {affiche} » {attendu}.")
+    nombre = float(valeur) + 0.0
+    return round(nombre, decimales) if decimales is not None else nombre
 
 
 class NombreNonFini(ValueError):
