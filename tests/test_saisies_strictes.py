@@ -20,8 +20,17 @@ GABARITS = Path(__file__).resolve().parents[1] / "app" / "templates"
 
 
 @pytest.fixture()
-def suf():
-    return uuid.uuid4().hex[:8]
+def suf(app):
+    """Identifiant du test ; les salariés et postes créés avec lui sont retirés
+    ensuite, car d'autres tests comptent l'effectif total du centre."""
+    valeur = uuid.uuid4().hex[:8]
+    yield valeur
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Salarie, SenacsEmploi
+        Salarie.query.filter(Salarie.nom.contains(valeur)).delete(synchronize_session=False)
+        SenacsEmploi.query.filter(SenacsEmploi.intitule.contains(valeur)).delete(synchronize_session=False)
+        db.session.commit()
 
 
 def _poster(app, client, endpoint, donnees, **valeurs):
@@ -339,7 +348,8 @@ def test_indicateur_garde_valeur_et_objectif(app, admin_client, suf):
 # Garde-barrière : aucun nouveau champ décimal sans contrôle
 # ---------------------------------------------------------------------------
 
-#: Champs en texte libre dont le serveur refuse déjà les saisies illisibles.
+#: Champs en texte libre dont le serveur refuse déjà les saisies illisibles
+#: (« 12o »). Ils lisent toutefois encore « 5.000 » comme 5, sans demander.
 #: Un nouveau champ ne s'ajoute PAS ici : il prend ``data-money-input`` ou
 #: ``data-nombre-input``, et le serveur le lit avec ``lire_*_strict``.
 DEJA_REFUSES_PAR_LE_SERVEUR = {

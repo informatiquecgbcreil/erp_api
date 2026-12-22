@@ -306,3 +306,6 @@ def test_fiche_salarie_controlee_dans_son_volet(app, page):
     with page.expect_navigation():
         page.click(f"{volet} button")
     assert fiche() == (0.8, 32500.0)
+    with app.app_context():  # d'autres tests comptent l'effectif total
+        db.session.delete(db.session.get(Salarie, ident))
+        db.session.commit()
