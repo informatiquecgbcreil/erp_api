@@ -29,6 +29,7 @@ from app.projets.projets_crud import (
 from app.projets.common import (
     bp,
 )
+from app.services.engagements import subventions_avec_imputations
 
 # ---------------------------------------------------------------------
 # P0.2D — Pilotage financier annuel du secteur
@@ -167,6 +168,7 @@ def _sector_finance_context(secteur: str, year: int) -> dict:
     subventions = (
         Subvention.query
         .filter(Subvention.secteur == secteur, Subvention.annee_exercice == year, Subvention.est_archive.is_(False))
+        .options(*subventions_avec_imputations())
         .order_by(Subvention.nom.asc())
         .all()
     )

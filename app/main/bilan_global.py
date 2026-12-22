@@ -19,6 +19,7 @@ from app.models import (
 )
 
 
+from app.services.engagements import subventions_avec_engage
 from app.main.common import bp
 
 def _auto_fit_worksheet(ws, min_width: int = 10, max_width: int = 42):
@@ -90,7 +91,8 @@ def _compute_bilan_global_payload():
     if selected_projet_id:
         q = q.join(SubventionProjet, SubventionProjet.subvention_id == Subvention.id).filter(SubventionProjet.projet_id == selected_projet_id)
 
-    subs = q.order_by(Subvention.annee_exercice.desc(), Subvention.secteur.asc(), Subvention.nom.asc()).all()
+    subs = (q.options(*subventions_avec_engage())
+            .order_by(Subvention.annee_exercice.desc(), Subvention.secteur.asc(), Subvention.nom.asc()).all())
 
     totals = {
         "demande": round(sum(float(s.montant_demande or 0) for s in subs), 2),

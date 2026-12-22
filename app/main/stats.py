@@ -2,6 +2,7 @@ from datetime import date
 
 
 from app.extensions import db
+from app.services.engagements import projets_avec_engage, subventions_avec_engage
 from app.services.indicators import compute_project_indicators
 from flask import (
     render_template, request, current_app
@@ -120,8 +121,9 @@ def stats():
             if not p_tmp or p_tmp.secteur != current_user.secteur_assigne:
                 selected_projet_id = None
 
-    subs = sub_q.order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all()
-    projets = proj_q.order_by(Projet.nom.asc()).all()
+    subs = (sub_q.options(*subventions_avec_engage())
+            .order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all())
+    projets = proj_q.options(*projets_avec_engage()).order_by(Projet.nom.asc()).all()
 
     # Pré-calcul des années disponibles (pour sélecteur)
     all_annees = sorted({s.annee_exercice for s in Subvention.query.filter_by(est_archive=False).all()}, reverse=True)
@@ -266,7 +268,8 @@ def stats_bilans():
                 selected_projet_id = None
                 proj_q = Projet.query.filter(Projet.secteur == selected_secteur)
 
-    subs = sub_q.order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all()
+    subs = (sub_q.options(*subventions_avec_engage())
+            .order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all())
     projets = proj_q.order_by(Projet.nom.asc()).all()
     selected_projet = next((p for p in projets if p.id == selected_projet_id), None)
 

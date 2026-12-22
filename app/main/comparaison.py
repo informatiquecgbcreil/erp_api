@@ -16,6 +16,7 @@ from app.rbac import require_perm, can
 from app.extensions import db
 from app.models import Subvention, SessionActivite, PresenceActivite
 
+from app.services.engagements import subventions_avec_engage
 from app.main.common import bp
 
 
@@ -45,7 +46,7 @@ def _finances_par_secteur(year, scope_secteur):
     if scope_secteur:
         q = q.filter(Subvention.secteur == scope_secteur)
     out = {}
-    for s in q.all():
+    for s in q.options(*subventions_avec_engage()).all():
         d = out.setdefault(s.secteur, _vide())
         d["attribue"] += float(s.montant_attribue or 0)
         d["recu"] += float(s.montant_recu or 0)

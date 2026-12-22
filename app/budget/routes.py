@@ -7,11 +7,13 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from sqlalchemy import or_, func
+from sqlalchemy.orm import contains_eager
 
 from app.extensions import db
 from app.models import Subvention, LigneBudget, Depense, DepenseDocument, DepenseAffectation
 from app.rbac import require_perm, can_access_secteur
 from app.services.storage import ensure_upload_subdir, media_relpath, send_media_file
+from app.services.engagements import lignes_avec_engage
 from app.utils.delete_guard import commit_delete
 
 bp = Blueprint("budget", __name__)
@@ -33,7 +35,10 @@ def depense_visible(dep: Depense) -> bool:
     return False
 
 
-def _visible_charge_lines_for_depense(dep: Depense | None = None, secteur: str | None = None, annee: int | None = None):
+def _visible_charge_lines_for_depense(dep: Depense | None = None, secteur: str | None = None, annee: int | None = None,
+                                      *, avec_reste: bool = True):
+    """Lignes de charge proposées à l'imputation. ``avec_reste=False`` quand
+    l'écran n'affiche pas le reste : inutile alors de lire les dépenses."""
     q = LigneBudget.query.join(Subvention).filter(LigneBudget.nature == "charge", Subvention.est_archive.is_(False))
     if secteur:
         q = q.filter(Subvention.secteur == secteur)
@@ -41,6 +46,9 @@ def _visible_charge_lines_for_depense(dep: Depense | None = None, secteur: str |
         q = q.filter(Subvention.secteur == current_user.secteur_assigne)
     if annee:
         q = q.filter(Subvention.annee_exercice == annee)
+    q = q.options(contains_eager(LigneBudget.source_sub))
+    if avec_reste:
+        q = q.options(*lignes_avec_engage())
     return q.order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc(), LigneBudget.compte.asc(), LigneBudget.libelle.asc()).all()
 
 def allowed_file(filename: str) -> bool:
@@ -921,7 +929,7 @@ def depenses_list():
         # Toutes les lignes de charge visibles : cible de l'imputation groupée,
         # indépendante du filtre affiché (on impute souvent un lot filtré par
         # fournisseur sur une enveloppe qui n'est pas celle du filtre).
-        lignes_imputables=_visible_charge_lines_for_depense(),
+        lignes_imputables=_visible_charge_lines_for_depense(avec_reste=False),
         years=years,
         selected_sub_id=sub_id,
         selected_ligne_id=ligne_id,
