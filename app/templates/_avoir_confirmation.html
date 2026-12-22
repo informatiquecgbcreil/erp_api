@@ -3,7 +3,7 @@
    vérifie aussi (app/services/depenses.py). ``deja_avoir`` : la dépense est
    déjà négative en base, on ne redemande pas. #}
 <div data-avoir-bloc="{{ 'deja' if deja_avoir|default(false) else '' }}" style="display:none;margin-top:10px">
-  <label class="inline" style="gap:8px;align-items:center">
+  <label style="display:flex;gap:8px;align-items:center">
     <input type="checkbox" name="avoir_confirme" value="1">
     <span>Ce montant est négatif : je confirme qu’il s’agit d’un <strong>avoir ou d’un remboursement</strong>.</span>
   </label>

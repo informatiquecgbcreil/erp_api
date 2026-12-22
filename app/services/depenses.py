@@ -23,17 +23,18 @@ from app.utils.montants import MontantIllisible, lire_montant_strict
 NOM_MONTANT = "Le montant de la dépense"
 
 
-def lire_montant_depense(form, *, ancien: float | None = None) -> float:
+def lire_montant_depense(form, *, ancien: float | None = None, champ: str = "montant",
+                         nom: str = NOM_MONTANT) -> float:
     """Montant saisi pour une dépense, ou ``MontantIllisible`` (message affichable).
 
     ``ancien`` : montant déjà enregistré. Un avoir déjà confirmé n'est pas
     reconfirmé à chaque correction de libellé.
     """
-    montant = lire_montant_strict(form.get("montant"), nom=NOM_MONTANT)
+    montant = lire_montant_strict(form.get(champ), nom=nom)
     deja_avoir = ancien is not None and ancien < 0
     if montant < 0 and not deja_avoir and form.get("avoir_confirme") != "1":
         raise MontantIllisible(
-            f"{NOM_MONTANT} est négatif. S'il s'agit bien d'un avoir ou d'un remboursement, "
+            f"{nom} est négatif. S'il s'agit bien d'un avoir ou d'un remboursement, "
             "cochez la case de confirmation avant d'enregistrer."
         )
     return montant

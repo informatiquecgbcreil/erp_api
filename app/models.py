@@ -1149,6 +1149,10 @@ class FactureLigne(db.Model):
 
     created_at = db.Column(db.DateTime, default=utcnow)
 
+    # Lues par la page de la facture : sans elles, elle tombait en erreur dès
+    # la première ligne, et la facture ne pouvait plus être validée.
+    subvention = db.relationship("Subvention")
+    ligne_budget = db.relationship("LigneBudget")
     depenses = db.relationship("Depense", backref="facture_ligne", passive_deletes=True)
     inventaire_items = db.relationship("InventaireItem", backref="facture_ligne", passive_deletes=True)
 

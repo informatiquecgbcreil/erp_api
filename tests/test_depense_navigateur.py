@@ -1,4 +1,4 @@
-"""Saisie d'une dépense dans un vrai navigateur (Playwright).
+"""Saisie d'une dépense ou d'une ligne de facture dans un vrai navigateur (Playwright).
 
 Le serveur refuse les montants illisibles ; ces tests couvrent ce qu'il ne
 voit pas : le formulaire doit s'arrêter AVANT l'envoi, sinon une faute de
@@ -181,3 +181,54 @@ def test_correction_d_une_depense_partagee_de_bout_en_bout(app, page, lignes):
     with page.expect_navigation():
         page.click("button:has-text('Enregistrer le montant et la répartition')")
     assert _depense(app, libelle)[1:] == (50.0, [20.0, 30.0])
+
+
+def test_ligne_de_facture_du_calcul_a_l_avoir(app, page, lignes):
+    """La page de la facture tombait en erreur dès sa première ligne : on
+    enchaîne donc plusieurs lignes sur le même écran."""
+    sub_id, ids = lignes
+    with app.app_context():
+        from app.extensions import db
+        from app.models import FactureAchat
+        facture = FactureAchat(secteur_principal="Numérique", fournisseur="Nav", statut="brouillon")
+        db.session.add(facture)
+        db.session.commit()
+        ident = facture.id
+
+    def montants():
+        with app.app_context():
+            from app.models import FactureLigne
+            return [l.montant_ligne for l in FactureLigne.query.filter_by(facture_id=ident).order_by(FactureLigne.id)]
+
+    def remplir():
+        page.select_option("#subSelect", str(sub_id))
+        page.select_option("#ligneSelect", str(ids[0]))
+        page.fill("#fac-ligne-libelle", "Écran")
+
+    def ajouter():
+        page.click("button:has-text('Ajouter')")
+
+    page.goto(f"http://erp.test/factures/{ident}")
+    remplir()
+    ajouter()  # ni montant ni prix : la ligne partait à 0 €
+    assert page.envois == []
+
+    page.fill("#fac-ligne-quantite", "3")
+    page.fill("#fac-ligne-pu", "1.255,50")  # un champ « nombre » refusait cette écriture
+    assert "3 × 1255.50 € = 3766.50 €" in page.inner_text("#fac-ligne-calcul")
+    with page.expect_navigation():
+        ajouter()
+    assert montants() == [3766.5]
+
+    remplir()
+    page.fill("#fac-ligne-montant", "12o")
+    ajouter()
+    assert montants() == [3766.5]
+    page.fill("#fac-ligne-montant", "-50")
+    assert page.is_visible("[data-avoir-bloc]")
+    ajouter()
+    assert montants() == [3766.5]
+    page.check("input[name=avoir_confirme]")
+    with page.expect_navigation():
+        ajouter()
+    assert montants() == [3766.5, -50.0]
