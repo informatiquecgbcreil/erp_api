@@ -474,8 +474,19 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Toutes les dépenses enregistrées, avec leur affectation aux subventions.",
         "etapes": [
             "« Nouvelle dépense » : montant, libellé, justificatif, et affectation à une ou plusieurs lignes de budget.",
-            "Une dépense non affectée n'est justifiée auprès d'aucun financeur : la liste les signale.",
+            "Une dépense non affectée n'est justifiée auprès d'aucun financeur.",
+            "« À vérifier » : les dépenses à 0 € et celles dont la répartition ne correspond pas au montant.",
         ],
+    },
+    "budget.depenses_a_verifier": {
+        "titre": "Les dépenses à vérifier",
+        "resume": "La liste des dépenses dont les chiffres se contredisent, à contrôler avant de rendre un bilan à un financeur.",
+        "etapes": [
+            "Choisissez l'exercice de votre bilan, ou laissez « Tous ».",
+            "Prenez les sections dans l'ordre : les montants à 0 €, puis les répartitions fausses. Les plus gros écarts sont en premier.",
+            "Cliquez sur « Corriger », vérifiez sur la facture et enregistrez. Le bouton « Dépenses à vérifier », en haut de la dépense, vous ramène à la liste.",
+        ],
+        "astuce": "Une répartition incomplète peut être voulue, par exemple en attendant la réponse d'un financeur : laissez-la telle quelle. Une répartition différente du montant, elle, est toujours une erreur.",
     },
     "budget.depense_new": {
         "titre": "Enregistrer une dépense",

@@ -20,6 +20,7 @@ from app.services.depenses import (
     proposer_repartition,
     repartition_a_decider,
 )
+from app.services import depenses_suspectes
 from app.services.engagements import lignes_avec_engage
 from app.utils.delete_guard import commit_delete
 from app.utils.montants import MontantIllisible, lire_montant_strict
@@ -41,6 +42,20 @@ def depense_visible(dep: Depense) -> bool:
         if aff.subvention and can_see_secteur(aff.subvention.secteur):
             return True
     return False
+
+
+def _criteres_visibles() -> list:
+    """Conditions sur ``Subvention`` pour ne voir que son secteur."""
+    if current_user.has_perm("scope:all_secteurs"):
+        return []
+    return [Subvention.secteur == current_user.secteur_assigne]
+
+
+def _exercices_visibles(*, avec_archives: bool = False) -> list[int]:
+    years_q = db.session.query(Subvention.annee_exercice).filter(*_criteres_visibles())
+    if not avec_archives:
+        years_q = years_q.filter(Subvention.est_archive.is_(False))
+    return [y for (y,) in years_q.distinct().order_by(Subvention.annee_exercice.desc()).all() if y]
 
 
 def _visible_charge_lines_for_depense(dep: Depense | None = None, secteur: str | None = None, annee: int | None = None,
@@ -650,6 +665,8 @@ def depense_edit(depense_id):
         available_lines=available_lines,
         inventaire_items=existing_inv,
         inventaire_secteur=secteur_ref or getattr(current_user, "secteur_assigne", ""),
+        # Pour revenir à la liste entre deux corrections.
+        a_verifier=depenses_suspectes.compter(*_criteres_visibles()),
     )
 
 # ✅ NOUVEL ENDPOINT : suppression dépense (fiable)
@@ -887,10 +904,7 @@ def depenses_list():
     subs = subs_q.order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all()
 
     # Exercices visibles pour filtre rapide
-    years_q = db.session.query(Subvention.annee_exercice).filter(Subvention.est_archive.is_(False))
-    if not current_user.has_perm("scope:all_secteurs"):
-        years_q = years_q.filter(Subvention.secteur == current_user.secteur_assigne)
-    years = [y for (y,) in years_q.distinct().order_by(Subvention.annee_exercice.desc()).all() if y]
+    years = _exercices_visibles()
 
     # Filtres
     sub_id = request.args.get("subvention_id", type=int)
@@ -997,5 +1011,53 @@ def depenses_list():
         total_pages=total_pages,
         total_count=total_count,
         total_amount=total_amount,
+        a_verifier=depenses_suspectes.compter(*_criteres_visibles()),
+    )
+
+
+#: Titre, conséquence et geste de réparation de chaque nature de dépense
+#: suspecte, dans l'ordre d'affichage.
+_SECTIONS_A_VERIFIER = (
+    (depenses_suspectes.ZERO, "Montant à 0 €",
+     "Les bilans oublient cette dépense, ou comptent encore son ancienne répartition. C'est souvent un montant "
+     "mal tapé (« 1.255,50 », « 12o ») qu'une ancienne version enregistrait à zéro sans prévenir.",
+     "reprenez la facture, ouvrez la dépense et tapez le bon montant."),
+    (depenses_suspectes.TROP, "Répartition différente du montant",
+     "Les lignes de financement ne comptent pas la même somme que la facture : le bilan du financeur est faux. "
+     "Une ancienne version gardait la répartition d'avant quand le montant était corrigé.",
+     "vérifiez le montant sur la facture, puis cliquez sur « Enregistrer les modifications », même sans rien changer. "
+     "S'il y a plusieurs financeurs, l'écran suivant vous demandera ce que chacun paie."),
+    (depenses_suspectes.INCOMPLETE, "Répartition incomplète",
+     "Une partie de la dépense n'est payée par aucun financeur, donc n'apparaît dans aucun bilan. "
+     "C'est parfois voulu : dans ce cas, laissez-la telle quelle.",
+     "ouvrez le bloc « Répartition entre plusieurs financeurs » de la dépense et complétez la part, "
+     "ou ajoutez un financeur."),
+)
+
+
+@bp.route("/depenses/a-verifier")
+@login_required
+@require_perm("depenses:view")
+def depenses_a_verifier():
+    criteres = _criteres_visibles()
+    selected_year = request.args.get("annee", type=int)
+    if selected_year:
+        criteres.append(Subvention.annee_exercice == selected_year)
+    comptes = depenses_suspectes.compter(*criteres)
+    sections = [
+        {
+            "nature": nature, "titre": titre, "pourquoi": pourquoi, "comment": comment,
+            "nombre": comptes.par_nature.get(nature, 0),
+            "depenses": depenses_suspectes.lister(nature, *criteres) if comptes.par_nature.get(nature) else [],
+        }
+        for nature, titre, pourquoi, comment in _SECTIONS_A_VERIFIER
+    ]
+    return render_template(
+        "depenses_a_verifier.html",
+        comptes=comptes,
+        sections=sections,
+        # Archives comprises : un ancien exercice peut être contrôlé.
+        years=_exercices_visibles(avec_archives=True),
+        selected_year=selected_year,
     )
 

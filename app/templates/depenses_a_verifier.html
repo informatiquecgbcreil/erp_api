@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% import "_ux_helpers.html" as ux %}
+{% import "_ux_macros.html" as ui %}
+{% block title %}Dépenses à vérifier{% endblock %}
+{% block body %}
+<style>
+  /* Des blocs plutôt qu'un tableau : sur téléphone, montants et bouton
+     sortaient de l'écran. */
+  .verif-ligne{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--border,#e4e7ec)}
+  .verif-quoi{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+  .verif-detail{font-size:.88rem;color:var(--muted,#667085)}
+  .verif-chiffres{flex:0 1 230px}
+</style>
+
+<div class="stack">
+  <section class="screen-hero">
+    <div class="card-header">
+      <div>
+        <h1 class="card-title">Dépenses à vérifier</h1>
+        <p class="card-subtitle">Ces dépenses ont des chiffres qui se contredisent. Contrôlez-les avant de rendre un bilan à un financeur.</p>
+      </div>
+      <a class="btn" href="{{ url_for('budget.depenses_list') }}">Toutes les dépenses</a>
+    </div>
+    {{ ux.helper('Rien n’est corrigé à votre place : seule la facture dit le vrai montant. Une dépense corrigée disparaît de cette page.') }}
+    <form method="GET" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px">
+      <div>
+        <label for="verif-annee">Exercice</label>
+        <select name="annee" id="verif-annee" onchange="this.form.submit()">
+          <option value="">Tous</option>
+          {% for y in years %}<option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn" type="submit">Afficher</button>
+    </form>
+  </section>
+
+  {% if not comptes.total %}
+  <div class="card">
+    {{ ui.empty_state(
+      "Aucune dépense à vérifier",
+      "Tous les montants sont renseignés et chaque répartition correspond à sa dépense" ~ (" pour l’exercice " ~ selected_year if selected_year else "") ~ ".",
+      url_for('budget.depenses_list'), "Voir les dépenses", "✅") }}
+  </div>
+  {% endif %}
+
+  {% for section in sections if section.nombre %}
+  <section class="card" id="{{ section.nature }}">
+    <h2>{{ section.titre }} ({{ section.nombre }})</h2>
+    <p>{{ section.pourquoi }}</p>
+    {% if can("depenses:create") %}<p><strong>Comment corriger :</strong> {{ section.comment }}</p>{% endif %}
+    {% if section.nombre > section.depenses|length %}
+    <p class="verif-detail">Seules les {{ section.depenses|length }} premières sont affichées. Les suivantes apparaîtront à mesure de vos corrections.</p>
+    {% endif %}
+
+    {% for d in section.depenses %}
+    {% set ligne = d.budget_source %}
+    <div class="verif-ligne">
+      <div class="verif-quoi">
+        <strong>{{ d.libelle }}</strong>
+        <div class="verif-detail">
+          {%- if ligne %}{{ ligne.source_sub.nom }} ({{ ligne.source_sub.secteur }}, {{ ligne.source_sub.annee_exercice }}) · {{ ligne.compte }} {{ ligne.libelle }}
+          {%- else %}{{ d.affectations|map(attribute="source_label")|join(", ") or "Aucun financeur" }}{% endif -%}
+        </div>
+        <div class="verif-detail">
+          {{- d.date_paiement.strftime('%d/%m/%Y') if d.date_paiement else "Sans date" -}}
+          {%- if d.fournisseur %} · {{ d.fournisseur }}{% endif -%}
+          {%- if d.reference_piece %} · réf. {{ d.reference_piece }}{% endif -%}
+        </div>
+      </div>
+      <div class="verif-chiffres">
+        <strong>{{ "%.2f"|format(d.montant or 0) }}&nbsp;€</strong>
+        {% if d.affectations and d.total_affecte %}
+        <div class="verif-detail">
+          Répartis : {{ "%.2f"|format(d.total_affecte) }}&nbsp;€
+          {%- if d.affectations|length > 1 %} sur {{ d.affectations|length }} lignes{% endif %}<br>
+          {% if section.nature == "incomplete" %}Non financés : {{ "%.2f"|format(d.reste_a_affecter) }}&nbsp;€
+          {% elif section.nature == "trop" %}Écart : {{ "%.2f"|format(d.reste_a_affecter|abs) }}&nbsp;€{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% if can("depenses:create") and (ligne or d.affectations) %}
+      <a class="btn ok" href="{{ url_for('budget.depense_edit', depense_id=d.id) }}" aria-label="Corriger : {{ d.libelle }}">Corriger</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

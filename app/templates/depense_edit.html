@@ -6,7 +6,10 @@
 
 <div class="stack">
   <div class="card">
-    <h1>Modifier une dépense</h1>
+    <div class="card-header">
+      <h1>Modifier une dépense</h1>
+      {% if a_verifier.total %}<a class="btn" href="{{ url_for('budget.depenses_a_verifier') }}">← Dépenses à vérifier{% if a_verifier.certaines %} ({{ a_verifier.certaines }}){% endif %}</a>{% endif %}
+    </div>
     <p>{% if sub %}<strong>{{ sub.nom }}</strong>{% else %}<strong>Source à compléter</strong>{% endif %}{% if ligne %} · Ligne : {{ ligne.compte }} · {{ ligne.libelle }}{% endif %}</p>
 
     <div class="kpi">
