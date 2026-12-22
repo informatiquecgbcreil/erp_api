@@ -235,3 +235,29 @@ def test_ligne_de_facture_du_calcul_a_l_avoir(app, page, lignes):
     with page.expect_navigation():
         ajouter()
     assert montants() == [3766.5, -50.0]
+
+
+def test_subvention_liee_au_projet(app, page):
+    """« 5.000,00 » y devenait 0 €, avec un message de réussite."""
+    nom = f"Nav {uuid.uuid4().hex[:8]}"
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Projet
+        projet = Projet(nom=nom, secteur="Numérique")
+        db.session.add(projet)
+        db.session.commit()
+        ident = projet.id
+    page.goto(f"http://erp.test/projets/{ident}/finance?year=2026&tab=financements")
+    page.fill("input[name=nom]", nom)
+    page.fill("input[name=montant_demande]", "5.000")
+    page.click("button:has-text('Créer et rattacher')")
+    page.wait_for_function("document.activeElement.name === 'montant_demande'")
+    assert page.envois == [] and page.input_value("input[name=nom]") == nom  # rien à retaper
+
+    page.fill("input[name=montant_demande]", "5.000,00")
+    with page.expect_navigation():
+        page.click("button:has-text('Créer et rattacher')")
+    with app.app_context():
+        from app.models import Subvention
+        sub = Subvention.query.filter_by(nom=nom).one()
+        assert (sub.montant_demande, sub.montant_attribue, sub.montant_recu) == (5000.0, 0.0, 0.0)

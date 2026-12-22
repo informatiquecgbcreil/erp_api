@@ -24,7 +24,6 @@ from app.models import (
 from app.projets.helpers_projet import (
     _budget_stats,
     _parse_date_or_none,
-    _parse_float_fr,
     _projet_selected_year,
 )
 from app.projets.projets_crud import (
@@ -34,11 +33,24 @@ from app.projets.common import (
     bp,
 )
 from app.services.depenses import lire_montant_depense
-from app.utils.montants import MontantIllisible, nombre_fini
+from app.utils.montants import MontantIllisible, lire_montant_strict, nombre_fini
 
 # ---------------------------------------------------------------------
 # Budget AAP par projet : Charges / Produits / Ventilation / Synthèse
 # ---------------------------------------------------------------------
+
+def _lire_montants(form, **noms: str) -> dict[str, float]:
+    """Montants d'un ajout rapide, ou ``MontantIllisible`` (message affichable).
+
+    Laissé vide, un montant vaut 0 : on inscrit souvent un financement avant
+    de connaître la somme accordée. Mais « 5.000,00 » valait 0 aussi, avec un
+    message de réussite, et la subvention partait à 0 € dans les bilans.
+    """
+    return {
+        champ: lire_montant_strict(form.get(champ), nom=nom) if (form.get(champ) or "").strip() else 0.0
+        for champ, nom in noms.items()
+    }
+
 
 @bp.route("/projets/<int:projet_id>/finance")
 @login_required
@@ -88,13 +100,19 @@ def projet_finance_action(projet_id):
             flash("Libellé de charge obligatoire.", "danger")
             return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="budget"))
 
+        try:
+            montants = _lire_montants(request.form, montant_previsionnel="Le montant prévu",
+                                      montant_reel="Le montant réalisé")
+        except MontantIllisible as erreur:
+            flash(f"{erreur} La charge n'a pas été ajoutée.", "danger")
+            return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="budget"))
+
         charge = ChargeProjet(
             projet_id=projet.id,
             bloc=(request.form.get("bloc") or "directe").strip(),
             code_plan=(request.form.get("code_plan") or "60").strip(),
             libelle=libelle,
-            montant_previsionnel=_parse_float_fr(request.form.get("montant_previsionnel"), 0.0),
-            montant_reel=_parse_float_fr(request.form.get("montant_reel"), 0.0),
+            **montants,
             commentaire=(request.form.get("commentaire") or "").strip() or None,
         )
         db.session.add(charge)
@@ -110,14 +128,19 @@ def projet_finance_action(projet_id):
             flash("Financeur obligatoire.", "danger")
             return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="budget"))
 
+        try:
+            montants = _lire_montants(request.form, montant_demande="Le montant demandé",
+                                      montant_accorde="Le montant accordé", montant_recu="Le montant reçu")
+        except MontantIllisible as erreur:
+            flash(f"{erreur} Le produit n'a pas été ajouté.", "danger")
+            return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="budget"))
+
         produit = ProduitProjet(
             projet_id=projet.id,
             financeur=financeur,
             categorie=(request.form.get("categorie") or "autre").strip(),
             statut=(request.form.get("statut") or "prevu").strip(),
-            montant_demande=_parse_float_fr(request.form.get("montant_demande"), 0.0),
-            montant_accorde=_parse_float_fr(request.form.get("montant_accorde"), 0.0),
-            montant_recu=_parse_float_fr(request.form.get("montant_recu"), 0.0),
+            **montants,
             reference_dossier=(request.form.get("reference_dossier") or "").strip() or None,
             commentaire=(request.form.get("commentaire") or "").strip() or None,
         )
@@ -134,13 +157,18 @@ def projet_finance_action(projet_id):
             flash("Nom de la subvention obligatoire.", "danger")
             return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="financements"))
 
+        try:
+            montants = _lire_montants(request.form, montant_demande="Le montant demandé",
+                                      montant_attribue="Le montant attribué", montant_recu="Le montant reçu")
+        except MontantIllisible as erreur:
+            flash(f"{erreur} La subvention n'a pas été créée.", "danger")
+            return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="financements"))
+
         sub = Subvention(
             nom=nom,
             secteur=projet.secteur,
             annee_exercice=year,
-            montant_demande=_parse_float_fr(request.form.get("montant_demande"), 0.0),
-            montant_attribue=_parse_float_fr(request.form.get("montant_attribue"), 0.0),
-            montant_recu=_parse_float_fr(request.form.get("montant_recu"), 0.0),
+            **montants,
         )
         db.session.add(sub)
         db.session.flush()
