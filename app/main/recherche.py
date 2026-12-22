@@ -30,6 +30,8 @@ from app.main.common import bp
 from app.services.recherche_texte import (
     NOM_FONCTION_SQL,
     sans_accent,
+    sans_apostrophe,
+    sans_apostrophe_sql,
     unaccent_disponible,
 )
 
@@ -120,15 +122,18 @@ def _compare_sans_accent_en_base() -> bool:
 
 
 def _normalize_search_text(value: str | None) -> str:
-    """Minuscules sans accents, EXACTEMENT comme la fonction SQL homonyme.
+    """Minuscules sans accents ni apostrophes, EXACTEMENT comme côté SQL.
 
     La symétrie des deux côtés de la comparaison est la condition du bon
     fonctionnement : c'est sa rupture qui rendait « Étienne » introuvable.
+    Les apostrophes tombent aussi : « ndiaye » et « n’diaye » (apostrophe
+    des tablettes) doivent trouver « N'Diaye », comme la liste des
+    participants et le kiosque le font déjà.
     """
     raw = (value or "").strip()
     if not raw:
         return ""
-    return sans_accent(raw) or ""
+    return sans_apostrophe(sans_accent(raw) or "")
 
 
 def _parse_search_query(term: str) -> dict:
@@ -156,7 +161,7 @@ def _run_global_search(term: str, *, panel_limit: int = 20, page_limit: int = 10
         return {"results": [], "query": term, "facets": {"types": {}, "secteurs": {}}, "debug": {"duration_ms": 0}}
 
     parsed = _parse_search_query(term)
-    sql_tokens = [tok.strip().lower() for tok in parsed["tokens"] if tok.strip()]
+    sql_tokens = [mot for tok in parsed["tokens"] if (mot := sans_apostrophe(tok.strip().lower()))]
     tokens = [_normalize_search_text(tok) for tok in sql_tokens if _normalize_search_text(tok)]
     if not tokens or not sql_tokens:
         return {"results": [], "query": term, "facets": {"types": {}, "secteurs": {}}, "debug": {"duration_ms": 0}}
@@ -200,7 +205,7 @@ def _run_global_search(term: str, *, panel_limit: int = 20, page_limit: int = 10
     # côtés, elle : c'est du filtrage en mémoire.
     quartier_filter_sql = (
         quartier_filter if normalise_en_base
-        else (parsed["quartier_filter"] or "").strip().lower()
+        else sans_apostrophe((parsed["quartier_filter"] or "").strip().lower())
     )
     results: list[dict] = []
     candidate_limit = max(panel_limit, min(max(page_limit, 20), 120))
@@ -212,23 +217,24 @@ def _run_global_search(term: str, *, panel_limit: int = 20, page_limit: int = 10
             # restait « É » côté base alors que Python l'avait mis en « é ».
             # On compare donc des deux côtés avec la même normalisation sans
             # accents — fonction enregistrée sur la connexion SQLite.
-            return getattr(db.func, NOM_FONCTION_SQL)(db.func.coalesce(column, "")).like(pattern)
+            valeur = getattr(db.func, NOM_FONCTION_SQL)(db.func.coalesce(column, ""))
+            return sans_apostrophe_sql(valeur, dialect_name).like(pattern)
         if dialect_name == "postgresql":
             if normalise_en_base:
                 # unaccent() D'ABORD : il ramène « É » à « E », de l'ASCII
                 # que lower() traite quelle que soit la locale du serveur.
                 # Dans l'autre ordre, une base en locale C laisserait « É »
                 # intact — le bug d'origine, transposé.
-                return db.func.lower(
-                    db.func.unaccent(db.func.coalesce(column, ""))
-                ).like(pattern)
+                valeur = db.func.lower(db.func.unaccent(db.func.coalesce(column, "")))
+                return sans_apostrophe_sql(valeur, dialect_name).like(pattern)
             # Sans l'extension : ilike() est déjà unicode, « Étienne » s'y
             # trouve. « amelie » n'y trouvera pas « Amélie », faute de mieux.
-            return db.func.coalesce(column, "").ilike(pattern)
+            return sans_apostrophe_sql(db.func.coalesce(column, ""), dialect_name).ilike(pattern)
         # Dialecte inconnu : on ne suppose rien de ses fonctions. lower()
         # existe partout — une recherche un peu moins fine vaut mieux
         # qu'une recherche qui renvoie une erreur.
-        return db.func.lower(db.func.coalesce(column, "")).like(pattern.lower())
+        valeur = db.func.lower(db.func.coalesce(column, ""))
+        return sans_apostrophe_sql(valeur, dialect_name).like(pattern.lower())
 
     def _token_mode_clause(columns, token: str, mode: str):
         if mode == "exact":
