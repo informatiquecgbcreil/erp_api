@@ -181,7 +181,7 @@
         <div class="mini-form-grid">
           <label class="field-stack"><span>Libellé</span><input class="in" name="libelle" placeholder="Petit équipement, animation..." required></label>
           <label class="field-stack"><span>Compte</span><input class="in" name="code_plan" value="60"></label>
-          <label class="field-stack"><span>Montant prévu</span><input class="in" name="montant_previsionnel" inputmode="decimal" placeholder="Ex. 1200"></label>
+          <label class="field-stack"><span>Montant prévu</span><input class="in" name="montant_previsionnel" inputmode="decimal" autocomplete="off" placeholder="Ex. 1200" data-money-input></label>
           <label class="field-stack"><span>Bloc</span><select class="in" name="bloc"><option value="directe">Directe</option><option value="indirecte">Indirecte</option></select></label>
         </div>
         <label class="field-stack"><span>Commentaire</span><input class="in" name="commentaire"></label>
@@ -197,8 +197,8 @@
         <div class="mini-form-grid">
           <label class="field-stack"><span>Financeur</span><input class="in" name="financeur" placeholder="CAF, QPV, Ville..." required></label>
           <label class="field-stack"><span>Catégorie</span><select class="in" name="categorie"><option value="caf">CAF</option><option value="etat">État</option><option value="commune">Commune</option><option value="departement">Département</option><option value="region">Région</option><option value="prive">Privé</option><option value="autofinancement">Autofinancement</option><option value="autre">Autre</option></select></label>
-          <label class="field-stack"><span>Demandé</span><input class="in" name="montant_demande" inputmode="decimal" placeholder="Ex. 5000"></label>
-          <label class="field-stack"><span>Accordé</span><input class="in" name="montant_accorde" inputmode="decimal" placeholder="Ex. 4000"></label>
+          <label class="field-stack"><span>Demandé</span><input class="in" name="montant_demande" inputmode="decimal" autocomplete="off" placeholder="Ex. 5000" data-money-input></label>
+          <label class="field-stack"><span>Accordé</span><input class="in" name="montant_accorde" inputmode="decimal" autocomplete="off" placeholder="Ex. 4000" data-money-input></label>
         </div>
         <button class="btn ok" type="submit">Ajouter le produit</button>
       </form>
@@ -250,9 +250,9 @@
         <input type="hidden" name="action" value="create_subvention_linked">
         <div class="mini-form-grid">
           <label class="field-stack"><span>Nom</span><input class="in" name="nom" placeholder="CAF - Accès aux droits" required></label>
-          <label class="field-stack"><span>Demandé</span><input class="in" name="montant_demande" inputmode="decimal" placeholder="Ex. 5000"></label>
-          <label class="field-stack"><span>Attribué</span><input class="in" name="montant_attribue" inputmode="decimal" placeholder="Ex. 4000"></label>
-          <label class="field-stack"><span>Reçu</span><input class="in" name="montant_recu" inputmode="decimal" placeholder="Ex. 2000"></label>
+          <label class="field-stack"><span>Demandé</span><input class="in" name="montant_demande" inputmode="decimal" autocomplete="off" placeholder="Ex. 5000" data-money-input></label>
+          <label class="field-stack"><span>Attribué</span><input class="in" name="montant_attribue" inputmode="decimal" autocomplete="off" placeholder="Ex. 4000" data-money-input></label>
+          <label class="field-stack"><span>Reçu</span><input class="in" name="montant_recu" inputmode="decimal" autocomplete="off" placeholder="Ex. 2000" data-money-input></label>
         </div>
         <label class="inline" style="margin:8px 0;"><input type="checkbox" name="create_product_line" value="1" checked> Créer aussi une ligne produit 74 dans la subvention</label>
         <button class="btn ok" type="submit">Créer et rattacher</button>

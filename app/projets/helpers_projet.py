@@ -30,7 +30,6 @@ from app.projets.common import (
     PROJET_ACTION_CATEGORIES,
     PROJET_ACTION_STATUTS,
 )
-from app.utils.montants import nombre_fini
 
 # ---------------------------------------------------------------------
 # Helpers Budget AAP (UX)
@@ -102,14 +101,6 @@ def _pct(part, total) -> int:
     if total <= 0:
         return 0
     return max(0, min(100, int(round((part / total) * 100))))
-
-
-def _parse_float_fr(value, default=0.0) -> float:
-    raw = str(value or '').strip()
-    if not raw:
-        return float(default)
-    raw = raw.replace('\u00a0', '').replace(' ', '').replace('€', '').replace(',', '.')
-    return nombre_fini(raw, float(default), decimales=2)
 
 
 def _parse_date_or_none(value):
