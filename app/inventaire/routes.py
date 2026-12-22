@@ -11,7 +11,8 @@ from app.extensions import db
 from app.models import Subvention, LigneBudget, Depense, FactureAchat, FactureLigne
 from app.rbac import require_perm
 from app.services.storage import ensure_upload_subdir, media_relpath, send_media_file
-from app.utils.montants import nombre_fini
+from app.services.depenses import lire_montant_depense
+from app.utils.montants import MontantIllisible, lire_montant_strict
 
 
 bp = Blueprint("inventaire", __name__, url_prefix="/factures")
@@ -109,6 +110,44 @@ def get_ligne_a_ventiler(sub: Subvention) -> LigneBudget:
         db.session.add(l)
         db.session.commit()
     return l
+
+
+def _lire_ligne(form) -> tuple[int, float, float]:
+    """``(quantité, prix unitaire, montant)`` d'une ligne, ou ``MontantIllisible``.
+
+    Validée, la ligne devient une dépense : elle suit les mêmes règles. Un
+    montant laissé vide (ou à 0) vaut quantité × prix unitaire, comme
+    l'annonce l'écran. Un montant négatif était remplacé sans un mot par ce
+    calcul, souvent 0 € : c'est une remise ou un avoir, à confirmer.
+    """
+    try:
+        quantite = int(str(form.get("quantite") or "1").strip())
+    except ValueError:
+        quantite = 0
+    if not 1 <= quantite <= 100_000:
+        raise MontantIllisible("La quantité doit être un nombre entier, 1 au minimum.")
+
+    prix_unitaire = 0.0
+    if (form.get("prix_unitaire") or "").strip():
+        prix_unitaire = lire_montant_strict(form.get("prix_unitaire"), nom="Le prix unitaire")
+    if prix_unitaire < 0:
+        raise MontantIllisible(
+            "Le prix unitaire ne peut pas être négatif. Pour une remise ou un avoir, "
+            "indiquez un montant de ligne négatif."
+        )
+
+    nom = "Le montant de la ligne"
+    montant = 0.0
+    if (form.get("montant_ligne") or "").strip():
+        montant = lire_montant_depense(form, champ="montant_ligne", nom=nom)
+    if montant == 0:
+        montant = lire_montant_strict(f"{quantite * prix_unitaire:.2f}", nom=nom)
+    if montant == 0:
+        raise MontantIllisible(
+            "Indiquez le montant de la ligne ou son prix unitaire. Un article gratuit "
+            "s'ajoute directement dans l'inventaire du matériel."
+        )
+    return quantite, prix_unitaire, montant
 
 
 @bp.route("/")
@@ -225,9 +264,23 @@ def facture_detail(facture_id):
             sub_id = int(request.form.get("subvention_id") or 0)
             ligne_id = int(request.form.get("ligne_budget_id") or 0)
 
+            # Formulaire resté ouvert dans un autre onglet : une ligne ajoutée
+            # après la validation ne donnerait jamais de dépense.
+            if f.statut != "brouillon":
+                flash("Facture déjà validée : ajout impossible.", "danger")
+                return redirect(url_for("inventaire.facture_detail", facture_id=f.id))
+
             # cohérence avec secteur principal (blindage)
             if not current_user.has_perm("scope:all_secteurs") and f.secteur_principal != current_user.secteur_assigne:
                 abort(403)
+
+            # Lu avant tout le reste : un refus ne doit rien laisser en base,
+            # pas même l'enveloppe technique créée plus bas.
+            try:
+                quantite, prix_unitaire, montant_ligne = _lire_ligne(request.form)
+            except MontantIllisible as erreur:
+                flash(f"{erreur} La ligne n'a pas été ajoutée.", "danger")
+                return redirect(url_for("inventaire.facture_detail", facture_id=f.id))
 
             # Détermine la "subvention" support :
             # - si financement_type=subvention : subvention choisie obligatoire
@@ -270,14 +323,6 @@ def facture_detail(facture_id):
             if not libelle:
                 flash("Libellé obligatoire.", "danger")
                 return redirect(url_for("inventaire.facture_detail", facture_id=f.id))
-
-            quantite = int(request.form.get("quantite") or 1)
-            prix_unitaire = nombre_fini(request.form.get("prix_unitaire"), 0.0)
-            montant_ligne = nombre_fini(request.form.get("montant_ligne"), 0.0)
-
-            # si montant non fourni, calcule
-            if montant_ligne <= 0:
-                montant_ligne = round(float(quantite or 0) * float(prix_unitaire or 0), 2)
 
             fl = FactureLigne(
                 facture_id=f.id,
@@ -344,6 +389,18 @@ def facture_validate(facture_id):
         for fl in f.lignes:
             if fl.secteur != current_user.secteur_assigne:
                 abort(403)
+
+    # Lignes enregistrées à 0 € par une ancienne version : valider en ferait
+    # des dépenses à 0 €, invisibles dans les bilans.
+    a_zero = [fl.libelle for fl in f.lignes if not fl.montant_ligne]
+    if a_zero:
+        flash(
+            f"La facture n'est pas validée : « {a_zero[0]} » est à 0 €"
+            + (f", ainsi que {len(a_zero) - 1} autre(s) ligne(s)" if len(a_zero) > 1 else "")
+            + ". Supprimez la ligne et saisissez-la de nouveau avec son montant.",
+            "danger",
+        )
+        return redirect(url_for("inventaire.facture_detail", facture_id=f.id))
 
     # Génère 1 dépense par ligne
     created = 0

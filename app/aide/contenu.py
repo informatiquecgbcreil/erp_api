@@ -800,6 +800,17 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Enregistrez une facture (fournisseur, montant, date) et le matériel acquis.",
         "etapes": ["Renseignez l'en-tête de la facture, puis ajoutez les lignes d'articles."],
     },
+    "inventaire.facture_detail": {
+        "titre": "Les lignes d'une facture",
+        "resume": "Détaillez la facture ligne par ligne, puis validez-la : chaque ligne devient une dépense.",
+        "etapes": [
+            "Choisissez qui finance, puis indiquez le libellé et la quantité.",
+            "Tapez le montant de la ligne, ou seulement le prix unitaire : le montant est alors calculé.",
+            "Pour une remise ou un avoir, tapez un montant négatif : une case de confirmation apparaît.",
+            "Vérifiez le total avec la facture papier, puis cliquez sur « Valider ». Les lignes ne sont plus modifiables ensuite.",
+        ],
+        "astuce": "Un article gratuit n'a pas de ligne ici : ajoutez-le directement dans l'inventaire du matériel.",
+    },
     "inventaire_materiel.list_items": {
         "titre": "L'inventaire du matériel",
         "resume": "Le parc de matériel de la structure : équipements, état, secteur de rattachement.",

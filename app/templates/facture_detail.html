@@ -94,7 +94,7 @@
 
               <div style="grid-column:1 / -1">
                 <label for="fac-ligne-libelle">Libellé</label>
-                <input name="libelle" id="fac-ligne-libelle" placeholder="ex : Écran 24\" IPS" required>
+                <input name="libelle" id="fac-ligne-libelle" placeholder="Ex. Écran 24 pouces" required>
               </div>
 
               <div>
@@ -104,13 +104,14 @@
 
               <div>
                 <label for="fac-ligne-pu">Prix unitaire (€)</label>
-                <input type="number" step="0.01" name="prix_unitaire" id="fac-ligne-pu" value="0">
+                <input type="text" inputmode="decimal" autocomplete="off" name="prix_unitaire" id="fac-ligne-pu" placeholder="Ex. 12,50" data-money-input>
               </div>
 
               <div style="grid-column:1 / -1">
                 <label for="fac-ligne-montant">Montant de la ligne (€)</label>
-                <input type="number" step="0.01" name="montant_ligne" id="fac-ligne-montant" value="0">
-                <div class="help">Si vous laissez 0 : montant = quantité × prix unitaire.</div>
+                <input type="text" inputmode="decimal" autocomplete="off" name="montant_ligne" id="fac-ligne-montant" data-money-input data-montant-depense>
+                <div class="help" id="fac-ligne-calcul" role="status">Si vous laissez vide : montant = quantité × prix unitaire.</div>
+                {% include "_avoir_confirmation.html" %}
               </div>
             </div>
 
@@ -118,6 +119,7 @@
             <button class="btn ok" type="submit">➕ Ajouter</button>
           </form>
 
+          <script src="{{ url_for('static', filename='js/montants.js') }}?v=20261222"></script>
           <script>
             const finSelect = document.getElementById('finSelect');
             const subWrap = document.getElementById('subWrap');
@@ -160,6 +162,21 @@
 
             refreshUI();
             refreshLignes();
+
+            // Ni montant ni prix unitaire : la ligne partirait à 0 €.
+            const qte = document.getElementById('fac-ligne-quantite');
+            const pu = document.getElementById('fac-ligne-pu');
+            const montant = document.getElementById('fac-ligne-montant');
+            const calcul = document.getElementById('fac-ligne-calcul');
+            function refreshMontant(){
+              const total = (Number(qte.value) || 0) * Montants.valeur(pu.value);
+              montant.required = total <= 0;
+              calcul.textContent = total > 0
+                ? 'Si vous laissez vide : ' + qte.value + ' × ' + Montants.valeur(pu.value).toFixed(2) + ' € = ' + total.toFixed(2) + ' €.'
+                : 'Si vous laissez vide : montant = quantité × prix unitaire.';
+            }
+            [qte, pu].forEach((champ) => champ.addEventListener('input', refreshMontant));
+            refreshMontant();
           </script>
         {% endif %}
       </div>
@@ -198,8 +215,8 @@
                     <span class="status-badge js-auto-status" title="À ventiler">à ventiler</span>
                   {% endif %}
                 </td>
-                <td>{{ l.subvention.nom }}</td>
-                <td>{{ l.ligne_budget.compte }} · {{ l.ligne_budget.libelle }}</td>
+                <td>{{ l.subvention.nom if l.subvention else "—" }}</td>
+                <td>{% if l.ligne_budget %}{{ l.ligne_budget.compte }} · {{ l.ligne_budget.libelle }}{% else %}—{% endif %}</td>
                 <td>{{ l.libelle }}</td>
                 <td>{{ l.quantite }}</td>
                 <td>{{ "%.2f"|format(l.prix_unitaire or 0) }} €</td>
