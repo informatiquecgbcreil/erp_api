@@ -10,7 +10,7 @@ chargé, jamais un supplément : on ne les additionne pas au taux.
 """
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
 
 from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -20,22 +20,20 @@ from app.models import ProfilSalarial, ProfilSalarialCharge, Salarie
 from app.rbac import require_perm
 from app.services import espace_salarie as es
 from app.services.audit import journaliser
+from app.utils.montants import lire_nombre_strict
 
 from . import bp
 from .commun import erreur, ma_fiche_ou_explication
 
 
-def _nombre(valeur: str | None) -> Decimal | None:
-    brut = (valeur or "").strip().replace(" ", "").replace(" ", "").replace(",", ".")
-    if not brut:
+def _nombre(valeur: str | None, nom: str) -> Decimal | None:
+    """« 1.607 » (les heures d'une année) était compté 1,6 h : on demande."""
+    if not (valeur or "").strip():
         return None
-    try:
-        nombre = Decimal(brut)
-    except InvalidOperation:
-        raise ValueError(f"Nombre illisible : « {valeur} ».") from None
+    nombre = lire_nombre_strict(valeur, nom=nom, decimales=None)
     if nombre < 0:
         raise ValueError("Les valeurs négatives ne sont pas acceptées.")
-    return nombre
+    return Decimal(str(nombre))
 
 
 def _centimes(montant: Decimal) -> int:
@@ -49,10 +47,10 @@ def calculer(profil: ProfilSalarial, form) -> dict:
     Mode « cout_vers_heures » : combien d'heures pour un budget donné.
     """
     mode = form.get("mode") or "heures_vers_cout"
-    heures = _nombre(form.get("heures"))
-    hebdo = _nombre(form.get("heures_semaine"))
-    semaines = _nombre(form.get("semaines"))
-    budget = _nombre(form.get("budget"))
+    heures = _nombre(form.get("heures"), "Le total d'heures")
+    hebdo = _nombre(form.get("heures_semaine"), "Le nombre d'heures par semaine")
+    semaines = _nombre(form.get("semaines"), "Le nombre de semaines")
+    budget = _nombre(form.get("budget"), "Le budget")
     brut, charge = profil.taux_horaire_brut_centimes or 0, profil.taux_horaire_charge_centimes or 0
 
     if mode == "cout_vers_heures":
@@ -124,8 +122,8 @@ def profil_salarial(salarie_id: int):
 def _enregistrer_profil(salarie, profil):
     url = url_for("salaries.profil_salarial", salarie_id=salarie.id)
     try:
-        brut = es.parse_euros(request.form.get("taux_brut"), obligatoire=True)
-        charge = es.parse_euros(request.form.get("taux_charge"), obligatoire=True)
+        brut = es.parse_euros(request.form.get("taux_brut"), obligatoire=True, nom="Le taux horaire hors charges")
+        charge = es.parse_euros(request.form.get("taux_charge"), obligatoire=True, nom="Le coût horaire chargé")
         semaines = int(request.form.get("semaines_travaillees") or 46)
         if not 1 <= semaines <= 52:
             raise ValueError("Le nombre de semaines travaillées doit être entre 1 et 52.")
@@ -137,7 +135,7 @@ def _enregistrer_profil(salarie, profil):
                                          request.form.getlist("charge_note")):
             libelle = (libelle or "").strip()
             if libelle:
-                charges.append((libelle[:120], es.parse_euros(valeur), (note or "").strip()[:500] or None))
+                charges.append((libelle[:120], es.parse_euros(valeur, nom=f"La charge « {libelle[:40]} »"), (note or "").strip()[:500] or None))
     except ValueError as exc:
         return erreur(str(exc), url)
 

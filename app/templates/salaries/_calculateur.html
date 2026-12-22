@@ -10,10 +10,10 @@
       <label><input type="radio" name="mode" value="cout_vers_heures" {% if saisie.get('mode') == 'cout_vers_heures' %}checked{% endif %}> Budget → heures</label>
     </div>
     <div class="form-grid-4" style="align-items:end;">
-      <label class="field-stack"><span>Total d'heures</span><input class="in" name="heures" value="{{ saisie.get('heures', '') }}" inputmode="decimal"></label>
-      <label class="field-stack"><span>ou heures / semaine</span><input class="in" name="heures_semaine" value="{{ saisie.get('heures_semaine', '') }}" inputmode="decimal"></label>
-      <label class="field-stack"><span>× semaines</span><input class="in" name="semaines" value="{{ saisie.get('semaines', '') }}" inputmode="decimal"></label>
-      <label class="field-stack"><span>Budget (€) — mode budget</span><input class="in" name="budget" value="{{ saisie.get('budget', '') }}" inputmode="decimal"></label>
+      <label class="field-stack"><span>Total d'heures</span><input class="in" name="heures" value="{{ saisie.get('heures', '') }}" inputmode="decimal" autocomplete="off" data-nombre-input data-mini="0"></label>
+      <label class="field-stack"><span>ou heures / semaine</span><input class="in" name="heures_semaine" value="{{ saisie.get('heures_semaine', '') }}" inputmode="decimal" autocomplete="off" data-nombre-input data-mini="0"></label>
+      <label class="field-stack"><span>× semaines</span><input class="in" name="semaines" value="{{ saisie.get('semaines', '') }}" inputmode="decimal" autocomplete="off" data-nombre-input data-mini="0"></label>
+      <label class="field-stack"><span>Budget (€) — mode budget</span><input class="in" name="budget" value="{{ saisie.get('budget', '') }}" inputmode="decimal" autocomplete="off" data-money-input data-mini="0"></label>
     </div>
     <div><button class="btn" type="submit">Calculer</button></div>
   </form>
@@ -32,3 +32,4 @@
     {% endif %}
   {% endif %}
 </section>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>

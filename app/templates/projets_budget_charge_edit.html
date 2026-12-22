@@ -26,11 +26,11 @@
         </div>
         <div class="stack">
           <label for="charge-montant-previsionnel">Prévisionnel (€)</label>
-          <input name="montant_previsionnel" id="charge-montant-previsionnel" type="number" step="0.01" value="{{ charge.montant_previsionnel or 0 }}">
+          <input name="montant_previsionnel" id="charge-montant-previsionnel" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(charge.montant_previsionnel or 0) }}">
         </div>
         <div class="stack">
           <label for="charge-montant-reel">Réel (€)</label>
-          <input name="montant_reel" id="charge-montant-reel" type="number" step="0.01" value="{{ charge.montant_reel or 0 }}">
+          <input name="montant_reel" id="charge-montant-reel" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(charge.montant_reel or 0) }}">
         </div>
       </div>
 
@@ -44,4 +44,5 @@
     </form>
   </div>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

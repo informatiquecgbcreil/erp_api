@@ -85,5 +85,6 @@
 
 <script id="cerfaDefault" type="application/json">{{ default_structure|tojson }}</script>
 <script>window.CERFA_SECTION_LABELS = {{ section_labels|tojson }};</script>
-<script src="{{ url_for('static', filename='js/budget-generateur.js') }}?v=20260701-editable"></script>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
+<script src="{{ url_for('static', filename='js/budget-generateur.js') }}?v=20261224"></script>
 {% endblock %}

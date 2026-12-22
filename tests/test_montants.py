@@ -24,7 +24,7 @@ def test_parse_montant_refuse_non_finis(brut):
 
 @pytest.mark.parametrize("brut, attendu", [
     ("155", 155.0), ("155,5", 155.5), ("1 255,50 €", 1255.5), ("1 255.50", 1255.5),
-    ("0,005", 0.01), ("12.344", 12.34),
+    ("0,005", 0.01), ("12.3449", 12.34),  # « 12.344 » a deux sens : voir test_lecture_milliers
 ])
 def test_parse_montant_saisies_humaines(brut, attendu):
     assert parse_montant(brut) == attendu

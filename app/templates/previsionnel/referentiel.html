@@ -37,7 +37,7 @@
       <label class="field-stack">Compte<select class="in" name="compte_id" required>{% for c in comptes if c.actif %}<option value="{{ c.id }}">{{ 'Produit' if c.nature == 'produit' else 'Charge' }} — {{ c.code }} - {{ c.libelle }}</option>{% endfor %}</select></label>
       <label class="field-stack">Code interne<input class="in" name="code" placeholder="facultatif"></label>
       <label class="field-stack">Libellé<input class="in" name="libelle" placeholder="Achat de petit équipement" required></label>
-      <label class="field-stack">Montant défaut<input class="in" type="number" step="0.01" name="montant_defaut" value="0"></label>
+      <label class="field-stack">Montant défaut<input class="in" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" name="montant_defaut" value="0"></label>
       <label class="field-stack">Secteur<select class="in" name="secteur"><option value="">Global</option>{% for s in secteurs %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
       <label class="field-stack">Ordre<input class="in" type="number" name="ordre" value="0"></label>
       <label class="field-stack">Description<input class="in" name="description"></label>
@@ -152,7 +152,7 @@
                 <option value="{{ c.id }}">{{ 'Produit' if c.nature == 'produit' else 'Charge' }} — {{ c.compte.code }} - {{ c.compte.libelle }} &gt; {{ c.libelle }}</option>
               {% endfor %}
             </select>
-            <input class="in" type="number" step="0.01" name="montant_defaut" placeholder="Montant défaut" aria-label="Montant par défaut (€)">
+            <input class="in" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" name="montant_defaut" placeholder="Montant défaut" aria-label="Montant par défaut (€)">
             <input class="in" type="number" name="ordre" placeholder="Ordre" aria-label="Ordre d’affichage">
             <input class="in" name="commentaire" placeholder="Commentaire" aria-label="Commentaire">
             <button class="btn ok" type="submit">Ajouter</button>
@@ -175,4 +175,5 @@
   </table></div>
 </div>
 
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

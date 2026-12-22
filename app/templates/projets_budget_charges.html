@@ -95,8 +95,8 @@
         <option value="indirecte">Indirecte</option>
       </select>
       <input name="code_plan" placeholder="Code comptable (60, 61, 62, 64…)" value="60" aria-label="Code comptable">
-      <input name="montant_previsionnel" type="number" step="0.01" placeholder="Prévisionnel (€)" aria-label="Montant prévisionnel (€)">
-      <input name="montant_reel" type="number" step="0.01" placeholder="Montant réalisé (€) – optionnel" aria-label="Montant réalisé (€), optionnel">
+      <input name="montant_previsionnel" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" placeholder="Prévisionnel (€)" aria-label="Montant prévisionnel (€)">
+      <input name="montant_reel" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" placeholder="Montant réalisé (€) – optionnel" aria-label="Montant réalisé (€), optionnel">
       <input name="commentaire" placeholder="Commentaire (option)" aria-label="Commentaire (optionnel)">
       <button class="btn ok" type="submit">Ajouter la charge</button>
     </form>
@@ -187,4 +187,5 @@
   </div>
 
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

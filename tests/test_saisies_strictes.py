@@ -348,22 +348,8 @@ def test_indicateur_garde_valeur_et_objectif(app, admin_client, suf):
 # Garde-barrière : aucun nouveau champ décimal sans contrôle
 # ---------------------------------------------------------------------------
 
-#: Champs en texte libre dont le serveur refuse déjà les saisies illisibles
-#: (« 12o »). Ils lisent toutefois encore « 5.000 » comme 5, sans demander.
-#: Un nouveau champ ne s'ajoute PAS ici : il prend ``data-money-input`` ou
-#: ``data-nombre-input``, et le serveur le lit avec ``lire_*_strict``.
-DEJA_REFUSES_PAR_LE_SERVEUR = {
-    "benevolat.html": {"taux", "heures"},
-    "caisse_a_qualifier.html": {"montant_{{ i }}"},
-    "caisse_rapprochement_bulletins.html": {"montant"},
-    "cout_unitaire.html": {"montant"},  # simple calcul, rien n'est enregistré
-    "dons_registre.html": {"montant"},
-    "inscriptions_annuelles/detail.html": {"montant"},
-    "salaries/_calculateur.html": {"heures", "heures_semaine", "semaines", "budget"},
-    "salaries/mes_frais_km.html": {"distance_km"},
-    "salles/reservation_fiche.html": {"montant"},
-    "transitions/dashboard.html": {"valeur"},
-}
+#: Champs d'argent reconnus à leur nom, même sans clavier décimal.
+ARGENT = re.compile(r"^(montant|taux_(brut|charge)|forfait|budget$|charge_valeur|valeur_unitaire|inv_valeur|v_\{)")
 
 
 def test_aucun_champ_decimal_sans_controle():
@@ -372,13 +358,15 @@ def test_aucun_champ_decimal_sans_controle():
         nom_gabarit = gabarit.relative_to(GABARITS).as_posix()
         source = gabarit.read_text(encoding="utf-8")
         for balise in re.findall(r"<input\b[^>]*>", source, re.S):
-            if 'inputmode="decimal"' not in balise or 'type="number"' in balise:
+            if re.search(r'type="(number|hidden|checkbox|radio)"', balise):
                 continue
             nom = re.search(r'name="([^"]+)"', balise)
+            if 'inputmode="decimal"' not in balise and not (nom and ARGENT.match(nom.group(1))):
+                continue
             controle = "data-money-input" in balise or "data-nombre-input" in balise
             if controle:
                 # Un champ peut être posé par une page qui inclut ce gabarit.
                 assert "montants.js" in source or nom_gabarit.split("/")[-1].startswith("_"), nom_gabarit
-            elif not nom or nom.group(1) not in DEJA_REFUSES_PAR_LE_SERVEUR.get(nom_gabarit, set()):
+            else:
                 oublis.append((nom_gabarit, nom.group(1) if nom else balise))
     assert oublis == []

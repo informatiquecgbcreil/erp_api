@@ -28,6 +28,7 @@ from flask_login import current_user
 
 from app.extensions import db
 from app.utils.dates import utcnow
+from app.utils.montants import lire_montant_strict
 
 # ---------------------------------------------------------------------------
 # Statuts du circuit des récupérations
@@ -139,18 +140,13 @@ def parse_heures(valeur: str | None) -> int:
         raise ValueError("Durée illisible. Exemples : 1h30, 1:30 ou 1,5.") from None
 
 
-def parse_euros(valeur: str | None, *, obligatoire: bool = False) -> int:
-    """« 12,50 » → 1250 centimes (sans passer par un flottant)."""
-    from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-    brut = (valeur or "").strip().replace(" ", "").replace(" ", "").replace("€", "").replace(",", ".")
-    if not brut:
+def parse_euros(valeur: str | None, *, obligatoire: bool = False, nom: str = "Le montant") -> int:
+    """« 12,50 » → 1250 centimes ; « 1.065 » est refusé (1 065 € ou 1,07 € ?)."""
+    if not (valeur or "").strip():
         if obligatoire:
             raise ValueError("Montant manquant.")
         return 0
-    try:
-        return int((Decimal(brut) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-    except InvalidOperation:
-        raise ValueError(f"Montant illisible : « {valeur} ».") from None
+    return round(lire_montant_strict(valeur, nom=nom) * 100)
 
 
 def parse_date(valeur: str | None) -> date | None:

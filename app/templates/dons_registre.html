@@ -41,7 +41,7 @@
         <label class="field-stack"><span>Ville</span><input class="in" name="donateur_ville"></label>
         <label class="field-stack"><span>Type de donateur</span>
           <select class="in" name="type_donateur">{% for v, l in types_donateur.items() %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
-        <label class="field-stack"><span>Montant (€) *</span><input class="in" name="montant" inputmode="decimal" required placeholder="Ex : 150"></label>
+        <label class="field-stack"><span>Montant (€) *</span><input class="in" name="montant" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" required placeholder="Ex : 150"></label>
         <label class="field-stack"><span>Date du don</span><input class="in" type="date" name="date_don" value="{{ today.isoformat() }}"></label>
         <label class="field-stack"><span>Forme</span>
           <select class="in" name="forme_don" id="donForme">{% for v, l in formes.items() %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
@@ -99,4 +99,5 @@
     </div>
   </section>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

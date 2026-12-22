@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from io import BytesIO
-from app.utils.montants import nombre_fini
+from app.utils.montants import BUDGET_MAX, parse_montant
 from app.utils.xlsx_safe import Formule
 
 
@@ -174,27 +174,17 @@ def default_structure() -> dict:
 
 
 def parse_amount(value) -> float:
-    """Tolère nombre, espaces, virgule décimale et somme simple « a+b+c »."""
-    raw = str(value if value is not None else "").replace(" ", "").replace(" ", "").replace(",", ".")
-    if not raw:
-        return 0.0
-    valeur = nombre_fini(raw, decimales=2)
-    if valeur is not None:
-        return valeur
-    if all(c in "0123456789.+" for c in raw):
-        total = 0.0
-        ok = False
-        for part in raw.split("+"):
-            if not part:
-                continue
-            try:
-                total += float(part)
-                ok = True
-            except Exception:
-                return 0.0
-        if ok:
-            return round(total, 2)
-    return 0.0
+    """Tolère nombre, espaces, virgule décimale et somme simple « a+b+c ».
+
+    L'éditeur envoie des nombres déjà lus ; un texte n'arrive ici que sans son
+    script. Illisible, il vaut 0 et n'atteint jamais le classeur (formule
+    injectée), mais « 5.000 » est refusé : personne ne sait si c'est 5 ou 5 000.
+    """
+    if not isinstance(value, str):
+        return parse_montant(value, 0.0, negatif=True, maxi=BUDGET_MAX)
+    parts = [p for p in (value.split("+") if "+" in value else [value]) if p.strip()]
+    lus = [parse_montant(p, negatif=len(parts) == 1, maxi=BUDGET_MAX) for p in parts]
+    return round(sum(lus), 2) if lus and None not in lus else 0.0
 
 
 def parse_structure(raw) -> dict:

@@ -42,7 +42,7 @@
               </optgroup>
             {% endfor %}
           </select></label>
-        <label class="field-stack"><span>Distance aller-retour (km)</span><input class="in" name="distance_km" inputmode="numeric" value="{{ saisie.distance_km or '' }}" required></label>
+        <label class="field-stack"><span>Distance aller-retour (km)</span><input class="in" name="distance_km" inputmode="decimal" autocomplete="off" data-nombre-input data-mini="0" value="{{ saisie.distance_km or '' }}" required></label>
       </div>
       <div class="form-grid-2">
         <label class="field-stack"><span>Motif</span><input class="in" name="motif" value="{{ saisie.motif or '' }}" placeholder="Ex : atelier numérique à la médiathèque" required></label>
@@ -109,4 +109,5 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts_extra %}<script src="{{ url_for('static', filename='js/signature-rh.js') }}"></script>{% endblock %}
+{% block scripts_extra %}<script src="{{ url_for('static', filename='js/signature-rh.js') }}"></script><script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
+{% endblock %}

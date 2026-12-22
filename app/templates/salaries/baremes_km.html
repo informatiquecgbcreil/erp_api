@@ -36,7 +36,7 @@
         </div>
         <div class="form-grid-3">
           <label class="field-stack"><span>Taux (€/km)</span><input class="in" name="taux" placeholder="0,529" required></label>
-          <label class="field-stack"><span>Forfait annuel (€)</span><input class="in" name="forfait" placeholder="0"></label>
+          <label class="field-stack"><span>Forfait annuel (€)</span><input class="in" name="forfait" inputmode="decimal" autocomplete="off" data-money-input placeholder="0"></label>
           <label class="field-stack"><span>Majoration électrique (%)</span><input class="in" type="number" name="bonus_electrique_pct" value="20" min="0" max="100"></label>
         </div>
         <div><button class="btn ok" type="submit">Enregistrer la ligne</button></div>
@@ -102,4 +102,5 @@
     </table></div>
   </section>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

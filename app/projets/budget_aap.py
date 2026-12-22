@@ -33,7 +33,7 @@ from app.projets.common import (
     bp,
 )
 from app.services.depenses import lire_montant_depense
-from app.utils.montants import MontantIllisible, lire_montant_strict, nombre_fini
+from app.utils.montants import BUDGET_MAX, MontantIllisible, lire_montant_strict
 
 # ---------------------------------------------------------------------
 # Budget AAP par projet : Charges / Produits / Ventilation / Synthèse
@@ -50,6 +50,12 @@ def _lire_montants(form, **noms: str) -> dict[str, float]:
         champ: lire_montant_strict(form.get(champ), nom=nom) if (form.get(champ) or "").strip() else 0.0
         for champ, nom in noms.items()
     }
+
+
+def _montant(champ: str, nom: str) -> float:
+    """Montant du formulaire ; vide = 0, illisible = refus expliqué."""
+    brut = (request.form.get(champ) or "").strip()
+    return lire_montant_strict(brut, nom=nom, maxi=BUDGET_MAX) if brut else 0.0
 
 
 @bp.route("/projets/<int:projet_id>/finance")
@@ -290,7 +296,7 @@ def projet_budget_charges(projet_id):
         libelle = (request.form.get("libelle") or "").strip()
         bloc = (request.form.get("bloc") or "directe").strip()
         code_plan = (request.form.get("code_plan") or "60").strip()
-        montant = nombre_fini(request.form.get("montant_previsionnel"), 0.0)
+        montant = _montant("montant_previsionnel", "Le montant prévisionnel")
 
         if not libelle:
             flash("Le libellé est obligatoire.", "warning")
@@ -301,7 +307,7 @@ def projet_budget_charges(projet_id):
                 bloc=bloc,
                 code_plan=code_plan,
                 montant_previsionnel=montant,
-                montant_reel=nombre_fini(request.form.get("montant_reel"), 0.0),
+                montant_reel=_montant("montant_reel", "Le montant réalisé"),
                 commentaire=(request.form.get("commentaire") or "").strip() or None,
             )
             db.session.add(c)
@@ -332,8 +338,8 @@ def projet_budget_charge_edit(projet_id, charge_id):
         charge.libelle = (request.form.get("libelle") or "").strip()
         charge.bloc = (request.form.get("bloc") or "directe").strip()
         charge.code_plan = (request.form.get("code_plan") or "60").strip()
-        charge.montant_previsionnel = nombre_fini(request.form.get("montant_previsionnel"), 0.0)
-        charge.montant_reel = nombre_fini(request.form.get("montant_reel"), 0.0)
+        charge.montant_previsionnel = _montant("montant_previsionnel", "Le montant prévisionnel")
+        charge.montant_reel = _montant("montant_reel", "Le montant réalisé")
         charge.commentaire = (request.form.get("commentaire") or "").strip() or None
         db.session.commit()
         flash("La charge a bien été mise à jour.", "success")
@@ -379,9 +385,9 @@ def projet_budget_produits(projet_id):
         financeur = (request.form.get("financeur") or "").strip()
         categorie = (request.form.get("categorie") or "autre").strip()
         statut = (request.form.get("statut") or "prevu").strip()
-        demande = nombre_fini(request.form.get("montant_demande"), 0.0)
-        accorde = nombre_fini(request.form.get("montant_accorde"), 0.0)
-        recu = nombre_fini(request.form.get("montant_recu"), 0.0)
+        demande = _montant("montant_demande", "Le montant demandé")
+        accorde = _montant("montant_accorde", "Le montant accordé")
+        recu = _montant("montant_recu", "Le montant reçu")
 
         if not financeur:
             flash("Le nom du financeur est obligatoire.", "warning")
@@ -425,9 +431,9 @@ def projet_budget_produit_edit(projet_id, produit_id):
         produit.financeur = (request.form.get("financeur") or "").strip()
         produit.categorie = (request.form.get("categorie") or "autre").strip()
         produit.statut = (request.form.get("statut") or "prevu").strip()
-        produit.montant_demande = nombre_fini(request.form.get("montant_demande"), 0.0)
-        produit.montant_accorde = nombre_fini(request.form.get("montant_accorde"), 0.0)
-        produit.montant_recu = nombre_fini(request.form.get("montant_recu"), 0.0)
+        produit.montant_demande = _montant("montant_demande", "Le montant demandé")
+        produit.montant_accorde = _montant("montant_accorde", "Le montant accordé")
+        produit.montant_recu = _montant("montant_recu", "Le montant reçu")
         produit.reference_dossier = (request.form.get("reference_dossier") or "").strip() or None
         produit.commentaire = (request.form.get("commentaire") or "").strip() or None
         db.session.commit()
@@ -488,8 +494,7 @@ def projet_budget_ventilation(projet_id):
                 key = f"v_{c.id}_{p.id}"
                 if key not in request.form:
                     continue
-                raw = (request.form.get(key) or "").strip().replace(",", ".")
-                val = nombre_fini(raw, 0.0)
+                val = _montant(key, f"La part de « {p.financeur} » sur « {c.libelle} »")
                 if val < 0:
                     val = 0.0
                 new_vals[(c.id, p.id)] = val
