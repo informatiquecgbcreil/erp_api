@@ -37,10 +37,19 @@
         </p>
       </div>
       <div class="inline">
+        <a class="btn" href="{{ url_for('budget.depenses_a_verifier') }}">À vérifier{% if a_verifier.certaines %} ({{ a_verifier.certaines }}){% endif %}</a>
         <a class="btn" href="{{ url_for('projets.finance_simple') }}">Dépense financée</a>
         <a class="btn ok" href="{{ url_for('budget.depense_new') }}">Créer une dépense</a>
       </div>
     </div>
+
+    {% if a_verifier.certaines %}
+    <div class="ux-callout ux-callout--warning">
+      <div class="ux-callout__title">{{ a_verifier.certaines }} dépense{{ "s" if a_verifier.certaines > 1 }} à vérifier avant vos bilans</div>
+      <div class="ux-callout__text">Montant à 0 €, ou répartition différente du montant de la dépense.
+        <a href="{{ url_for('budget.depenses_a_verifier') }}" style="text-decoration:underline">Voir la liste</a></div>
+    </div>
+    {% endif %}
 
     {% set nb_page = deps|length %}
     {% set avg_depense = (total_amount / total_count) if total_count else 0 %}
