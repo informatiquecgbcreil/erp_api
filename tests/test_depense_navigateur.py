@@ -211,6 +211,9 @@ def test_ligne_de_facture_du_calcul_a_l_avoir(app, page, lignes):
     page.goto(f"http://erp.test/factures/{ident}")
     remplir()
     ajouter()  # ni montant ni prix : la ligne partait à 0 €
+    # Le navigateur ramène le curseur sur le champ refusé, un instant plus
+    # tard : sans attendre, la frappe suivante tomberait dans ce champ.
+    page.wait_for_function("document.activeElement.id === 'fac-ligne-montant'")
     assert page.envois == []
 
     page.fill("#fac-ligne-quantite", "3")
