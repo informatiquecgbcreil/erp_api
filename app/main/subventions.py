@@ -28,6 +28,7 @@ from app.services.audit import journaliser
 
 
 from app.main.common import bp, can_see_secteur
+from app.services.engagements import lignes_avec_engage, subventions_avec_engage
 from app.utils.delete_guard import commit_delete
 from app.utils.montants import nombre_fini
 from app.services.presences_comptees import seance_tenue, venue_reelle
@@ -286,7 +287,7 @@ def subvention_create():
 @login_required
 @require_perm("subventions:view")
 def subvention_pilotage(subvention_id):
-    sub = db.get_or_404(Subvention, subvention_id)
+    sub = db.get_or_404(Subvention, subvention_id, options=subventions_avec_engage())
     if not can_see_secteur(sub.secteur):
         abort(403)
 
@@ -925,7 +926,8 @@ def api_lignes(subvention_id):
     if compte:
         q = q.filter(LigneBudget.compte == compte)
 
-    lignes = q.order_by(LigneBudget.compte.asc(), LigneBudget.libelle.asc()).all()
+    lignes = (q.options(*lignes_avec_engage())
+              .order_by(LigneBudget.compte.asc(), LigneBudget.libelle.asc()).all())
 
     out = []
     for l in lignes:
@@ -983,7 +985,7 @@ def export_depenses_csv():
 @login_required
 @require_perm("subventions:view")
 def export_subvention_csv(subvention_id):
-    s = db.get_or_404(Subvention, subvention_id)
+    s = db.get_or_404(Subvention, subvention_id, options=subventions_avec_engage())
     if not can_see_secteur(s.secteur):
         abort(403)
 
@@ -1021,7 +1023,7 @@ def subvention_bilan(subvention_id: int):
     Affiche un récapitulatif des montants demandés/attribués/reçus et des lignes de budget,
     avec une représentation graphique proportionnelle par ligne (charges et produits).
     """
-    sub = db.get_or_404(Subvention, subvention_id)
+    sub = db.get_or_404(Subvention, subvention_id, options=subventions_avec_engage())
     # Vérification des droits : un responsable ne peut consulter que son secteur
     if not can_see_secteur(sub.secteur):
         abort(403)

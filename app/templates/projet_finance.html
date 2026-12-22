@@ -334,12 +334,13 @@
         <label class="field-stack"><span>Ligne de charge subvention</span><select class="in" name="ligne_budget_id" required>{% for l in finance.subvention_charge_lines %}<option value="{{ l.id }}">{{ l.source_sub.nom }} — {{ l.compte }} {{ l.libelle }} · reste {{ "%.2f"|format(l.reste or 0) }}€</option>{% endfor %}</select></label>
         <label class="field-stack"><span>Charge projet liée</span><select class="in" name="charge_projet_id"><option value="">Non affectée</option>{% for c in finance.aap_charges %}<option value="{{ c.id }}">{{ c.code_plan }} — {{ c.libelle }}</option>{% endfor %}</select></label>
         <label class="field-stack"><span>Libellé</span><input class="in" name="libelle" required placeholder="Facture, achat, prestation..."></label>
-        <label class="field-stack"><span>Montant</span><input class="in" name="montant" inputmode="decimal" required placeholder="Ex. 155"></label>
+        <label class="field-stack"><span>Montant</span><input class="in" name="montant" inputmode="decimal" autocomplete="off" required data-money-input data-montant-depense placeholder="Ex. 155"></label>
         <label class="field-stack"><span>Date</span><input class="in" type="date" name="date_paiement"></label>
         <label class="field-stack"><span>Fournisseur</span><input class="in" name="fournisseur"></label>
         <label class="field-stack"><span>Référence</span><input class="in" name="reference_piece"></label>
         <label class="field-stack"><span>Type</span><select class="in" name="type_depense"><option>Fonctionnement</option><option>Investissement</option><option>Prestations</option><option>Déplacements</option><option>Autre</option></select></label>
       </div>
+      {% include "_avoir_confirmation.html" %}
       <button class="btn ok" type="submit">Créer la dépense</button>
       <p class="muted">La dépense sera imputée à 100% sur la ligne choisie. Cliquez ensuite sur « Ouvrir / répartir » pour la partager entre CAF, QPV, fonds propres, etc.</p>
     </form>
@@ -391,4 +392,5 @@
   {% endif %}
 
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261222"></script>
 {% endblock %}

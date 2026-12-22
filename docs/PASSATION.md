@@ -780,6 +780,13 @@ Un repreneur honnête doit savoir où sont les faiblesses :
   l'administration en HTTPS) : acceptable sur un réseau maîtrisé, mais ne
   jamais faire transiter l'interface complète par le tunnel public sans
   passer par la façade (§7.2).
+- **Totaux du budget calculés en Python** (`LigneBudget.engage`,
+  `Subvention.total_engage`…) : lus dans une boucle, ils interrogent la base
+  dépense par dépense. Toute page qui les affiche pour plusieurs lignes
+  charge d'abord les dépenses avec `app/services/engagements.py` ;
+  `tests/test_requetes_budget.py` compte les requêtes. Ne pas régler cela
+  par un `lazy="selectin"` dans les modèles : essayé, il ralentit les pages
+  qui n'affichent pas ces totaux (liste des dépenses, exports).
 - **Performance jamais testée en charge** : dimensionné pour ~10
   utilisateurs simultanés et quelques milliers de participants. Largement
   suffisant aujourd'hui ; à re-vérifier si le périmètre change.

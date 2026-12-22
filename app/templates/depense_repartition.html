@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% import "_ux_helpers.html" as ux %}
+{% block title %}Répartir le nouveau montant — {{ dep.libelle }}{% endblock %}
+{% block body %}
+<div class="stack">
+  <div class="card">
+    <h1>Répartir le nouveau montant</h1>
+    <p><strong>{{ dep.libelle }}</strong> passe de {{ "%.2f"|format(dep.montant or 0) }} € à <strong>{{ "%.2f"|format(nouveau) }} €</strong>.
+      Cette dépense est partagée entre {{ affectations|length }} lignes : indiquez ce que chacune paie maintenant.</p>
+
+    {% if erreur %}<div class="flash danger" role="alert">{{ erreur }}</div>{% endif %}
+
+    {{ ux.helper('Rien n’est encore enregistré. Les montants proposés gardent les mêmes proportions qu’avant ; vous pouvez les corriger. Mettez 0 pour retirer une ligne.') }}
+
+    <form method="POST" action="{{ url_for('budget.depense_edit', depense_id=dep.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update">
+      <input type="hidden" name="repartition_confirmee" value="1">
+      <input type="hidden" name="montant" value="{{ "%.2f"|format(nouveau) }}">
+      {% for champ in ["libelle", "type_depense", "date_paiement"] %}
+      <input type="hidden" name="{{ champ }}" value="{{ request.form.get(champ, '') }}">
+      {% endfor %}
+
+      {# Des blocs plutôt qu'un tableau : sur téléphone, la colonne à remplir
+         sortait de l'écran. #}
+      <div class="stack" style="margin:14px 0;gap:10px">
+        {% for a in affectations %}
+        <div class="box" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+          <div style="flex:1 1 220px">
+            <strong>{{ a.source_label }}</strong><br>
+            <span style="color:var(--muted);text-transform:none;font-weight:400;letter-spacing:normal">{{ a.ligne_label }} · avant : {{ "%.2f"|format(a.montant or 0) }}&nbsp;€</span>
+          </div>
+          <label for="part-{{ a.id }}" style="flex:0 0 230px">Maintenant (€)
+            <input name="part_{{ a.id }}" id="part-{{ a.id }}" type="text" inputmode="decimal" autocomplete="off" required
+                   data-money-input data-part value="{{ parts[a.id] }}">
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+
+      <p id="repartitionBilan" class="muted" role="status" data-total="{{ "%.2f"|format(nouveau) }}"></p>
+
+      <div class="form-actions">
+        <button class="btn ok" type="submit">Enregistrer le montant et la répartition</button>
+        <a class="btn" href="{{ url_for('budget.depense_edit', depense_id=dep.id) }}">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261222"></script>
+<script>
+(function(){
+  const bilan = document.getElementById('repartitionBilan');
+  const parts = document.querySelectorAll('[data-part]');
+  function maj(){
+    let total = 0;
+    parts.forEach(p => total += Math.round(Montants.valeur(p.value) * 100));
+    const reste = Math.round(Number(bilan.dataset.total) * 100) - total;
+    bilan.textContent = 'Total réparti : ' + (total / 100).toFixed(2) + ' €. ' + (
+      reste === 0 ? 'Le compte est bon.'
+      : reste > 0 ? 'Il restera ' + (reste / 100).toFixed(2) + ' € à affecter.'
+      : 'Il y a ' + (-reste / 100).toFixed(2) + ' € de trop.');
+  }
+  parts.forEach(p => p.addEventListener('input', maj));
+  maj();
+})();
+</script>
+{% endblock %}

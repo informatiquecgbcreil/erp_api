@@ -39,6 +39,7 @@ from app.models import (
     Subvention,
     SubventionAtelier,
 )
+from app.services.engagements import lignes_avec_engage
 from app.services.presences_comptees import est_seance_tenue, seance_non_annulee, seance_tenue, venue_reelle
 from app.services.senacs import NON_RENSEIGNE, TRANCHES_AGE, _tranche_age, provenance, villes_avec_qpv
 from app.services.types_public import LIBELLES as LIBELLES_TYPES, declares_par_atelier, suggerer
@@ -139,7 +140,8 @@ def _finances(flt, annees, atelier_ids_selection):
 
     subventions = []
     for sub in query.order_by(Subvention.annee_exercice, Subvention.nom).all():
-        lignes = LigneBudget.query.filter_by(subvention_id=sub.id).order_by(LigneBudget.compte, LigneBudget.id).all()
+        lignes = (LigneBudget.query.filter_by(subvention_id=sub.id).options(*lignes_avec_engage())
+                  .order_by(LigneBudget.compte, LigneBudget.id).all())
         charges, produits = [], []
         for ligne in lignes:
             entree = {

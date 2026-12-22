@@ -321,3 +321,41 @@ def test_normalisation_identique_des_deux_cotes():
     assert sans_accent("Étienne") == "etienne"
     assert sans_accent("AMÉLIE") == "amelie"
     assert sans_accent(None) is None
+
+
+@pytest.mark.parametrize("enregistre, tapes", [
+    ("N'Diaye", ("ndiaye", "n'diaye", "n\u2019diaye", "N'DIAYE", "diaye")),
+    ("D\u2019Almeida", ("dalmeida", "d'almeida", "almeida")),  # fiche saisie sur tablette
+])
+def test_les_apostrophes_ne_comptent_pas(admin_client, app, enregistre, tapes):
+    """« ndiaye » ne trouvait pas « N'Diaye » dans la barre du haut, alors que
+    la liste des participants et le kiosque le trouvaient."""
+    suf = _suffixe()
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Participant
+        db.session.add(Participant(nom=f"{enregistre}{suf}", prenom="Awa"))
+        db.session.commit()
+    for tape in tapes:
+        assert _chercher(admin_client, f"{tape}{suf}", "Participant"), tape
+        assert _chercher(admin_client, f"awa {tape}{suf}", "Participant"), tape
+
+
+def test_les_apostrophes_ne_comptent_pas_meme_sans_unaccent(admin_client, app, monkeypatch):
+    """Le repli d'un PostgreSQL qui refuse l'extension : même tolérance."""
+    import app.main.recherche as recherche
+    suf = _suffixe()
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Participant
+        db.session.add(Participant(nom=f"N'Diaye{suf}", prenom="Awa"))
+        db.session.commit()
+    monkeypatch.setattr(recherche, "_compare_sans_accent_en_base", lambda: False)
+    for tape in ("ndiaye", "n'diaye", "n\u2019diaye"):
+        assert _chercher(admin_client, f"{tape}{suf}", "Participant"), tape
+
+
+@pytest.mark.parametrize("terme", ["''", "'\u2019", "'' ''"])
+def test_apostrophes_seules_ne_ramenent_pas_tout(admin_client, terme):
+    r = admin_client.get("/api/global-search", query_string={"q": terme})
+    assert r.status_code == 200 and r.get_json()["results"] == []

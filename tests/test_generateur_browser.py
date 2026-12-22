@@ -23,6 +23,7 @@ pytest.importorskip("playwright.sync_api")
 
 # Binaires Chromium pré-installés dans l'environnement (fallback hors CI).
 _CHROME_CANDIDATES = [
+    "/opt/pw-browsers/chromium",
     "/opt/pw-browsers/chromium-1194/chrome-linux/chrome",
     "/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell",
 ]

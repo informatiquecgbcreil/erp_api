@@ -33,7 +33,8 @@ from app.projets.projets_crud import (
 from app.projets.common import (
     bp,
 )
-from app.utils.montants import nombre_fini
+from app.services.depenses import lire_montant_depense
+from app.utils.montants import MontantIllisible, nombre_fini
 
 # ---------------------------------------------------------------------
 # Budget AAP par projet : Charges / Produits / Ventilation / Synthèse
@@ -204,11 +205,17 @@ def projet_finance_action(projet_id):
             flash("Libellé de dépense obligatoire.", "danger")
             return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="depenses"))
 
+        try:
+            montant = lire_montant_depense(request.form)
+        except MontantIllisible as erreur:
+            flash(f"{erreur} Rien n'a été enregistré.", "danger")
+            return redirect(url_for("projets.projet_finance", projet_id=projet.id, year=year, tab="depenses"))
+
         dep = Depense(
             ligne_budget_id=ligne.id,
             charge_projet_id=charge.id if charge else None,
             libelle=libelle,
-            montant=_parse_float_fr(request.form.get("montant"), 0.0),
+            montant=montant,
             date_paiement=_parse_date_or_none(request.form.get("date_paiement")),
             type_depense=(request.form.get("type_depense") or "Fonctionnement").strip(),
             fournisseur=(request.form.get("fournisseur") or "").strip() or None,

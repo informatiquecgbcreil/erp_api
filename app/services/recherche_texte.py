@@ -189,10 +189,21 @@ def oublier_le_sondage() -> None:
 # Recherche par nom : un seul filtre pour le kiosque et le personnel
 # ---------------------------------------------------------------------------
 
-def _sans_apostrophe(texte: str) -> str:
+def sans_apostrophe(texte: str) -> str:
+    """« n'diaye » et « n’diaye » -> « ndiaye »."""
     for apostrophe in _APOSTROPHES:
         texte = texte.replace(apostrophe, "")
     return texte
+
+
+def sans_apostrophe_sql(valeur, dialecte: str):
+    """Le même retrait, côté base. PostgreSQL le fait en un seul passage."""
+    from app.extensions import db
+    if dialecte == "postgresql":
+        return db.func.translate(valeur, "".join(_APOSTROPHES), "")
+    for apostrophe in _APOSTROPHES:
+        valeur = db.func.replace(valeur, apostrophe, "")
+    return valeur
 
 
 def _normaliseur(moteur=None):
@@ -212,16 +223,14 @@ def _normaliseur(moteur=None):
             valeur = db.func.lower(db.func.unaccent(db.func.replace(db.func.replace(valeur, "œ", "oe"), "Œ", "oe")))
         else:
             valeur = db.func.lower(valeur)
-        for apostrophe in _APOSTROPHES:
-            valeur = db.func.replace(valeur, apostrophe, "")
-        return valeur
+        return sans_apostrophe_sql(valeur, dialecte)
 
     return colonne, sans_accents
 
 
 def normaliser_saisie(mot: str, sans_accents: bool = True) -> str:
     """Le mot tapé, ramené à la forme des colonnes normalisées."""
-    return _sans_apostrophe(sans_accent(mot) if sans_accents else mot.lower().translate(_LIGATURES))
+    return sans_apostrophe(sans_accent(mot) if sans_accents else mot.lower().translate(_LIGATURES))
 
 
 def filtre_mots(query, texte, colonnes, *, moteur=None, max_mots: int = 4):

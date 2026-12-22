@@ -20,6 +20,7 @@ from app.models import (
 )
 
 
+from app.services.engagements import subventions_avec_engage
 from app.main.common import bp
 
 
@@ -309,7 +310,8 @@ def _documents_subventions(year: int, secteur: str | None) -> list[Subvention]:
         q = q.filter(Subvention.secteur == secteur)
     elif not can("scope:all_secteurs"):
         q = q.filter(Subvention.secteur == getattr(current_user, "secteur_assigne", None))
-    return q.order_by(Subvention.montant_recu.desc(), Subvention.nom.asc()).limit(8).all()
+    return (q.options(*subventions_avec_engage())
+            .order_by(Subvention.montant_recu.desc(), Subvention.nom.asc()).limit(8).all())
 
 
 def _documents_projects(secteur: str | None) -> list[Projet]:
@@ -662,7 +664,7 @@ def _direction_context() -> dict:
         benevolat_q = benevolat_q.filter(BenevoleHeures.secteur == secteur_user)
         salaries_q = salaries_q.filter(Salarie.secteur == secteur_user)
 
-    subventions = subventions_q.all() if can("subventions:view") else []
+    subventions = subventions_q.options(*subventions_avec_engage()).all() if can("subventions:view") else []
     total_attribue = sum(float(s.montant_attribue or 0) for s in subventions)
     total_recu = sum(float(s.montant_recu or 0) for s in subventions)
     total_engage = sum(float(s.total_engage or 0) for s in subventions)

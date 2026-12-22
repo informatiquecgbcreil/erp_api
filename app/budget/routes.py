@@ -2,17 +2,27 @@ import os
 from datetime import datetime
 
 from app.utils.dates import utcnow
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from sqlalchemy import or_, func
+from sqlalchemy.orm import contains_eager
 
 from app.extensions import db
 from app.models import Subvention, LigneBudget, Depense, DepenseDocument, DepenseAffectation
 from app.rbac import require_perm, can_access_secteur
 from app.services.storage import ensure_upload_subdir, media_relpath, send_media_file
+from app.services.depenses import (
+    ajuster_repartition_unique,
+    appliquer_repartition,
+    lire_montant_depense,
+    lire_repartition,
+    proposer_repartition,
+    repartition_a_decider,
+)
+from app.services.engagements import lignes_avec_engage
 from app.utils.delete_guard import commit_delete
+from app.utils.montants import MontantIllisible, lire_montant_strict
 
 bp = Blueprint("budget", __name__)
 
@@ -33,7 +43,10 @@ def depense_visible(dep: Depense) -> bool:
     return False
 
 
-def _visible_charge_lines_for_depense(dep: Depense | None = None, secteur: str | None = None, annee: int | None = None):
+def _visible_charge_lines_for_depense(dep: Depense | None = None, secteur: str | None = None, annee: int | None = None,
+                                      *, avec_reste: bool = True):
+    """Lignes de charge proposées à l'imputation. ``avec_reste=False`` quand
+    l'écran n'affiche pas le reste : inutile alors de lire les dépenses."""
     q = LigneBudget.query.join(Subvention).filter(LigneBudget.nature == "charge", Subvention.est_archive.is_(False))
     if secteur:
         q = q.filter(Subvention.secteur == secteur)
@@ -41,6 +54,9 @@ def _visible_charge_lines_for_depense(dep: Depense | None = None, secteur: str |
         q = q.filter(Subvention.secteur == current_user.secteur_assigne)
     if annee:
         q = q.filter(Subvention.annee_exercice == annee)
+    q = q.options(contains_eager(LigneBudget.source_sub))
+    if avec_reste:
+        q = q.options(*lignes_avec_engage())
     return q.order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc(), LigneBudget.compte.asc(), LigneBudget.libelle.asc()).all()
 
 def allowed_file(filename: str) -> bool:
@@ -51,45 +67,6 @@ def allowed_file(filename: str) -> bool:
 
 def ensure_justifs_folder():
     return ensure_upload_subdir("justifs")
-
-
-def parse_money(raw_value, default: float = 0.0) -> float:
-    """Parse un montant saisi par un humain sans fabriquer de centimes fantômes.
-
-    Accepte :
-    - 155
-    - 155.00
-    - 155,00
-    - 1 255,50
-    - 1 255.50 €
-    """
-    raw = str(raw_value or "").strip()
-    if not raw:
-        return float(default)
-
-    cleaned = (
-        raw.replace("\u00a0", "")
-        .replace(" ", "")
-        .replace("€", "")
-        .replace(",", ".")
-        .strip()
-    )
-
-    try:
-        value = Decimal(cleaned)
-    except (InvalidOperation, ValueError):
-        return float(default)
-    if not value.is_finite():
-        return float(default)
-
-    return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
-
-
-def parse_optional_money(raw_value):
-    raw = str(raw_value or "").strip()
-    if not raw:
-        return None
-    return parse_money(raw)
 
 
 def _reduce_existing_affectations_for_split(dep: Depense, surplus: float) -> bool:
@@ -208,8 +185,17 @@ def _parse_creation_affectations(initial_line: LigneBudget, dep_amount: float):
         if not str(raw_amount or "").strip():
             continue
 
-        amount = parse_money(raw_amount)
-        if amount <= 0:
+        # Une part illisible était ignorée sans un mot, et la dépense partait
+        # à 100 % sur la ligne de départ.
+        amount = lire_montant_strict(raw_amount, nom="Une part de la répartition")
+        if amount < 0 <= dep_amount:
+            return None, "Une part de la répartition ne peut pas être négative."
+        if dep_amount < 0:
+            return None, (
+                "Un avoir s'impute sur une seule ligne : pour en répartir un, "
+                "enregistrez un avoir par financeur."
+            )
+        if amount == 0:
             continue
 
         source_type = (source_types[idx] if idx < len(source_types) else "subvention").strip() or "subvention"
@@ -340,7 +326,18 @@ def depense_new():
 
 
         libelle = (request.form.get("libelle") or "").strip()
-        montant = parse_money(request.form.get("montant"))
+        avec_inventaire = (request.form.get("create_inventory") or "").strip() == "1"
+        inv_valeur = (request.form.get("inv_valeur_unitaire") or "").strip()
+        try:
+            montant = lire_montant_depense(request.form)
+            affectation_rows, aff_error = _parse_creation_affectations(ligne, montant)
+            valeur_unitaire = (
+                lire_montant_strict(inv_valeur, nom="La valeur unitaire du matériel")
+                if avec_inventaire and inv_valeur else None
+            )
+        except MontantIllisible as erreur:
+            flash(f"{erreur} Rien n'a été enregistré.", "danger")
+            return redirect(url_for("budget.depense_new"))
         type_depense = (request.form.get("type_depense") or "Fonctionnement").strip()
 
         date_str = (request.form.get("date_paiement") or "").strip()
@@ -361,7 +358,6 @@ def depense_new():
             reference_piece=(request.form.get("reference") or "").strip() or None,
             mode_paiement=(request.form.get("mode_paiement") or "").strip() or None,
         )
-        affectation_rows, aff_error = _parse_creation_affectations(ligne, montant)
         if aff_error:
             flash(aff_error, "danger")
             return redirect(url_for("budget.depense_new"))
@@ -372,7 +368,7 @@ def depense_new():
         db.session.commit()
 
         # Option ergonomique : créer en même temps une entrée inventaire (si demandé)
-        if (request.form.get("create_inventory") or "").strip() == "1":
+        if avec_inventaire:
             try:
                 from app.models import InventaireItem
                 from app.inventaire_materiel.routes import _next_id_interne
@@ -386,7 +382,7 @@ def depense_new():
                     categorie=(request.form.get("inv_categorie") or "").strip() or None,
                     designation=(request.form.get("inv_designation") or libelle).strip() or libelle,
                     quantite=int(request.form.get("inv_quantite") or 1),
-                    valeur_unitaire=parse_optional_money(request.form.get("inv_valeur_unitaire")),
+                    valeur_unitaire=valeur_unitaire,
                     date_entree=date_ref,
                     localisation=(request.form.get("inv_localisation") or "").strip() or None,
                     etat=(request.form.get("inv_etat") or "OK").strip() or "OK",
@@ -408,6 +404,23 @@ def depense_new():
     available_lines = _visible_charge_lines_for_depense()
     return render_template("depense_new.html", subs=subs, available_lines=available_lines)
 
+def _page_repartition(dep: Depense, montant: float, erreur: str | None):
+    """Demande comment répartir le nouveau montant entre les financeurs."""
+    proposition = proposer_repartition(dep, montant)
+    return render_template(
+        "depense_repartition.html",
+        dep=dep,
+        nouveau=montant,
+        erreur=erreur,
+        affectations=list(dep.affectations),
+        # Après un refus, on rend ce qui a été tapé plutôt que d'effacer.
+        parts={
+            a.id: (request.form.get(f"part_{a.id}") if erreur else None) or f"{proposition[a.id]:.2f}"
+            for a in dep.affectations
+        },
+    )
+
+
 @bp.route("/depense/<int:depense_id>/edit", methods=["GET", "POST"])
 @login_required
 @require_perm("depenses:create")
@@ -428,20 +441,67 @@ def depense_edit(depense_id):
         action = request.form.get("action") or ""
 
         if action == "update":
+            ancien = float(dep.montant or 0)
+            try:
+                montant = lire_montant_depense(request.form, ancien=ancien)
+            except MontantIllisible as erreur:
+                flash(f"{erreur} La dépense n'a pas été modifiée.", "danger")
+                return redirect(url_for("budget.depense_edit", depense_id=dep.id))
+
+            parts = None
+            if repartition_a_decider(dep, montant):
+                if montant < 0:
+                    flash(
+                        "Un avoir s'impute sur une seule ligne : retirez d'abord les affectations "
+                        "en trop. La dépense n'a pas été modifiée.", "danger")
+                    return redirect(url_for("budget.depense_edit", depense_id=dep.id))
+                # Plusieurs financeurs : personne d'autre que l'utilisateur ne
+                # sait qui paie la différence. Rien n'est écrit avant sa réponse.
+                erreur = None
+                if request.form.get("repartition_confirmee") == "1":
+                    try:
+                        parts = lire_repartition(dep, request.form, montant)
+                    except MontantIllisible as refus:
+                        erreur = str(refus)
+                if parts is None:
+                    return _page_repartition(dep, montant, erreur)
+
             dep.libelle = (request.form.get("libelle") or "").strip()
-            dep.montant = parse_money(request.form.get("montant"))
+            dep.montant = montant
             dep.type_depense = (request.form.get("type_depense") or "Fonctionnement").strip()
 
             date_str = (request.form.get("date_paiement") or "").strip()
             dep.date_paiement = datetime.strptime(date_str, "%Y-%m-%d").date() if date_str else None
 
+            ajustee = None
+            if parts is not None:
+                appliquer_repartition(dep, parts)
+            else:
+                ajustee = ajuster_repartition_unique(dep, ancien)
             db.session.commit()
-            flash("La dépense a bien été modifiée.", "success")
+
+            message = "La dépense a bien été modifiée."
+            if ajustee is not None:
+                message += f" Sa répartition a suivi : {ajustee.montant:.2f} € sur « {ajustee.source_label} »."
+            elif parts is not None:
+                message += " Sa répartition a été mise à jour."
+            flash(message, "success")
+            ligne_ajustee = ajustee.ligne_budget if ajustee is not None else None
+            if ligne_ajustee is not None and ligne_ajustee.reste < -0.01 and dep.montant > ancien:
+                flash(
+                    f"Attention : la ligne « {ligne_ajustee.libelle} » dépasse maintenant son budget "
+                    f"de {-ligne_ajustee.reste:.2f} €.", "warning")
+            if parts is not None and dep.reste_a_affecter > 0.01:
+                flash(f"Il reste {dep.reste_a_affecter:.2f} € à affecter sur cette dépense.", "warning")
             return redirect(url_for("budget.depense_edit", depense_id=dep.id))
 
         if action == "add_affectation":
             source_type = (request.form.get("source_type") or "subvention").strip()
-            montant_aff = parse_money(request.form.get("montant"))
+            try:
+                montant_aff = lire_montant_strict(request.form.get("montant"), nom="Le montant affecté")
+            except MontantIllisible as erreur:
+                flash(str(erreur), "danger")
+                return redirect(url_for("budget.depense_edit", depense_id=dep.id))
             if montant_aff <= 0:
                 flash("Le montant affecté doit être supérieur à 0 €.", "danger")
                 return redirect(url_for("budget.depense_edit", depense_id=dep.id))
@@ -503,7 +563,11 @@ def depense_edit(depense_id):
             if aff.depense_id != dep.id:
                 abort(400)
 
-            new_amount = parse_money(request.form.get("montant"))
+            try:
+                new_amount = lire_montant_strict(request.form.get("montant"), nom="Le montant affecté")
+            except MontantIllisible as erreur:
+                flash(str(erreur), "danger")
+                return redirect(url_for("budget.depense_edit", depense_id=dep.id))
             if new_amount <= 0:
                 flash("Le montant affecté doit être supérieur à 0 €.", "danger")
                 return redirect(url_for("budget.depense_edit", depense_id=dep.id))
@@ -921,7 +985,7 @@ def depenses_list():
         # Toutes les lignes de charge visibles : cible de l'imputation groupée,
         # indépendante du filtre affiché (on impute souvent un lot filtré par
         # fournisseur sur une enveloppe qui n'est pas celle du filtre).
-        lignes_imputables=_visible_charge_lines_for_depense(),
+        lignes_imputables=_visible_charge_lines_for_depense(avec_reste=False),
         years=years,
         selected_sub_id=sub_id,
         selected_ligne_id=ligne_id,

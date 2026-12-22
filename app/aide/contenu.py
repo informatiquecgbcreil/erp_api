@@ -483,8 +483,19 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Renseignez le montant, la date et le libellé (et la pièce justificative si possible).",
             "Affectez la dépense à une ou plusieurs lignes de subvention.",
+            "Pour un avoir ou un remboursement, tapez un montant négatif : une case de confirmation apparaît.",
         ],
         "astuce": "Saisissez les dépenses au fil de l'eau : un bilan financier se prépare toute l'année, pas la veille de l'échéance.",
+    },
+    "budget.depense_edit": {
+        "titre": "Modifier une dépense",
+        "resume": "Corrigez une dépense, sa répartition entre financeurs et ses justificatifs.",
+        "etapes": [
+            "Changez le libellé, le montant ou la date, puis enregistrez.",
+            "Si une seule ligne finance la dépense, sa part suit le nouveau montant toute seule.",
+            "Si plusieurs lignes la financent, l'écran suivant vous demande ce que chacune paie maintenant. Rien n'est enregistré avant votre réponse.",
+        ],
+        "astuce": "Le total affecté dépasse le montant de la dépense ? Cliquez sur « Enregistrer les modifications » sans rien changer : la répartition est remise d'aplomb, ou l'écran de répartition s'ouvre.",
     },
 
     # ------------------------------------------------------------------

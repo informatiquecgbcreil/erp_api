@@ -20,7 +20,6 @@ from app.models import (
 from app.projets.helpers_projet import (
     _money,
     _parse_date_or_none,
-    _parse_float_fr,
     _pct,
 )
 from app.projets.projets_crud import (
@@ -29,6 +28,8 @@ from app.projets.projets_crud import (
 from app.projets.common import (
     bp,
 )
+from app.services.engagements import subventions_avec_imputations
+from app.utils.montants import MontantIllisible, lire_montant_strict
 
 # ---------------------------------------------------------------------
 # P0.2D — Pilotage financier annuel du secteur
@@ -167,6 +168,7 @@ def _sector_finance_context(secteur: str, year: int) -> dict:
     subventions = (
         Subvention.query
         .filter(Subvention.secteur == secteur, Subvention.annee_exercice == year, Subvention.est_archive.is_(False))
+        .options(*subventions_avec_imputations())
         .order_by(Subvention.nom.asc())
         .all()
     )
@@ -530,9 +532,13 @@ def _create_depense_from_simple_form(secteur: str, year: int):
         abort(403)
 
     libelle = (request.form.get("libelle") or "").strip()
-    montant = _parse_float_fr(request.form.get("montant"), 0.0)
     if not libelle:
         flash("Libellé obligatoire pour créer une dépense.", "danger")
+        return False, None
+    try:
+        montant = lire_montant_strict(request.form.get("montant"), nom="Le montant de la dépense")
+    except MontantIllisible as erreur:
+        flash(f"{erreur} Rien n'a été enregistré.", "danger")
         return False, None
     if montant <= 0:
         flash("Le montant de la dépense doit être supérieur à 0 €.", "danger")
@@ -550,8 +556,17 @@ def _create_depense_from_simple_form(secteur: str, year: int):
         raw_amount = amounts[idx] if idx < len(amounts) else ""
         if not str(raw_amount or "").strip():
             continue
-        amount = _parse_float_fr(raw_amount, 0.0)
-        if amount <= 0:
+        # Une part illisible était ignorée, puis complétée d'office sur la
+        # première source : le mauvais financeur payait, sans un mot.
+        try:
+            amount = lire_montant_strict(raw_amount, nom="Une part de la répartition")
+        except MontantIllisible as erreur:
+            flash(f"{erreur} Rien n'a été enregistré.", "danger")
+            return False, None
+        if amount < 0:
+            flash("Une part de la répartition ne peut pas être négative. Rien n'a été enregistré.", "danger")
+            return False, None
+        if amount == 0:
             continue
 
         try:

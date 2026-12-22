@@ -12,6 +12,7 @@ from werkzeug.utils import secure_filename
 from app.extensions import db
 from app.services.audit import journaliser
 from app.services.storage import ensure_upload_subdir, media_relpath, send_media_file
+from app.services.engagements import projets_avec_engage, subventions_avec_engage
 from app.services.indicators import (
     INDICATOR_PACKS,
     INDICATOR_METRIC_GROUPS,
@@ -223,7 +224,7 @@ def projets_list():
     if not can("scope:all_secteurs"):
         q = q.filter(Projet.secteur == current_user.secteur_assigne)
 
-    projets = q.order_by(Projet.created_at.desc()).all()
+    projets = q.options(*projets_avec_engage()).order_by(Projet.created_at.desc()).all()
 
     # Compteur d'archives pour proposer le basculement.
     arch_q = Projet.query.filter(Projet.is_archive.is_(True))
@@ -246,7 +247,7 @@ def projets_export_xlsx():
     q = Projet.query.filter(Projet.is_archive.is_(True) if voir_archives else Projet.is_archive.is_(False))
     if not can("scope:all_secteurs"):
         q = q.filter(Projet.secteur == current_user.secteur_assigne)
-    projets = q.order_by(Projet.secteur.asc(), Projet.nom.asc()).all()
+    projets = q.options(*projets_avec_engage()).order_by(Projet.secteur.asc(), Projet.nom.asc()).all()
 
     wb = Workbook()
     ws = wb.active
@@ -671,7 +672,8 @@ def projets_edit(projet_id):
 
     # ----- GET (lists) -----
     subs_q = Subvention.query.filter_by(est_archive=False).filter(Subvention.secteur == p.secteur)
-    subs = subs_q.order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all()
+    subs = (subs_q.options(*subventions_avec_engage())
+            .order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all())
     linked_subs = set(sp.subvention_id for sp in p.subventions)
 
     ateliers = AtelierActivite.query.filter_by(secteur=p.secteur, is_deleted=False).order_by(AtelierActivite.nom.asc()).all()

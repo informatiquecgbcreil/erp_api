@@ -7,6 +7,7 @@ from flask import url_for
 from werkzeug.routing import BuildError
 from sqlalchemy import func, or_
 
+from app.services.engagements import subventions_avec_engage
 from app.services.genre import GROUPES as GENRE_GROUPES
 
 from app.models import (
@@ -199,7 +200,7 @@ def build_dashboard_context(
         subs_q = subs_q.filter(False)
     if not has_scope_all:
         subs_q = subs_q.filter(Subvention.secteur == user.secteur_assigne)
-    subs = subs_q.all()
+    subs = subs_q.options(*subventions_avec_engage()).all()
 
     total_attribue = sum(float(s.montant_attribue or 0) for s in subs)
     total_recu = sum(float(s.montant_recu or 0) for s in subs)

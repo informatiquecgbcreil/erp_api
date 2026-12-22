@@ -223,7 +223,7 @@ def equipe_frais_km():
     peut_depense = can("depenses:create")
     if peut_depense:
         from app.budget.routes import _visible_charge_lines_for_depense
-        lignes = _visible_charge_lines_for_depense()
+        lignes = _visible_charge_lines_for_depense(avec_reste=False)
         for n in notes:
             if n.depense_id is None:
                 ligne = _lignes_suggerees(n, lignes)
