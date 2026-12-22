@@ -13,6 +13,7 @@ le chemin de code qui l'a produite.
 from __future__ import annotations
 
 import math
+import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 # Au-delà, c'est une faute de frappe (ou une tentative) : aucun flux du
@@ -60,6 +61,63 @@ def nombre_fini(raw, defaut=None, *, decimales: int | None = None):
     if not math.isfinite(valeur):  # débordement d'un Decimal gigantesque
         return defaut
     return round(valeur, decimales) if decimales is not None else valeur
+
+
+class MontantIllisible(ValueError):
+    """Saisie refusée ; le message s'affiche tel quel à l'utilisateur."""
+
+
+# Au clavier d'une tablette ou en recopiant un tableur, le « moins » n'est
+# pas toujours celui du clavier.
+_MOINS = str.maketrans({"\u2212": "-", "\u2013": "-"})
+_NOMBRE_SIMPLE = re.compile(r"[+-]?(\d+([.,]\d*)?|[.,]\d+)", re.ASCII)
+#: « 1.255,50 », « 1,255.50 », « 1.255.000 » : le séparateur de milliers se
+#: reconnaît sans hésitation (deux signes différents, ou le même répété).
+_MILLIERS = re.compile(
+    r"[+-]?\d{1,3}(?:(?:\.\d{3})+,\d{1,2}|(?:,\d{3})+\.\d{1,2}|(?:\.\d{3}){2,}|(?:,\d{3}){2,})", re.ASCII)
+#: « 12€50 » se dit douze euros cinquante, pas mille deux cent cinquante.
+_EURO_CENTRAL = re.compile(r"^([+-]?\d+)€(\d{2})$", re.ASCII)
+#: « 1.255 » : 1 255 € ou 1,26 € ? Personne ne peut le dire à la place de
+#: celui qui tape.
+_AMBIGU = re.compile(r"[+-]?[1-9]\d{0,2}[.,]\d{3}", re.ASCII)
+
+
+def lire_montant_strict(raw, *, nom: str = "Le montant", maxi: Decimal = MONTANT_MAX) -> float:
+    """Montant d'argent, ou ``MontantIllisible`` : jamais de zéro par défaut.
+
+    Pourquoi : « 12o » ou « 1.255,50 » s'enregistraient à 0,00 € avec un
+    message de réussite, et le bilan du financeur perdait la dépense. Ici une
+    saisie qu'on ne sait pas lire est refusée, avec de quoi la corriger.
+
+    La lecture est reproduite à l'identique dans ``static/js/montants.js``
+    (contrôle avant envoi) ; un test vérifie que les deux concordent.
+    """
+    brut = str(raw if raw is not None else "").strip()
+    affiche = brut if len(brut) <= 30 else f"{brut[:30]}…"
+    s = re.sub(r"\s+", "", brut.translate(_MOINS))
+    s = _EURO_CENTRAL.sub(r"\1,\2", s)
+    s = s.removeprefix("€").removesuffix("€")
+    if not s:
+        raise MontantIllisible(f"{nom} est à indiquer.")
+    if _AMBIGU.fullmatch(s):
+        entier = s.replace(".", "").replace(",", "")
+        centimes = Decimal(s.replace(",", ".")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        raise MontantIllisible(
+            f"{nom} « {affiche} » peut se lire de deux façons : "
+            f"écrivez {entier} ou {str(centimes).replace('.', ',')}."
+        )
+    if _MILLIERS.fullmatch(s):
+        decimale = max(s.rfind("."), s.rfind(",")) if ("." in s and "," in s) else len(s)
+        entier = s[:decimale].replace(".", "").replace(",", "")
+        s = f"{entier}.{s[decimale + 1:] or '0'}"
+    elif not _NOMBRE_SIMPLE.fullmatch(s):
+        raise MontantIllisible(f"{nom} « {affiche} » n'est pas lisible. Écrivez par exemple 1255,50.")
+    valeur = Decimal(s.replace(",", "."))
+    if abs(valeur) <= maxi:  # au-delà, quantize peut lui-même échouer
+        valeur = valeur.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if abs(valeur) > maxi:
+        raise MontantIllisible(f"{nom} « {affiche} » dépasse un million d'euros : vérifiez la saisie.")
+    return float(valeur) + 0.0  # « -0 » redevient 0
 
 
 class NombreNonFini(ValueError):

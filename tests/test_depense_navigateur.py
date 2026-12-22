@@ -1,0 +1,183 @@
+"""Saisie d'une dépense dans un vrai navigateur (Playwright).
+
+Le serveur refuse les montants illisibles ; ces tests couvrent ce qu'il ne
+voit pas : le formulaire doit s'arrêter AVANT l'envoi, sinon une faute de
+frappe fait perdre toute la saisie. Se saute sans Playwright ni Chromium.
+"""
+import re
+import uuid
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("playwright.sync_api")
+
+from app.utils.montants import MontantIllisible, lire_montant_strict
+from test_depense_montants import ILLISIBLES, LISIBLES
+from test_generateur_browser import _launch
+
+SCRIPT = Path(__file__).resolve().parents[1] / "app" / "static" / "js" / "montants.js"
+
+
+@pytest.fixture(scope="module")
+def navigateur():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        nav = _launch(p)
+        if nav is None:
+            pytest.skip("Chromium indisponible")
+        yield nav
+        nav.close()
+
+
+@pytest.fixture()
+def page(navigateur, admin_client):
+    """Une page dont chaque requête est servie par le client de test Flask."""
+    contexte = navigateur.new_context()
+    page = contexte.new_page()
+    page.set_default_timeout(8000)
+    page.envois = []
+
+    def servir(route):
+        requete = route.request
+        chemin = requete.url.split("http://erp.test", 1)[-1]
+        if requete.method == "POST":
+            page.envois.append(requete.post_data)
+            r = admin_client.post(chemin, data=requete.post_data_buffer,
+                                  content_type=requete.headers["content-type"])
+        else:
+            r = admin_client.get(chemin)
+        # Playwright ne suit pas les redirections servies à la main.
+        while r.status_code in (301, 302):
+            r = admin_client.get(r.headers["Location"].replace("http://localhost", ""))
+        route.fulfill(status=r.status_code, body=r.data, headers={"content-type": r.content_type or "text/plain"})
+
+    page.route("http://erp.test/**", servir)
+    yield page
+    contexte.close()
+
+
+@pytest.fixture()
+def lignes(app):
+    suf = uuid.uuid4().hex[:6]
+    with app.app_context():
+        from app.extensions import db
+        from app.models import LigneBudget, Subvention
+        sub = Subvention(nom=f"Nav {suf}", secteur="Numérique", annee_exercice=2026)
+        db.session.add(sub)
+        db.session.flush()
+        objets = [LigneBudget(subvention_id=sub.id, nature="charge", compte="60", libelle=f"L{i} {suf}",
+                              montant_base=1000, montant_reel=1000) for i in range(2)]
+        db.session.add_all(objets)
+        db.session.commit()
+        return sub.id, [l.id for l in objets]
+
+
+def _depense(app, libelle):
+    with app.app_context():
+        from app.models import Depense
+        dep = Depense.query.filter_by(libelle=libelle).one_or_none()
+        return (dep.id, dep.montant, sorted(a.montant for a in dep.affectations)) if dep else None
+
+
+def _remplir(page, lignes, libelle, montant):
+    sub_id, ids = lignes
+    page.goto("http://erp.test/depense/nouvelle")
+    page.select_option("#subSelect", str(sub_id))
+    page.select_option("#compteSelect", "60")
+    page.wait_for_selector(f"#ligneSelect option[value='{ids[0]}']", state="attached")
+    page.select_option("#ligneSelect", str(ids[0]))
+    page.fill("#dep-libelle", libelle)
+    page.fill("#dep-montant", montant)
+
+
+def _enregistrer(page):
+    page.click("button:has-text('Enregistrer la dépense')")
+
+
+def test_le_navigateur_lit_comme_le_serveur(page):
+    """Une saisie acceptée d'un côté et refusée de l'autre perdrait le formulaire."""
+    page.set_content("<form></form>")
+    page.add_script_tag(path=str(SCRIPT))
+    for brut in [b for b, _ in LISIBLES] + ILLISIBLES:
+        try:
+            attendu = lire_montant_strict(brut)
+        except MontantIllisible:
+            attendu = None
+        lu = page.evaluate("b => Montants.lire(b)", brut)
+        assert lu["valeur"] == attendu, brut
+        assert bool(lu["erreur"]) == (attendu is None), brut
+
+
+def test_faute_de_frappe_arretee_sans_perdre_la_saisie(app, page, lignes):
+    libelle = f"Nav {uuid.uuid4().hex[:8]}"
+    _remplir(page, lignes, libelle, "12o")
+    _enregistrer(page)
+    assert page.envois == [] and _depense(app, libelle) is None
+    assert "lisible" in page.eval_on_selector("#dep-montant", "e => e.validationMessage")
+    assert page.input_value("#dep-libelle") == libelle
+
+    page.fill("#dep-montant", "1.255,50")
+    with page.expect_navigation():
+        _enregistrer(page)
+    assert _depense(app, libelle)[1:] == (1255.5, [1255.5])
+
+
+def test_avoir_la_case_apparait_et_bloque_tant_qu_elle_est_vide(app, page, lignes):
+    libelle = f"Nav {uuid.uuid4().hex[:8]}"
+    _remplir(page, lignes, libelle, "50")
+    assert not page.is_visible("[data-avoir-bloc]")
+    page.fill("#dep-montant", "-50")
+    assert page.is_visible("[data-avoir-bloc]")
+    _enregistrer(page)
+    assert page.envois == []
+    page.check("input[name=avoir_confirme]")
+    with page.expect_navigation():
+        _enregistrer(page)
+    assert _depense(app, libelle)[1] == -50.0
+
+
+def test_part_illisible_dans_un_bloc_replie_puis_retiree(app, page, lignes):
+    """Le bloc « répartition » est replié : l'erreur doit s'y montrer, et
+    « Retirer » doit lever le blocage."""
+    libelle = f"Nav {uuid.uuid4().hex[:8]}"
+    _remplir(page, lignes, libelle, "100")
+    page.evaluate("""() => {
+        const c = document.querySelector('[data-aff-montant]');
+        c.value = '6o'; c.dispatchEvent(new Event('input', {bubbles: true}));
+        c.closest('details').open = false; }""")
+    _enregistrer(page)
+    assert page.envois == []
+    assert page.eval_on_selector("[data-aff-montant]", "e => e.closest('details').open")
+    page.click("[data-remove-aff]")
+    with page.expect_navigation():
+        _enregistrer(page)
+    assert _depense(app, libelle)[1:] == (100.0, [100.0])
+
+
+def test_correction_d_une_depense_partagee_de_bout_en_bout(app, page, lignes):
+    sub_id, ids = lignes
+    libelle = f"Nav {uuid.uuid4().hex[:8]}"
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Depense, DepenseAffectation
+        dep = Depense(ligne_budget_id=ids[0], libelle=libelle, montant=100)
+        db.session.add(dep)
+        db.session.flush()
+        db.session.add_all([DepenseAffectation(depense_id=dep.id, subvention_id=sub_id, ligne_budget_id=i, montant=m)
+                            for i, m in zip(ids, (70, 30))])
+        db.session.commit()
+        ident = dep.id
+    page.goto(f"http://erp.test/depense/{ident}/edit")
+    page.fill("#dep-montant", "50")
+    with page.expect_navigation():
+        page.click("button:has-text('Enregistrer les modifications')")
+    assert _depense(app, libelle)[1] == 100.0
+    assert "Le compte est bon" in page.inner_text("#repartitionBilan")
+    page.locator("[data-part]").first.fill("40")
+    assert re.search(r"5\.00 € de trop", page.inner_text("#repartitionBilan"))
+    page.locator("[data-part]").first.fill("20")
+    page.locator("[data-part]").nth(1).fill("30")
+    with page.expect_navigation():
+        page.click("button:has-text('Enregistrer le montant et la répartition')")
+    assert _depense(app, libelle)[1:] == (50.0, [20.0, 30.0])

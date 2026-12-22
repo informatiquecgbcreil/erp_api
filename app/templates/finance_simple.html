@@ -113,7 +113,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="row three">
         <label class="field-stack">Libellé<input class="in" name="libelle" required placeholder="Achat petit matériel, prestation..."></label>
-        <label class="field-stack">Montant total<input class="in" name="montant" required inputmode="decimal" id="depTotalInput" placeholder="Ex. 400"></label>
+        <label class="field-stack">Montant total<input class="in" name="montant" required inputmode="decimal" autocomplete="off" data-money-input id="depTotalInput" placeholder="Ex. 400"></label>
         <label class="field-stack">Date<input class="in" type="date" name="date_paiement"></label>
       </div>
       <div class="row three">
@@ -135,7 +135,7 @@
               {% endfor %}
             </select>
           </label>
-          <label class="field-stack">Montant<input class="in" name="montant_affecte[]" inputmode="decimal" data-split-amount placeholder="Ex. 100"></label>
+          <label class="field-stack">Montant<input class="in" name="montant_affecte[]" inputmode="decimal" data-money-input data-split-amount placeholder="Ex. 100"></label>
           <label class="field-stack">Commentaire<input class="in" name="commentaire_affectation[]" placeholder="Facultatif"></label>
           <button class="btn danger" type="button" data-remove-row>Retirer</button>
         </div>
@@ -181,12 +181,13 @@
   </div>
 </div>
 
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261222"></script>
 <script>
 (function(){
   const rows=document.getElementById('simpleSplitRows'), addBtn=document.getElementById('addSplitRow'), depInput=document.getElementById('depTotalInput');
   const depTotal=document.getElementById('simpleDepTotal'), affTotal=document.getElementById('simpleAffTotal'), rest=document.getElementById('simpleRest'), restPill=document.getElementById('simpleRestPill');
   if(!rows){return;}
-  function parseAmount(v){v=String(v||'').replace(/\u00a0/g,'').replace(/\s+/g,'').replace('€','').replace(',','.'); const n=parseFloat(v); return isNaN(n)?0:n;}
+  const parseAmount=Montants.valeur;
   function money(n){return (Math.round((n+Number.EPSILON)*100)/100).toFixed(2);}
   function updateTotals(){const dep=parseAmount(depInput?.value); let aff=0; rows.querySelectorAll('[data-split-amount]').forEach(i=>aff+=parseAmount(i.value)); const delta=dep-aff; depTotal.textContent=money(dep); affTotal.textContent=money(aff); rest.textContent=money(delta); restPill.classList.remove('ok','bad'); if(Math.abs(delta)<=0.01 && dep>0){restPill.classList.add('ok');} if(delta<-0.01){restPill.classList.add('bad');}}
   function bindRow(row){row.querySelector('[data-remove-row]')?.addEventListener('click',()=>{const all=rows.querySelectorAll('[data-split-row]'); if(all.length<=1){row.querySelectorAll('input').forEach(i=>i.value='');}else{row.remove();} updateTotals();}); row.querySelectorAll('input,select').forEach(el=>el.addEventListener('input', updateTotals));}

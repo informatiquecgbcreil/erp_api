@@ -76,8 +76,9 @@
 
       <div class="row two">
         <div><label for="dep-libelle">Libellé</label><input name="libelle" id="dep-libelle" required placeholder="Minimum 5 caractères"></div>
-        <div><label for="dep-montant">Montant (€)</label><input name="montant" id="dep-montant" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 155 ou 155,50" required data-money-input></div>
+        <div><label for="dep-montant">Montant (€)</label><input name="montant" id="dep-montant" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 155 ou 155,50" required data-money-input data-montant-depense></div>
       </div>
+      {% include "_avoir_confirmation.html" %}
 
       <div class="spacer"></div>
 
@@ -284,30 +285,7 @@
 </script>
 
 
-<script>
-(function(){
-  function normalizeMoneyInput(el){
-    if(!el || !el.value){ return; }
-    el.value = el.value
-      .replace(/\u00a0/g, '')
-      .replace(/\s+/g, '')
-      .replace(/€/g, '')
-      .replace(',', '.');
-  }
-
-  document.querySelectorAll('[data-money-input]').forEach(function(input){
-    input.addEventListener('focus', function(){
-      setTimeout(function(){ input.select(); }, 0);
-    });
-  });
-
-  document.querySelectorAll('form').forEach(function(form){
-    form.addEventListener('submit', function(){
-      form.querySelectorAll('[data-money-input]').forEach(normalizeMoneyInput);
-    });
-  });
-})();
-</script>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261222"></script>
 
 <script>
 (function(){
@@ -322,11 +300,7 @@
 
   if(!rows){ return; }
 
-  function parseAmount(value){
-    value = String(value || '').replace(/\u00a0/g,'').replace(/\s+/g,'').replace('€','').replace(',', '.');
-    const n = parseFloat(value);
-    return isNaN(n) ? 0 : n;
-  }
+  const parseAmount = Montants.valeur;
 
   function money(n){ return (Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2); }
 

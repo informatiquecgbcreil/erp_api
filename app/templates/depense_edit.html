@@ -48,7 +48,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="update_affectation">
                 <input type="hidden" name="affectation_id" value="{{ a.id }}">
-                <label for="aff-montant-{{ a.id }}">Montant<input name="montant" id="aff-montant-{{ a.id }}" type="text" inputmode="decimal" data-money-input value="{{ "%.2f"|format(a.montant or 0) }}"></label>
+                <label for="aff-montant-{{ a.id }}">Montant<input name="montant" id="aff-montant-{{ a.id }}" type="text" inputmode="decimal" required data-money-input value="{{ "%.2f"|format(a.montant or 0) }}"></label>
                 <label for="aff-commentaire-{{ a.id }}">Commentaire<input name="commentaire" id="aff-commentaire-{{ a.id }}" value="{{ a.commentaire or "" }}" placeholder="Facultatif"></label>
                 <button class="btn" type="submit">Modifier</button>
               </form>
@@ -88,7 +88,7 @@
             <option value="fonds_propres">Fonds propres / autofinancement</option>
           </select>
         </div>
-        <div><label for="aff-ajout-montant">Montant à affecter</label><input name="montant" id="aff-ajout-montant" type="text" inputmode="decimal" data-money-input placeholder="Ex. 100"></div>
+        <div><label for="aff-ajout-montant">Montant à affecter</label><input name="montant" id="aff-ajout-montant" type="text" inputmode="decimal" required data-money-input placeholder="Ex. 100"></div>
       </div>
 
       <div class="spacer"></div>
@@ -125,8 +125,10 @@
 
         <div class="row two">
           <div><label for="dep-libelle">Libellé</label><input name="libelle" id="dep-libelle" value="{{ dep.libelle }}"></div>
-          <div><label for="dep-montant">Montant (€)</label><input name="montant" id="dep-montant" type="text" inputmode="decimal" autocomplete="off" value="{{ "%.2f"|format(dep.montant or 0) }}" data-money-input></div>
+          <div><label for="dep-montant">Montant (€)</label><input name="montant" id="dep-montant" type="text" inputmode="decimal" autocomplete="off" value="{{ "%.2f"|format(dep.montant or 0) }}" required data-money-input data-montant-depense></div>
         </div>
+        {% with deja_avoir = (dep.montant or 0) < 0 %}{% include "_avoir_confirmation.html" %}{% endwith %}
+        {% if affectations|length > 1 %}<p class="muted">Dépense partagée entre {{ affectations|length }} lignes : si vous changez le montant, l’écran suivant vous demandera comment le répartir.</p>{% endif %}
 
         <div class="spacer"></div>
 
@@ -320,29 +322,6 @@
 })();
 </script>
 
-<script>
-(function(){
-  function normalizeMoneyInput(el){
-    if(!el || !el.value){ return; }
-    el.value = el.value
-      .replace(/\u00a0/g, '')
-      .replace(/\s+/g, '')
-      .replace(/€/g, '')
-      .replace(',', '.');
-  }
-
-  document.querySelectorAll('[data-money-input]').forEach(function(input){
-    input.addEventListener('focus', function(){
-      setTimeout(function(){ input.select(); }, 0);
-    });
-  });
-
-  document.querySelectorAll('form').forEach(function(form){
-    form.addEventListener('submit', function(){
-      form.querySelectorAll('[data-money-input]').forEach(normalizeMoneyInput);
-    });
-  });
-})();
-</script>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261222"></script>
 
 {% endblock %}
