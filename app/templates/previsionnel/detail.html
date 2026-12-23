@@ -110,7 +110,7 @@
         </select>
         <span class="muted">Vous pouvez choisir une ligne type puis ajuster le montant ou le projet.</span>
       </label>
-      <label class="field-stack">Compte<input class="in" name="compte" data-budget-compte-input placeholder="{{ '60 / 61 / 64' if wanted_nature == 'charge' else '74 / 75 / 79' }}"></label>
+      <label class="field-stack">Compte<input class="in" name="compte" maxlength="200" data-budget-compte-input placeholder="{{ '60 / 61 / 64' if wanted_nature == 'charge' else '74 / 75 / 79' }}"></label>
       <label class="field-stack">Projet
         <select class="in" name="projet_id"><option value="">Transversal / non affecté</option>{% for p in projects %}<option value="{{ p.id }}">{{ p.nom }}</option>{% endfor %}</select>
       </label>

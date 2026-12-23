@@ -20,8 +20,8 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="create_compte">
       <label class="field-stack">Nature<select class="in" name="nature"><option value="charge">Charge</option><option value="produit">Produit</option></select></label>
-      <label class="field-stack">Code<input class="in" name="code" placeholder="60 / 74" required></label>
-      <label class="field-stack">Libellé<input class="in" name="libelle" placeholder="Achats / Subventions d'exploitation" required></label>
+      <label class="field-stack">Code<input class="in" name="code" maxlength="20" placeholder="60 / 74" required></label>
+      <label class="field-stack">Libellé<input class="in" name="libelle" maxlength="160" placeholder="Achats / Subventions d'exploitation" required></label>
       <label class="field-stack">Secteur<select class="in" name="secteur"><option value="">Global</option>{% for s in secteurs %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
       <label class="field-stack">Ordre<input class="in" type="number" name="ordre" value="0"></label>
       <label class="field-stack">Description<input class="in" name="description"></label>
