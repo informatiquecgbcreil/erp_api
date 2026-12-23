@@ -7,13 +7,14 @@ avec renvoi vers le passeport individuel.
 """
 from datetime import date
 
-from flask import render_template, request, redirect, url_for, flash, abort, current_app
+from flask import render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 
 from app.services.contexte import annee_travail
 from app.rbac import require_perm, can
+from app.secteurs import get_secteurs_filtre
 from app.extensions import db
-from app.models import Participant, HartEvaluation, HART_TYPES_EVALUATION, HART_TYPES_DICT
+from app.models import Participant, SessionActivite, HartEvaluation, HART_TYPES_EVALUATION, HART_TYPES_DICT
 from app.services import hart as hart_service
 from app.services.audit import journaliser
 from app.services.access_scope import require_participant, require_sector, effective_sector
@@ -52,7 +53,7 @@ def _periode_depuis_requete(prefix=""):
 @require_perm("participants:view")
 def hart_collectif():
     portee_globale = can("scope:all_secteurs")
-    secteurs = current_app.config.get("SECTEURS", []) or []
+    secteurs = get_secteurs_filtre(SessionActivite.secteur)
 
     secteur = (request.args.get("secteur") or "").strip() or None
     if not portee_globale:

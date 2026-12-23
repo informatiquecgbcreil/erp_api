@@ -643,13 +643,11 @@ def _run_global_search(term: str, *, panel_limit: int = 20, page_limit: int = 10
             secteur_facets[s] = int(secteur_facets.get(s, 0)) + 1
 
     duration_ms = int((perf_counter() - start_ts) * 1000)
+    # Jamais le texte cherché : c'est le plus souvent un nom d'habitant.
     current_app.logger.info(
-        "global_search q=%r type=%r secteur=%r quartier=%r tokens=%s count=%s duration_ms=%s db=%s",
-        term,
+        "global_search longueur=%s type=%r count=%s duration_ms=%s db=%s",
+        len(term),
         wanted_type,
-        active_secteur_filter,
-        quartier_filter,
-        tokens,
         min(len(results_sorted), panel_limit),
         duration_ms,
         dialect_name,
@@ -716,7 +714,7 @@ def global_search_results():
     try:
         return render_template("search_results.html", **context)
     except Exception:
-        current_app.logger.exception("global_search_results render failed for q=%r", term)
+        current_app.logger.exception("global_search_results render failed")
         return render_template("search_results_fallback.html", **context), 200
 
 

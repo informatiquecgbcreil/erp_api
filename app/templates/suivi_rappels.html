@@ -165,7 +165,7 @@
         <label class="field-stack">Secteur
           <select class="in" name="secteur">
             <option value="">Tous</option>
-            {% for secteur in secteurs %}
+            {% for secteur in secteurs_filtre %}
               <option value="{{ secteur }}" {% if filters.secteur == secteur %}selected{% endif %}>{{ secteur }}</option>
             {% endfor %}
           </select>

@@ -7,11 +7,12 @@ valorisation comptable des contributions volontaires (compte 87).
 from datetime import date
 from io import BytesIO
 
-from flask import render_template, request, redirect, url_for, flash, current_app, Response
+from flask import render_template, request, redirect, url_for, flash, Response
 from flask_login import login_required, current_user
 
 from app.services.contexte import annee_travail
 from app.rbac import require_perm, can
+from app.secteurs import get_secteur_labels, get_secteurs_filtre
 from app.extensions import db
 from app.models import Participant, BenevoleHeures
 from app.services.benevolat import stats_annee
@@ -40,7 +41,6 @@ def benevolat():
 
     stats = stats_annee(annee, secteur)
     annees = sorted({l.date_action.year for l in BenevoleHeures.query.all() if l.date_action} | {date.today().year}, reverse=True)
-    secteurs = current_app.config.get("SECTEURS", []) or []
 
     return render_template(
         "benevolat.html",
@@ -48,7 +48,8 @@ def benevolat():
         annee=annee,
         annees=annees,
         secteur=secteur,
-        secteurs=secteurs,
+        secteurs=get_secteur_labels(active_only=True),
+        secteurs_filtre=get_secteurs_filtre(BenevoleHeures.secteur, Participant.created_secteur),
         portee_globale=can("scope:all_secteurs"),
         today=date.today(),
         can_edit=can("participants:edit"),

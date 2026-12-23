@@ -6,12 +6,13 @@ from datetime import date, timedelta
 
 
 from flask import (
-    render_template, request, redirect, url_for, flash, current_app,
+    render_template, request, redirect, url_for, flash,
     Response
 )
 import unicodedata
 from flask_login import login_required, current_user
 from app.rbac import require_perm, can, can_access_secteur
+from app.secteurs import get_secteurs_filtre
 
 from app.extensions import db
 from app.models import (
@@ -446,14 +447,8 @@ def _quality_family_choices(raw_issues: list[dict], *, severity_filter: str, q_f
 def _quality_available_secteurs(raw_issues: list[dict]) -> list[str]:
     if not can("scope:all_secteurs"):
         return []
-    configured = [s for s in (current_app.config.get("SECTEURS", []) or []) if s]
-    extras = sorted({
-        row.get("secteur")
-        for issue in raw_issues
-        for row in issue.get("items", [])
-        if row.get("secteur") and row.get("secteur") != "Sans secteur"
-    })
-    return configured + [s for s in extras if s not in configured]
+    presents = {row.get("secteur") for issue in raw_issues for row in issue.get("items", [])}
+    return get_secteurs_filtre(presents=presents - {"Sans secteur"})
 
 
 def _quality_redirect_back():

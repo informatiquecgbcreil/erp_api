@@ -10,6 +10,7 @@ from flask import (
 )
 from flask_login import login_required, current_user
 from app.rbac import require_perm, can
+from app.secteurs import get_secteur_labels, get_secteurs_filtre
 
 from app.extensions import db
 from app.models import (
@@ -835,9 +836,7 @@ def suivi_rappels():
         {"key": "jalon", "label": "Jalons", "count": sum(1 for item in filtered_items if item["kind"] == "jalon")},
         {"key": "rgpd", "label": "RGPD", "count": sum(1 for item in filtered_items if item["kind"] == "rgpd")},
     ]
-    secteurs = current_app.config.get("SECTEURS", []) or []
-    if can("scope:all_secteurs") and not secteurs:
-        secteurs = sorted({item["secteur"] for item in items if item.get("secteur") and item["secteur"] != "Sans secteur"})
+    secteurs_presents = {item.get("secteur") for item in items} - {"Sans secteur"}
 
     return render_template(
         "suivi_rappels.html",
@@ -845,7 +844,8 @@ def suivi_rappels():
         summary=summary,
         sections=sections,
         type_choices=type_choices,
-        secteurs=secteurs,
+        secteurs=get_secteur_labels(active_only=True),
+        secteurs_filtre=get_secteurs_filtre(presents=secteurs_presents),
         filters={
             "type": type_filter,
             "priorite": tone_filter,

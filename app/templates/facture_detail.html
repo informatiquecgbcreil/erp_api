@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}Facture n° {{ f.id }}{% if f.fournisseur %} — {{ f.fournisseur }}{% endif %}{% endblock %}
 {% block body %}
+{% set peut_modifier = can('inventaire:edit') %}
   <div class="page-shell wide-shell stack" id="top">
     <div class="page-header">
       <div>
@@ -35,7 +36,9 @@
           </table>
         </div>
         <div class="spacer"></div>
-        {% if f.statut != 'valide' %}
+        {% if f.statut != 'valide' and not peut_modifier %}
+          <div class="help">Facture en brouillon : les dépenses seront générées à sa validation.</div>
+        {% elif f.statut != 'valide' %}
           <form method="post" action="{{ url_for('inventaire.facture_validate', facture_id=f.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn ok" type="submit">✅ Valider (générer les dépenses)</button>
@@ -50,6 +53,8 @@
         <h2 class="section-title">Ajouter une ligne</h2>
         {% if f.statut == 'valide' %}
           <p class="muted">Facture validée : ajout bloqué.</p>
+        {% elif not peut_modifier %}
+          <p class="muted">Vous pouvez consulter cette facture, pas la modifier.</p>
         {% else %}
           <form method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -222,6 +227,7 @@
                 <td>{{ "%.2f"|format(l.prix_unitaire or 0) }} €</td>
                 <td><strong>{{ "%.2f"|format(l.montant_ligne or 0) }} €</strong></td>
                 <td style="text-align:right">
+                  {% if peut_modifier %}
                   <form method="post" action="{{ url_for('inventaire_materiel.create_from_facture_ligne', ligne_id=l.id) }}" style="display:inline;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn" type="submit">📦 Inventaire</button>
@@ -232,7 +238,8 @@
                       <button class="btn" type="submit">📦 {{ l.quantite }} unitaires</button>
                     </form>
                   {% endif %}
-                  {% if f.statut != 'valide' %}
+                  {% endif %}
+                  {% if f.statut != 'valide' and peut_modifier %}
                     <form method="post" style="display:inline">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="action" value="delete_line">

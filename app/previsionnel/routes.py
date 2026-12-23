@@ -15,6 +15,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 from app.extensions import db
 from app.rbac import require_perm, can
 from app.secteurs import get_secteur_labels
+from app.services.territoire import financeurs_locaux, territoire
 from app.models import (
     AppelProjetBudget,
     AppelProjetBudgetLigne,
@@ -1739,7 +1740,7 @@ def generateur():
         except Exception:
             exercice = date.today().year
         secteur = _resolved_secteur(request.form.get("secteur"))
-        structure = cerfa.parse_structure(request.form.get("structure_json"))
+        structure = cerfa.parse_structure(request.form.get("structure_json"), financeurs_locaux(territoire()))
 
         if action == "export_xlsx":
             wb = cerfa.build_workbook(structure, organisme=organisme, exercice=exercice, secteur=secteur)
@@ -1824,7 +1825,7 @@ def generateur():
     from flask import current_app
     return render_template(
         "previsionnel/generateur.html",
-        default_structure=cerfa.default_structure(),
+        default_structure=cerfa.default_structure(financeurs_locaux(territoire())),
         section_labels=cerfa.SECTION_LABEL,
         secteurs=secteurs,
         selected_secteur=default_secteur,

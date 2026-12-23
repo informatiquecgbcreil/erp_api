@@ -94,7 +94,7 @@
         <div class="filters-grid">
           <label class="field-stack"><span>Recherche</span><input class="in" id="subvSearch" type="text" placeholder="Nom, secteur, année..."></label>
           <label class="field-stack"><span>Année</span><select id="subvYear"><option value="">Toutes</option>{% for y in available_years %}<option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
-          <label class="field-stack"><span>Secteur</span><select class="in" id="subvSect"><option value="">Tous</option>{% for sec in secteurs %}<option value="{{ sec }}">{{ sec }}</option>{% endfor %}</select></label>
+          <label class="field-stack"><span>Secteur</span><select class="in" id="subvSect"><option value="">Tous</option>{% for sec in secteurs_filtre %}<option value="{{ sec }}">{{ sec }}</option>{% endfor %}</select></label>
         </div>
       </div>
     </section>
@@ -122,12 +122,17 @@
         <div class="spacer"></div>
         <div class="form-grid-3">
           <label class="field-stack"><span>Secteur</span>
-            <select class="in" name="secteur" {% if not current_user or (not can('scope:all_secteurs')) %}disabled{% endif %}>
+            {% if can('scope:all_secteurs') %}
+            <select class="in" name="secteur" required>
+              <option value="">Choisir un secteur</option>
               {% for sec in secteurs %}
-                <option value="{{ sec }}" {% if current_user and (not can('scope:all_secteurs')) and (current_user.secteur_assigne == sec) %}selected{% endif %}>{{ sec }}</option>
+                <option value="{{ sec }}" {% if sec == default_secteur %}selected{% endif %}>{{ sec }}</option>
               {% endfor %}
             </select>
-            {% if current_user and (not can('scope:all_secteurs')) %}<input type="hidden" name="secteur" value="{{ current_user.secteur_assigne }}">{% endif %}
+            {% else %}
+            <input class="in" value="{{ current_user.secteur_assigne or '' }}" disabled>
+            <input type="hidden" name="secteur" value="{{ current_user.secteur_assigne or '' }}">
+            {% endif %}
           </label>
           <label class="field-stack"><span>Demandé (€)</span><input class="in" name="montant_demande" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="0"></label>
           <label class="field-stack"><span>Attribué (€)</span><input class="in" name="montant_attribue" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="0"></label>
@@ -152,7 +157,7 @@
                   <td><input type="checkbox" name="categorie_ref_id" value="{{ c.id }}" aria-label="Préremplir la ligne {{ c.compte.code }} — {{ c.libelle }}"></td>
                   <td>{{ 'Produit' if c.nature == 'produit' else 'Charge' }}</td>
                   <td>{{ c.compte.code }} - {{ c.compte.libelle }}</td>
-                  <td><strong>{{ c.libelle }}</strong></td>
+                  <td><strong>{{ c.libelle }}</strong>{% if c.secteur or c.compte.secteur %} <span class="muted">({{ c.secteur or c.compte.secteur }})</span>{% endif %}</td>
                   <td>{{ '%.2f'|format(c.montant_defaut or 0) }} €</td>
                 </tr>
                 {% endfor %}

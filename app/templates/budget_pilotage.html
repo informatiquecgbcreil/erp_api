@@ -336,7 +336,7 @@
       <div class="monster-card">
         <div class="card-header"><h3 class="card-title" style="margin:0;">Lignes</h3></div>
         <div style="padding: 0 16px 16px 16px;">
-          <div class="finance-scroll-guard tablewrap clean wide">
+          <div class="finance-scroll-guard finance-lines tablewrap clean wide">
             <table>
               <thead>
                 <tr>
@@ -345,7 +345,6 @@
                   <th>Libellé</th>
                   <th style="text-align:right;">Base</th>
                   <th style="text-align:right;">Réel</th>
-                  <th style="width:260px;">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -358,7 +357,10 @@
                   <td>{{ l.libelle }}</td>
                   <td style="text-align:right;">{{ (l.montant_base or 0)|float|round(2) }}€</td>
                   <td style="text-align:right;">{{ (l.montant_reel or 0)|float|round(2) }}€</td>
-                  <td>
+                </tr>
+                <tr>
+                  {# Sur sa propre rangée : dans une colonne, « Enregistrer » sortait de l'écran. #}
+                  <td colspan="5">
                     {#
                       IMPORTANT : ne pas imbriquer de <form> dans un <form>.
                       C'est du HTML invalide : le navigateur soumet alors le formulaire parent,

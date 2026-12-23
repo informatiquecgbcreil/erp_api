@@ -591,6 +591,10 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   distinctes : les helpers `_atelier_est_accessible` /
   `_session_est_accessible` (`app/activite/helpers.py`) gèrent la
   visibilité ; ne pas court-circuiter.
+- La liste des secteurs se lit dans `app/secteurs.py`, jamais dans
+  `config.SECTEURS` (liste de départ d'une base vide) : `get_secteur_labels()`
+  pour saisir, `get_secteurs_filtre(...)` pour filtrer (elle garde les
+  secteurs désactivés ou renommés que des fiches portent encore).
 
 ### 7.6 RBAC
 

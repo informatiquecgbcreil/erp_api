@@ -149,6 +149,8 @@
                     <input class="in" name="prenom" value="{{ s.prenom or '' }}" placeholder="Prénom" aria-label="Prénom">
                     <input class="in" name="poste" value="{{ s.poste or '' }}" placeholder="Poste" aria-label="Poste">
                     <select class="in" name="secteur" aria-label="Secteur"><option value="">— Non affecté —</option>
+                      {# Secteur désactivé ou renommé : sans cette option, enregistrer la fiche l'effacerait. #}
+                      {% if s.secteur and s.secteur not in secteurs %}<option value="{{ s.secteur }}" selected>{{ s.secteur }}</option>{% endif %}
                       {% for sec in secteurs %}<option value="{{ sec }}" {% if sec == s.secteur %}selected{% endif %}>{{ sec }}</option>{% endfor %}
                     </select>
                     <select class="in" name="type_contrat" aria-label="Type de contrat">

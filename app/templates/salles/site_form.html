@@ -37,7 +37,7 @@
           <div style="flex:1; min-width:220px;">
             <label for="site_proprietaire" class="ui-label">Mis à disposition par</label>
             <input id="site_proprietaire" class="in" name="proprietaire" style="width:100%;"
-                   value="{{ site.proprietaire or '' if site else '' }}" placeholder="Ville de Creil">
+                   value="{{ site.proprietaire or '' if site else '' }}" placeholder="Ex : la commune, un bailleur">
           </div>
         </div>
         <div>
@@ -54,7 +54,7 @@
           <div style="flex:1; min-width:200px;">
             <label for="site_ville" class="ui-label">Ville</label>
             <input id="site_ville" class="in" name="ville" style="width:100%;"
-                   value="{{ site.ville or '' if site else 'Creil' }}">
+                   value="{{ site.ville or '' if site else ville_siege or '' }}">
           </div>
         </div>
         <label class="inline" style="gap:7px; align-items:center;">

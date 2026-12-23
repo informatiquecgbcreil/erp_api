@@ -255,6 +255,9 @@ def facture_detail(facture_id):
             all_lignes.append(l)
 
     if request.method == "POST":
+        # La page se lit avec « Voir l'inventaire » ; y écrire demande plus.
+        if not current_user.has_perm("inventaire:edit"):
+            abort(403)
         action = (request.form.get("action") or "").strip()
 
         if action == "add_line":

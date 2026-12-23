@@ -5,10 +5,11 @@ from datetime import date, timedelta
 
 from flask import (
     render_template, request, redirect, url_for, flash, abort,
-    current_app, Response, jsonify
+    Response, jsonify
 )
 from flask_login import login_required, current_user
 from app.rbac import require_perm, can
+from app.secteurs import get_secteur_labels, get_secteurs_filtre
 
 from app.extensions import db
 from app.models import (
@@ -183,7 +184,7 @@ def _compute_prorata(lignes, montant_cible: float):
 @login_required
 @require_perm("subventions:view")
 def subventions_list():
-    secteurs = current_app.config.get("SECTEURS", [])
+    secteurs = get_secteur_labels(active_only=True)
     voir_archives = request.args.get("archives") == "1"
 
     scope_q = Subvention.query
@@ -205,13 +206,19 @@ def subventions_list():
     subs = subs_q.order_by(Subvention.annee_exercice.desc(), Subvention.nom.asc()).all()
 
     nb_archives = scope_q.filter(Subvention.est_archive.is_(True)).count()
-    default_secteur = current_user.secteur_assigne if not can("scope:all_secteurs") else (secteurs[0] if secteurs else None)
+    # Le secteur de la personne, sinon aucun : présélectionner le premier de la
+    # liste rangerait en silence la subvention dans un secteur au hasard.
+    default_secteur = current_user.secteur_assigne
+    if can("scope:all_secteurs") and default_secteur not in secteurs:
+        default_secteur = None
     categories_ref = _budget_categories_ref_for_secteur(default_secteur)
     alertes = alertes_echeances(subs)
     return render_template(
         "subventions_list.html",
         subs=subs,
         secteurs=secteurs,
+        secteurs_filtre=get_secteurs_filtre(presents={s.secteur for s in subs}),
+        default_secteur=default_secteur,
         selected_year=selected_year,
         available_years=years,
         categories_ref=categories_ref,

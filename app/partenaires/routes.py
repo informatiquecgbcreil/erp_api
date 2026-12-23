@@ -712,10 +712,10 @@ def import_modele():
 
     entete = ";".join(COLONNES)
     exemple = ";".join([
-        "Exemple Association", "Dupont", "Marie", "1 rue de Paris, 60100 Creil",
-        "marie.dupont@asso.fr", "contact@asso.fr", "", "03 44 00 00 00",
+        "Exemple Association", "Dupont", "Marie", "1 rue de la Mairie, 75000 Paris",
+        "marie.dupont@asso.fr", "contact@asso.fr", "", "01 00 00 00 00",
         "Numérique|Insertion Sociale et Professionnelle", "numerique|emploi",
-        "Creil", "Sur rendez-vous", "relais", "Association d'exemple",
+        "Paris", "Sur rendez-vous", "relais", "Association d'exemple",
     ])
     # BOM UTF-8 pour qu'Excel ouvre correctement les accents.
     contenu = "﻿" + entete + "\n" + exemple + "\n"

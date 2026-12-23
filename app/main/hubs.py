@@ -7,6 +7,7 @@ from flask import (
 from flask_login import login_required, current_user
 from app.services.contexte import annee_travail
 from app.rbac import can, require_perm
+from app.secteurs import get_secteurs_filtre
 
 from app.extensions import db
 from app.models import (
@@ -277,22 +278,7 @@ def _documents_selected_year() -> int:
 
 def _documents_scope() -> tuple[int, str | None, list[str]]:
     year = _documents_selected_year()
-    secteurs = current_app.config.get("SECTEURS", []) or []
-    extra_secteurs = {
-        row[0]
-        for row in Subvention.query.with_entities(Subvention.secteur)
-        .filter(Subvention.secteur.isnot(None))
-        .distinct()
-        .all()
-    }
-    extra_secteurs.update({
-        row[0]
-        for row in Projet.query.with_entities(Projet.secteur)
-        .filter(Projet.secteur.isnot(None))
-        .distinct()
-        .all()
-    })
-    secteurs = secteurs + [s for s in sorted(extra_secteurs) if s and s not in secteurs]
+    secteurs = get_secteurs_filtre(Subvention.secteur, Projet.secteur)
 
     selected_secteur = (request.args.get("secteur") or "").strip() or None
     if not can("scope:all_secteurs"):
@@ -599,20 +585,7 @@ def _direction_year() -> int:
 
 def _direction_scope() -> tuple[int, str | None, list[str]]:
     year = _direction_year()
-    secteurs = current_app.config.get("SECTEURS", []) or []
-    extra = {
-        row[0]
-        for row in Subvention.query.with_entities(Subvention.secteur).filter(Subvention.secteur.isnot(None)).distinct().all()
-    }
-    extra.update({
-        row[0]
-        for row in Projet.query.with_entities(Projet.secteur).filter(Projet.secteur.isnot(None)).distinct().all()
-    })
-    extra.update({
-        row[0]
-        for row in SessionActivite.query.with_entities(SessionActivite.secteur).filter(SessionActivite.secteur.isnot(None)).distinct().all()
-    })
-    secteurs = secteurs + [s for s in sorted(extra) if s and s not in secteurs]
+    secteurs = get_secteurs_filtre(Subvention.secteur, Projet.secteur, SessionActivite.secteur)
     selected = (request.args.get("secteur") or "").strip() or None
     if not can("scope:all_secteurs"):
         selected = getattr(current_user, "secteur_assigne", None)

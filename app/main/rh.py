@@ -15,10 +15,11 @@ from app.utils import spreadsheet_csv as csv
 import io
 from datetime import date
 
-from flask import render_template, request, redirect, url_for, flash, current_app, Response
+from flask import render_template, request, redirect, url_for, flash, Response
 from flask_login import login_required
 
 from app.rbac import require_perm, can
+from app.secteurs import get_secteur_labels
 from app.extensions import db
 from app.models import Salarie, User, SENACS_TYPES_CONTRAT, SENACS_TYPES_CONTRAT_DICT
 from app.services import espace_salarie as es
@@ -125,7 +126,7 @@ def rh():
         "rh.html",
         stats=stats,
         annee=annee,
-        secteurs=current_app.config.get("SECTEURS", []) or [],
+        secteurs=get_secteur_labels(active_only=True),
         types_contrat=SENACS_TYPES_CONTRAT,
         can_edit=can("rh:edit"),
         comptes_libres=es.comptes_disponibles() if can("rh:edit") else [],
