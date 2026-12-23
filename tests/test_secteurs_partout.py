@@ -78,23 +78,36 @@ def _listes(client, url):
 # Le secteur neuf est partout
 # ---------------------------------------------------------------------------
 
-def test_un_secteur_cree_est_propose_sur_toutes_les_pages(app, admin_client, secteurs):
-    """Toutes les pages sans paramètre : un écran ajouté demain est couvert."""
-    _garnir(app, secteurs["neuf"])  # un filtre peut ne montrer que les secteurs qui ont un atelier
-    vues = set()
-    for regle in {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments}:
+ECRANS_CORRIGES = [
+    "/benevolat", "/bilan", "/direction/pilotage", "/documents", "/hart", "/inventaire/new", "/projets/new",
+    "/qualite-donnees", "/rh", "/stats", "/stats-bilans", "/subventions", "/suivi-rappels"]
+
+
+@pytest.mark.parametrize("url", ECRANS_CORRIGES)
+def test_un_secteur_cree_est_propose(app, admin_client, secteurs, url):
+    listes = _listes(admin_client, url)
+    assert listes and all(secteurs["neuf"] in liste for liste in listes), url
+
+
+def test_aucune_page_n_affiche_la_liste_de_depart(app, admin_client, monkeypatch):
+    """Toutes les pages sans paramètre : un écran ajouté demain est couvert.
+
+    Un secteur témoin, présent dans la seule liste de départ, ne doit
+    apparaître nulle part. (Comparer les listes entre elles ne marche pas :
+    des filtres ne montrent, à raison, que les secteurs qui ont des données.)
+    """
+    temoin = f"Témoin {uuid.uuid4().hex[:6]}"
+    monkeypatch.setitem(app.config, "SECTEURS", [*app.config["SECTEURS"], temoin])
+    vues, fautives = 0, []
+    for regle in sorted({r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments}):
         if any(mot in regle for mot in ("logout", "export", "kiosk", "static", ".")):
             continue
         r = admin_client.get(regle)
-        if r.status_code != 200 or not (r.content_type or "").startswith("text/html"):
-            continue
-        for bloc in re.findall(r"<select[^>]*>.*?</select>", r.get_data(as_text=True), re.S):
-            if re.search(r">\s*Numérique\s*<", bloc) and re.search(r">\s*Familles\s*<", bloc):
-                assert secteurs["neuf"] in bloc, regle
-                vues.add(regle)
-    assert {"/benevolat", "/bilan", "/direction/pilotage", "/documents", "/hart", "/inventaire/new",
-            "/projets/new", "/qualite-donnees", "/rh", "/stats", "/stats-bilans", "/subventions",
-            "/suivi-rappels"} <= vues
+        if r.status_code == 200 and (r.content_type or "").startswith("text/html"):
+            vues += 1
+            if temoin in r.get_data(as_text=True):
+                fautives.append(regle)
+    assert fautives == [] and vues > 50
 
 
 def test_on_travaille_sur_son_secteur(app, admin_client, secteurs):
