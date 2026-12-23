@@ -7,6 +7,7 @@ from app.utils.dates import utcnow
 from flask import render_template, request, redirect, url_for, flash, abort, current_app, send_file
 from flask_login import login_required, current_user
 from app.rbac import require_perm, can, can_access_secteur
+from app.secteurs import get_secteur_labels
 from werkzeug.utils import secure_filename
 
 from app.extensions import db
@@ -232,8 +233,7 @@ def projets_list():
         arch_q = arch_q.filter(Projet.secteur == current_user.secteur_assigne)
     nb_archives = arch_q.count()
 
-    secteurs = current_app.config.get("SECTEURS", [])
-    return render_template("projets_list.html", projets=projets, secteurs=secteurs,
+    return render_template("projets_list.html", projets=projets,
                            voir_archives=voir_archives, nb_archives=nb_archives)
 
 
@@ -412,7 +412,7 @@ def projet_jalons(projet_id: int):
 @login_required
 @require_perm("projets:edit")
 def projets_new():
-    secteurs = current_app.config.get("SECTEURS", [])
+    secteurs = get_secteur_labels(active_only=True)
 
     if request.method == "POST":
         nom = (request.form.get("nom") or "").strip()

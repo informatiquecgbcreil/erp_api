@@ -65,6 +65,7 @@ from app.utils.delete_guard import commit_delete
 
 from . import bp
 from app.utils.montants import MontantIllisible, lire_montant_strict, lire_nombre_strict
+from app.services.territoire import territoire
 
 
 # ---------------------------------------------------------------------------
@@ -210,7 +211,7 @@ def site_form(site_id: int | None = None):
         if erreur:
             flash(erreur, "danger")
             return render_template(
-                "salles/site_form.html", site=site,
+                "salles/site_form.html", site=site, ville_siege=territoire().ville_siege,
                 types_site=TYPES_SITE, types_site_labels=TYPES_SITE_LABELS,
                 regimes=REGIMES_SOUS_LOCATION, regimes_labels=REGIMES_SOUS_LOCATION_LABELS,
             )
@@ -239,7 +240,7 @@ def site_form(site_id: int | None = None):
         return redirect(url_for("salles.index"))
 
     return render_template(
-        "salles/site_form.html", site=site,
+        "salles/site_form.html", site=site, ville_siege=territoire().ville_siege,
         types_site=TYPES_SITE, types_site_labels=TYPES_SITE_LABELS,
         regimes=REGIMES_SOUS_LOCATION, regimes_labels=REGIMES_SOUS_LOCATION_LABELS,
     )

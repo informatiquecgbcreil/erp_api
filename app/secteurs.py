@@ -58,6 +58,24 @@ def get_secteur_labels(active_only: bool = True) -> list[str]:
         return list(current_app.config.get("SECTEURS", []) or [])
 
 
+def get_secteurs_filtre(*colonnes, presents=()) -> list[str]:
+    """Les secteurs proposés par un FILTRE : les actifs, puis ceux que des
+    données portent encore.
+
+    Une fiche garde le nom du secteur sous lequel elle a été créée. Un secteur
+    désactivé ne se propose plus à la saisie (``get_secteur_labels``), et un
+    secteur renommé change de nom sans ses anciennes fiches : sans eux dans les
+    filtres, leurs subventions ou leurs séances deviendraient introuvables.
+
+    ``colonnes`` : celles que l'écran filtre (``Subvention.secteur``…) ;
+    ``presents`` : des secteurs déjà lus.
+    """
+    actifs = get_secteur_labels(active_only=True)
+    trouves = {valeur for colonne in colonnes for (valeur,) in db.session.query(colonne).distinct()}
+    trouves.update(presents)
+    return actifs + sorted({v.strip() for v in trouves if (v or "").strip()} - set(actifs))
+
+
 def upsert_secteur(label: str, code: str | None = None, is_active: bool = True):
     from app.models import Secteur
     label = (label or "").strip()

@@ -346,6 +346,24 @@ TERRITOIRE_HISTORIQUE = {
 }
 
 
+#: Les financeurs que le générateur de budget nommait en dur, à la suite des
+#: lignes « Région », « Département » et « Intercommunalité ». Un autre centre
+#: garde les lignes générales, qu'il complète à l'écran.
+FINANCEURS_HISTORIQUES = {
+    "region": "Hauts-de-France",
+    "departement": "OISE",
+    "caf": " OISE",
+    "agglomeration": "Creil ACSO",
+}
+
+
+def financeurs_locaux(territoire: Territoire) -> dict[str, str]:
+    """Les noms à inscrire dans le modèle de budget ; vide = pas de ligne."""
+    historique = territoire.habite_ville_siege(TERRITOIRE_HISTORIQUE["territoire_ville"])
+    noms = FINANCEURS_HISTORIQUES if historique else dict.fromkeys(FINANCEURS_HISTORIQUES, "")
+    return {**noms, "commune": (territoire.ville_siege or "").upper()}
+
+
 def reprendre_territoire_historique(bind) -> bool:
     """Pose le territoire historique sur une base qui en a l'usage.
 

@@ -4,12 +4,13 @@ from app.utils.dates import utcnow
 import re
 import unicodedata
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 
 from app.extensions import db
 from app.models import InventaireItem, FactureLigne, Depense
 from app.rbac import require_perm
+from app.secteurs import get_secteur_labels
 from app.utils.delete_guard import commit_delete
 from app.utils.montants import lire_montant_strict
 
@@ -276,7 +277,7 @@ def new_item():
         flash("Entrée inventaire créée.", "ok")
         return redirect(url_for("inventaire_materiel.list_items"))
 
-    return render_template("inventaire_new.html", default_secteur=_default_secteur(), secteur_choices=(current_app.config.get("SECTEURS") or []))
+    return render_template("inventaire_new.html", default_secteur=_default_secteur(), secteur_choices=get_secteur_labels(active_only=True))
 
 
 @bp.route("/<int:item_id>", methods=["GET", "POST"])

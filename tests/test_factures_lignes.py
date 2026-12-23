@@ -173,3 +173,42 @@ def test_pas_d_ajout_apres_validation(app, admin_client, facture):
     admin_client.post(f"{facture['url']}/validate")
     _ajouter(admin_client, facture, montant_ligne="20")
     assert len(_lignes(app, facture)) == 1 and "déjà validée" in _messages(admin_client)
+
+
+# ---------------------------------------------------------------------------
+# Voir n'est pas modifier
+# ---------------------------------------------------------------------------
+
+def test_consulter_l_inventaire_ne_permet_pas_de_modifier_une_facture(app, admin_client, facture):
+    """Le seul droit « Voir l'inventaire » ajoutait et supprimait des lignes."""
+    from test_selecteur_ateliers import _client_role
+    code = f"lecteur_{facture['suf']}"
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Permission, Role
+        role = Role(code=code, label=code)
+        role.permissions = Permission.query.filter(
+            Permission.code.in_(["inventaire:view", "scope:all_secteurs"])).all()
+        assert len(role.permissions) == 2
+        db.session.add(role)
+        db.session.commit()
+    lecteur, _ = _client_role(app, code, "Numérique")
+    assert _ajouter(admin_client, facture, montant_ligne="50").status_code == 302
+    avant = _lignes(app, facture)
+    with app.app_context():
+        from app.models import FactureLigne
+        ligne = FactureLigne.query.filter_by(facture_id=facture["id"]).one().id
+
+    page = lecteur.get(facture["url"])
+    assert page.status_code == 200
+    html = page.get_data(as_text=True).split('id="top"')[1]
+    assert f"Article {facture['suf']}" in html and "consulter cette facture" in html
+    for interdit in ("add_line", "delete_line", "/validate", "Inventaire</button>"):
+        assert interdit not in html, interdit
+    assert _ajouter(lecteur, facture, montant_ligne="70").status_code == 403
+    assert lecteur.post(facture["url"], data={"action": "delete_line", "line_id": ligne}).status_code == 403
+    assert _lignes(app, facture) == avant
+
+    # Qui peut modifier garde tous ses boutons.
+    html = admin_client.get(facture["url"]).get_data(as_text=True)
+    assert all(mot in html for mot in ("add_line", "delete_line", "/validate", "Inventaire</button>"))

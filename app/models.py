@@ -1202,7 +1202,7 @@ class InventaireItem(db.Model):
 class Quartier(db.Model):
     __tablename__ = "quartier"
     id = db.Column(db.Integer, primary_key=True)
-    ville = db.Column(db.String(80), nullable=False, default="Creil")
+    ville = db.Column(db.String(80), nullable=False)
     nom = db.Column(db.String(120), nullable=False)
     description = db.Column(db.Text, nullable=True)
     is_qpv = db.Column(db.Boolean, default=False)
@@ -4712,7 +4712,7 @@ class Site(db.Model):
     code_postal = db.Column(db.String(10), nullable=True)
     ville = db.Column(db.String(120), nullable=True)
 
-    #: Qui met le site à disposition (« Ville de Creil »).
+    #: Qui met le site à disposition (la commune, un bailleur…).
     proprietaire = db.Column(db.String(180), nullable=True)
     convention_reference = db.Column(db.String(120), nullable=True)
     convention_debut = db.Column(db.Date, nullable=True)

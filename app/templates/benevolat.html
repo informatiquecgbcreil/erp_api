@@ -21,7 +21,7 @@
           <label class="field-stack slim"><span>Secteur</span>
             <select name="secteur" onchange="this.form.submit()">
               <option value="">Tous</option>
-              {% for s in secteurs %}<option value="{{ s }}" {% if s == secteur %}selected{% endif %}>{{ s }}</option>{% endfor %}
+              {% for s in secteurs_filtre %}<option value="{{ s }}" {% if s == secteur %}selected{% endif %}>{{ s }}</option>{% endfor %}
             </select>
           </label>
         {% endif %}

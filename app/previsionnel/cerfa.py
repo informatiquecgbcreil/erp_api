@@ -14,6 +14,7 @@ Aucune écriture en base ici : logique pure, testable isolément.
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 from io import BytesIO
 from app.utils.montants import BUDGET_MAX, parse_montant
 from app.utils.xlsx_safe import Formule
@@ -73,6 +74,7 @@ CERFA_CHARGES = [
     ]},
 ]
 
+# Entre accolades : les financeurs du territoire, voir ``territoire.financeurs_locaux``.
 CERFA_PRODUITS = [
     {"code": "70", "libelle": "Vente de produits finis, de marchandises, prestation de services", "categories": [
         _cat(0, "70", "Ventes"),
@@ -86,20 +88,20 @@ CERFA_PRODUITS = [
         _cat(2, "74", "DRAC"),
         _cat(3, "74", "ARS"),
         _cat(4, "74", "Région"),
-        _cat(5, "74", "Hauts-de-France"),
+        _cat(5, "74", "{region}"),
         _cat(6, "74", "Département"),
-        _cat(7, "74", "OISE"),
+        _cat(7, "74", "{departement}"),
         _cat(8, "74", "Intercommunalité : EPCI"),
         _cat(9, "74", "DRAJES (Jeunesse Éducation Populaire)"),
         _cat(10, "74", "Fonds propres"),
         _cat(11, "74", "Commune"),
-        _cat(12, "74", "CREIL"),
-        _cat(13, "74", "Organismes sociaux : CAF OISE"),
+        _cat(12, "74", "{commune}"),
+        _cat(13, "74", "Organismes sociaux : CAF{caf}"),
         _cat(14, "74", "REAAP"),
         _cat(15, "74", "Fonds européens"),
         _cat(16, "74", "Recherche de financement"),
         _cat(17, "74", "ASP / emplois aidés"),
-        _cat(18, "74", "Creil ACSO"),
+        _cat(18, "74", "{agglomeration}"),
         _cat(19, "74", "Aides privées (Caisse d'épargne)"),
     ]},
     {"code": "75", "libelle": "Autres produits de gestion courante", "categories": [
@@ -157,12 +159,19 @@ MAX_COMPTES = 120
 MAX_LINES = 300
 
 
-def default_structure() -> dict:
-    """Structure de départ = modèle CERFA/CAF-FADO canonique, montants à 0."""
+def default_structure(locaux: dict | None = None) -> dict:
+    """Structure de départ = modèle CERFA/CAF-FADO canonique, montants à 0.
+
+    ``locaux`` nomme les financeurs du territoire ; une ligne sans nom n'est
+    pas proposée (« Région » et « Commune » le sont toujours).
+    """
+    noms = defaultdict(str, locaux or {})
+
     def conv(block):
         return [
             {"code": c["code"], "libelle": c["libelle"],
-             "lines": [{"libelle": cat["libelle"], "montant": 0.0} for cat in c["categories"]]}
+             "lines": [{"libelle": libelle, "montant": 0.0} for cat in c["categories"]
+                       if (libelle := cat["libelle"].format_map(noms))]}
             for c in block
         ]
     return {
@@ -187,7 +196,7 @@ def parse_amount(value) -> float:
     return round(sum(lus), 2) if lus and None not in lus else 0.0
 
 
-def parse_structure(raw) -> dict:
+def parse_structure(raw, locaux: dict | None = None) -> dict:
     """Valide/normalise une structure (chaîne JSON ou dict). Retourne toujours
     une structure sûre ; revient au modèle par défaut si l'entrée est vide."""
     import json
@@ -198,7 +207,7 @@ def parse_structure(raw) -> dict:
         except Exception:
             data = None
     if not isinstance(data, dict):
-        return default_structure()
+        return default_structure(locaux)
 
     out = {}
     for key in SECTION_KEYS:
@@ -226,7 +235,7 @@ def parse_structure(raw) -> dict:
         out[key] = comptes
 
     if not any(out[k] for k in SECTION_KEYS):
-        return default_structure()
+        return default_structure(locaux)
     return out
 
 

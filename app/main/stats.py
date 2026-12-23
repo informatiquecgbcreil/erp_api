@@ -9,6 +9,7 @@ from flask import (
 )
 from flask_login import login_required, current_user
 from app.rbac import require_perm, can
+from app.secteurs import get_secteurs_filtre
 
 from app.models import (
     Subvention,
@@ -127,7 +128,7 @@ def stats():
 
     # Pré-calcul des années disponibles (pour sélecteur)
     all_annees = sorted({s.annee_exercice for s in Subvention.query.filter_by(est_archive=False).all()}, reverse=True)
-    all_secteurs = current_app.config.get("SECTEURS", [])
+    all_secteurs = get_secteurs_filtre(Subvention.secteur, Projet.secteur)
 
     # --- Totaux globaux ---
     total_recu = round(sum(float(s.montant_recu or 0) for s in subs), 2)
@@ -274,9 +275,8 @@ def stats_bilans():
     selected_projet = next((p for p in projets if p.id == selected_projet_id), None)
 
     annees = sorted({s.annee_exercice for s in Subvention.query.filter_by(est_archive=False).all()}, reverse=True)
-    secteurs = current_app.config.get("SECTEURS", []) or sorted({s.secteur for s in Subvention.query.filter_by(est_archive=False).all() if s.secteur})
-    if not has_global_scope:
-        secteurs = [current_user.secteur_assigne]
+    secteurs = (get_secteurs_filtre(Subvention.secteur, Projet.secteur) if has_global_scope
+                else [current_user.secteur_assigne])
 
     total_recu = round(sum(float(s.montant_recu or 0) for s in subs), 2)
     total_engage = round(sum(float(s.total_engage or 0) for s in subs), 2)

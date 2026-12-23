@@ -619,8 +619,12 @@ a.recent-item:focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offs
 .finance-empty{padding:22px;border:1px dashed var(--border-hard);border-radius:14px;background:var(--surface-soft);text-align:center;color:var(--muted);}
 .finance-empty strong{display:block;color:var(--text);margin-bottom:4px;}
 .finance-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;}
-.finance-form-grid--lines{grid-template-columns:120px minmax(180px,1fr) 120px 120px 120px auto;}
+.finance-form-grid--lines{grid-template-columns:minmax(120px,1fr) 110px minmax(150px,1.5fr) minmax(150px,1.5fr) 110px 110px;}
 .finance-form-grid--lines .finance-actions{justify-content:flex-end;}
+/* Le tableau peut défiler sur petit écran ; le formulaire, lui, reste à la
+   largeur visible : « Enregistrer » ne doit jamais sortir du cadre. */
+.finance-lines{container-type:inline-size;}
+.finance-lines .finance-form-grid--lines{position:sticky;left:12px;width:calc(100cqi - 26px);}
 .finance-scroll-guard{overflow-x:auto;}
 .finance-table td form{min-width:0;}
 .finance-sticky-head thead th{position:sticky;top:0;background:var(--surface);z-index:1;}

@@ -6,10 +6,11 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from flask import (
-    render_template, request, redirect, url_for, current_app, send_file
+    render_template, request, redirect, url_for, send_file
 )
 from flask_login import login_required, current_user
 from app.rbac import require_perm, can
+from app.secteurs import get_secteurs_filtre
 
 from app.extensions import db
 from app.models import (
@@ -115,11 +116,8 @@ def _compute_bilan_global_payload():
         if reel_lignes > 0 and engage > reel_lignes:
             alertes.append(f"{s.nom} : engagé {engage:.2f}€ > lignes réel {reel_lignes:.2f}€ (dépassement).")
 
-    secteurs = current_app.config.get("SECTEURS", [])
-    if not secteurs:
-        secteurs = [r[0] for r in db.session.query(db.distinct(Subvention.secteur)).all() if r[0]]
-    if not has_global_scope:
-        secteurs = [current_user.secteur_assigne]
+    secteurs = (get_secteurs_filtre(Subvention.secteur, Projet.secteur) if has_global_scope
+                else [current_user.secteur_assigne])
 
     projets_q = Projet.query
     if not has_global_scope:

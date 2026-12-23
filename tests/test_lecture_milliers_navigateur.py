@@ -67,6 +67,27 @@ def test_la_ligne_type_remplit_toujours_le_montant(app, page):
     assert _lire(app, "LigneBudget", "compte", subvention_id=sid) == [f"6{suf[:4]} - Autres services extérieurs"]
 
 
+@pytest.mark.parametrize("largeur", [1280, 1024, 390])
+def test_enregistrer_une_ligne_sans_faire_defiler(app, page, largeur):
+    """Le bouton sortait du tableau : il fallait deviner qu'on pouvait défiler."""
+    suf = uuid.uuid4().hex[:8]
+    sid = _subvention(app, suf)
+    lid = _creer(app, "LigneBudget", subvention_id=sid, nature="charge", compte="65 - Autres charges de gestion courante",
+                 libelle="Droits d'auteur du spectacle de fin d'année", montant_base=100.0, montant_reel=50.0)
+    page.set_viewport_size({"width": largeur, "height": 900})
+    page.goto(f"http://erp.test/subvention/{sid}/pilotage")
+    form = f"form[action='/ligne/{lid}/edit']"
+    cadre = page.locator(".finance-scroll-guard", has=page.locator(form)).bounding_box()
+    for element in ("[name=compte]", "[name=montant_reel]", "button:has-text('Enregistrer')", "button.danger"):
+        boite = page.locator(f"{form} {element}").bounding_box()
+        assert cadre["x"] <= boite["x"] and boite["x"] + boite["width"] <= cadre["x"] + cadre["width"] + 1, element
+    page.fill(f"{form} [name=montant_reel]", "75,50")
+    with page.expect_navigation():
+        page.click(f"{form} button:has-text('Enregistrer')")
+    assert _lire(app, "LigneBudget", "montant_reel", id=lid) == [75.5]
+    assert _lire(app, "LigneBudget", "montant_base", id=lid) == [100.0]
+
+
 def test_repartition_des_financeurs(app, page):
     suf = uuid.uuid4().hex[:8]
     pid = _projet(app, suf)

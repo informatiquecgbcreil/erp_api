@@ -359,3 +359,30 @@ def test_les_apostrophes_ne_comptent_pas_meme_sans_unaccent(admin_client, app, m
 def test_apostrophes_seules_ne_ramenent_pas_tout(admin_client, terme):
     r = admin_client.get("/api/global-search", query_string={"q": terme})
     assert r.status_code == 200 and r.get_json()["results"] == []
+
+
+# ---------------------------------------------------------------------------
+# Le journal technique ne retient pas qui on cherche
+# ---------------------------------------------------------------------------
+
+def test_le_texte_cherche_n_est_jamais_journalise(app, admin_client, caplog, monkeypatch):
+    """Le texte cherché est le plus souvent un nom d'habitant, et le journal
+    part dans les exports de diagnostic."""
+    import logging
+
+    import app.main.recherche as recherche
+    nom = f"Zorglub{_suffixe()}"
+    caplog.set_level(logging.DEBUG)
+    _chercher(admin_client, nom)
+    assert "global_search" in caplog.text
+
+    vrai = recherche.render_template
+
+    def en_panne(gabarit, **contexte):
+        if gabarit == "search_results.html":
+            raise RuntimeError("panne")
+        return vrai(gabarit, **contexte)
+    monkeypatch.setattr(recherche, "render_template", en_panne)
+    assert admin_client.get(f"/recherche?q={nom}").status_code == 200
+    assert "render failed" in caplog.text
+    assert nom.lower() not in caplog.text.lower()
