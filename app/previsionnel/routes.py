@@ -181,10 +181,10 @@ def _subvention_demande_default(appel: AppelProjetBudget) -> float:
 
 
 def _safe_ligne_budget_compte(value: str | None) -> str:
-    """LigneBudget.compte est historiquement court dans certaines bases.
+    """Le code seul (« 62 »), que le compte soit écrit « 62 » ou « 62 - Autres… ».
 
-    On évite les plantages Postgres type VARCHAR trop court en privilégiant
-    le code comptable s'il est présent.
+    La synchronisation d'un dossier financeur retrouve ainsi une ligne déjà
+    créée sur la subvention au lieu de la doubler.
     """
     raw = str(value or "").strip()
     m = re.match(r"^\s*(\d{2,3})", raw)

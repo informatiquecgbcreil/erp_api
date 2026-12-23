@@ -617,6 +617,12 @@ class VentilationProjet(db.Model):
     charge = db.relationship("ChargeProjet", back_populates="ventilations")
     produit = db.relationship("ProduitProjet", back_populates="ventilations")
 
+#: Une ligne garde le compte tel qu'on l'a choisi : « 62 - Autres services
+#: extérieurs ». Doit contenir le plus long compte du référentiel (code de 20,
+#: libellé de 160) : trop court, PostgreSQL refusait la ligne.
+LONGUEUR_COMPTE = 200
+
+
 class BudgetPrevisionnel(db.Model):
     __tablename__ = "budget_previsionnel"
     id = db.Column(db.Integer, primary_key=True)
@@ -651,7 +657,7 @@ class BudgetPrevisionnelLigne(db.Model):
     projet_id = db.Column(db.Integer, db.ForeignKey("projet.id"), nullable=True, index=True)
 
     nature = db.Column(db.String(10), nullable=False, default="charge")  # charge / produit
-    compte = db.Column(db.String(20), nullable=False, default="60")
+    compte = db.Column(db.String(LONGUEUR_COMPTE), nullable=False, default="60")
     libelle = db.Column(db.String(255), nullable=False)
     montant = db.Column(db.Float, default=0.0)
     commentaire = db.Column(db.Text, nullable=True)
@@ -967,7 +973,7 @@ class LigneBudget(db.Model):
     # nature = charge (compte 6*) ou produit (compte 7*)
     nature = db.Column(db.String(10), nullable=False, default="charge")  # charge | produit
 
-    compte = db.Column(db.String(20), nullable=False, default="60")
+    compte = db.Column(db.String(LONGUEUR_COMPTE), nullable=False, default="60")
     libelle = db.Column(db.String(200), nullable=False)
 
     montant_base = db.Column(db.Float, default=0.0)

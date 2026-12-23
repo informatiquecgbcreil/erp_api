@@ -47,7 +47,8 @@ def test_la_ligne_type_remplit_toujours_le_montant(app, page):
     with app.app_context():
         from app.extensions import db
         from app.previsionnel.referentiel import BudgetCategorieReferentiel, BudgetCompteReferentiel
-        compte = BudgetCompteReferentiel(nature="charge", code=f"6{suf[:4]}", libelle="Achats")
+        compte = BudgetCompteReferentiel(nature="charge", code=f"6{suf[:4]}",
+                                         libelle="Autres services extérieurs")
         db.session.add(compte)
         db.session.flush()
         categorie = BudgetCategorieReferentiel(compte_id=compte.id, nature="charge", libelle=f"Goûters {suf}",
@@ -63,6 +64,7 @@ def test_la_ligne_type_remplit_toujours_le_montant(app, page):
     with page.expect_navigation():
         page.click(f"{form} button")
     assert _lire(app, "LigneBudget", "montant_base", subvention_id=sid) == [1250.5]
+    assert _lire(app, "LigneBudget", "compte", subvention_id=sid) == [f"6{suf[:4]} - Autres services extérieurs"]
 
 
 def test_repartition_des_financeurs(app, page):
