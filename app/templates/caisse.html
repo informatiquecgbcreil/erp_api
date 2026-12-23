@@ -96,7 +96,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
         <label for="comptage-montant">Total compté (€)</label>
-        <input type="text" name="montant_constate" id="comptage-montant" placeholder="ex. 137,50" required>
+        <input type="text" name="montant_constate" id="comptage-montant" inputmode="decimal" autocomplete="off" data-money-input placeholder="ex. 137,50" required>
         <label for="comptage-commentaire">Commentaire (optionnel)</label>
         <input type="text" name="commentaire" id="comptage-commentaire" placeholder="ex. comptage du vendredi">
         <div style="margin-top:10px;"><button class="btn primary" type="submit">✔ Enregistrer le comptage</button></div>
@@ -132,7 +132,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
         <label for="fond-montant">Nouveau fond de caisse (€)</label>
-        <input type="text" name="montant" id="fond-montant" placeholder="ex. 50,00" required>
+        <input type="text" name="montant" id="fond-montant" inputmode="decimal" autocomplete="off" data-money-input placeholder="ex. 50,00" required>
         <label for="fond-commentaire">Commentaire (optionnel)</label>
         <input type="text" name="commentaire" id="fond-commentaire">
         <div style="margin-top:10px;"><button class="btn" type="submit">Enregistrer</button></div>
@@ -147,7 +147,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
         <label for="ajustement-montant">Montant (€) — négatif si de l'argent est sorti</label>
-        <input type="text" name="montant" id="ajustement-montant" placeholder="ex. -12,40" required>
+        <input type="text" name="montant" id="ajustement-montant" autocomplete="off" data-money-input placeholder="ex. -12,40" required>
         <label for="ajustement-motif">Motif (obligatoire)</label>
         <input type="text" name="motif" id="ajustement-motif" required minlength="3" maxlength="200">
         <div style="margin-top:10px;"><button class="btn" type="submit">Enregistrer l'ajustement</button></div>
@@ -197,5 +197,5 @@
     {% endif %}
   </section>
 </div>
-<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

@@ -18,8 +18,8 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="enregistrer">
       <div class="form-grid-3">
-        <label class="field-stack"><span>Taux horaire hors charges (€)</span><input class="in" name="taux_brut" value="{{ ('%.2f'|format(profil.taux_horaire_brut_centimes / 100))|replace('.', ',') if profil else '' }}" required></label>
-        <label class="field-stack"><span>Coût horaire chargé (€)</span><input class="in" name="taux_charge" value="{{ ('%.2f'|format(profil.taux_horaire_charge_centimes / 100))|replace('.', ',') if profil else '' }}" required></label>
+        <label class="field-stack"><span>Taux horaire hors charges (€)</span><input class="in" name="taux_brut" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" value="{{ ('%.2f'|format(profil.taux_horaire_brut_centimes / 100))|replace('.', ',') if profil else '' }}" required></label>
+        <label class="field-stack"><span>Coût horaire chargé (€)</span><input class="in" name="taux_charge" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" value="{{ ('%.2f'|format(profil.taux_horaire_charge_centimes / 100))|replace('.', ',') if profil else '' }}" required></label>
         <label class="field-stack"><span>Semaines travaillées / an</span><input class="in" type="number" name="semaines_travaillees" min="1" max="52" value="{{ profil.semaines_travaillees if profil else 46 }}"></label>
       </div>
       <h3 style="margin-bottom:0;">Détail des charges <small class="muted">(déjà comprises dans le coût chargé)</small></h3>
@@ -28,11 +28,11 @@
         <tbody>
           {% set existantes = profil.charges if profil else [] %}
           {% for c in existantes %}
-            <tr><td><input class="in" name="charge_libelle" value="{{ c.libelle }}" aria-label="Charge {{ loop.index }} : libellé"></td><td><input class="in" name="charge_valeur" value="{{ ('%.2f'|format(c.centimes_par_heure / 100))|replace('.', ',') }}" aria-label="Charge {{ loop.index }} : € par heure"></td><td><input class="in" name="charge_note" value="{{ c.note or '' }}" aria-label="Charge {{ loop.index }} : note"></td></tr>
+            <tr><td><input class="in" name="charge_libelle" value="{{ c.libelle }}" aria-label="Charge {{ loop.index }} : libellé"></td><td><input class="in" name="charge_valeur" autocomplete="off" data-money-input value="{{ ('%.2f'|format(c.centimes_par_heure / 100))|replace('.', ',') }}" aria-label="Charge {{ loop.index }} : € par heure"></td><td><input class="in" name="charge_note" value="{{ c.note or '' }}" aria-label="Charge {{ loop.index }} : note"></td></tr>
           {% endfor %}
           {% for _ in range(3) %}
             {% set rang = existantes|length + loop.index %}
-            <tr><td><input class="in" name="charge_libelle" placeholder="Ex : mutuelle" aria-label="Charge {{ rang }} : libellé"></td><td><input class="in" name="charge_valeur" placeholder="0,00" aria-label="Charge {{ rang }} : € par heure"></td><td><input class="in" name="charge_note" aria-label="Charge {{ rang }} : note"></td></tr>
+            <tr><td><input class="in" name="charge_libelle" placeholder="Ex : mutuelle" aria-label="Charge {{ rang }} : libellé"></td><td><input class="in" name="charge_valeur" autocomplete="off" data-money-input placeholder="0,00" aria-label="Charge {{ rang }} : € par heure"></td><td><input class="in" name="charge_note" aria-label="Charge {{ rang }} : note"></td></tr>
           {% endfor %}
         </tbody>
       </table></div>
@@ -48,4 +48,5 @@
 
   {% if profil %}{% include "salaries/_calculateur.html" %}{% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

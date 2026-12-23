@@ -98,7 +98,7 @@
             </datalist></div>
           <div class="field-stack"><label for="inv_modele">Modèle</label><input id="inv_modele" type="text" name="modele"></div>
           <div class="field-stack"><label for="inv_numero_serie">Numéro de série</label><input id="inv_numero_serie" type="text" name="numero_serie"></div>
-          <div class="field-stack"><label for="inv_valeur_unitaire">Valeur unitaire</label><input id="inv_valeur_unitaire" type="number" step="0.01" min="0" name="valeur_unitaire"></div>
+          <div class="field-stack"><label for="inv_valeur_unitaire">Valeur unitaire</label><input id="inv_valeur_unitaire" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" name="valeur_unitaire"></div>
           <div class="field-stack grow-2"><label for="inv_notes">Notes</label><textarea id="inv_notes" name="notes" rows="4" placeholder="Infos utiles, origine, anomalies, affectation…"></textarea></div>
         </div>
       </div>
@@ -111,4 +111,5 @@
       </div>
     </form>
   </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

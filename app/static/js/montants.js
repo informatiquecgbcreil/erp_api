@@ -9,12 +9,14 @@
 // Toute règle changée ici se change là-bas : un test compare les deux.
 //
 // Attributs reconnus :
-//   data-money-input          champ d'argent (facultatif s'il est vide)
+//   data-money-input          champ d'argent (facultatif s'il est vide), bornes
+//                             facultatives dans data-mini et data-maxi
 //   data-nombre-input         autre nombre (ETP, %…), bornes facultatives dans
 //                             data-mini et data-maxi
 //   data-montant-depense      le montant de la dépense : négatif = avoir
 //   data-avoir-bloc           case de confirmation, montrée si négatif
 (function () {
+  if (window.Montants) return;  // chargé deux fois (page + gabarit inclus)
   var ARGENT = { argent: true, mini: null, maxi: 1000000 };
   var NOMBRE_MAX = 1000000000;
   var CHAMPS = "[data-money-input], [data-nombre-input]";
@@ -31,13 +33,25 @@
   }
 
   function regles(champ) {
-    if (champ.hasAttribute("data-money-input")) return ARGENT;
     function borne(nom) { return champ.hasAttribute(nom) ? Number(champ.getAttribute(nom)) : null; }
-    return { argent: false, mini: borne("data-mini"), maxi: borne("data-maxi") };
+    var argent = champ.hasAttribute("data-money-input");
+    var maxi = borne("data-maxi");
+    return { argent: argent, mini: borne("data-mini"), maxi: argent && maxi === null ? ARGENT.maxi : maxi };
+  }
+
+  function euros(n) {
+    return (n % 1 ? n.toFixed(2) : String(n)).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " €";
   }
 
   function horsBornes(affiche, valeur, r) {
-    if (r.argent) return "« " + affiche + " » dépasse un million d'euros : vérifiez la saisie.";
+    if (r.argent && r.mini !== null && valeur < r.mini) {
+      return "« " + affiche + " » : le montant ne peut pas être " +
+        (r.mini === 0 ? "négatif." : "inférieur à " + euros(r.mini) + ".");
+    }
+    if (r.argent) {
+      return "« " + affiche + " » dépasse " +
+        (r.maxi === ARGENT.maxi ? "un million d'euros" : euros(r.maxi)) + " : vérifiez la saisie.";
+    }
     if (r.mini !== null && r.maxi !== null) return "« " + affiche + " » : indiquez un nombre entre " + r.mini + " et " + r.maxi + ".";
     return "« " + affiche + " » : ce nombre " +
       (r.mini !== null && valeur < r.mini ? "ne peut pas être inférieur à " + r.mini : "est trop grand") + ".";
@@ -51,7 +65,9 @@
     var s = saisi.replace(/[\u2212\u2013]/g, "-").replace(/\s+/g, "")
       .replace(/^([+-]?\d+)€(\d{2})$/, "$1,$2").replace(/^€/, "").replace(/€$/, "");
     if (!s) return { valeur: null, vide: true, erreur: "Le montant est à indiquer." };
-    if (AMBIGU.test(s) && Math.abs(Number(s.replace(/[.,]/g, ""))) <= maxi) {
+    // Une borne basse sur un champ d'argent (« il reste 3 000 € ») ne lève pas
+    // le doute : « 5.000 » y reste une somme trop forte, pas cinq euros.
+    if (AMBIGU.test(s) && (r.argent || Math.abs(Number(s.replace(/[.,]/g, ""))) <= maxi)) {
       return {
         valeur: null, vide: false,
         erreur: "« " + affiche + " » peut se lire de deux façons : écrivez " + s.replace(/[.,]/g, "") +
@@ -128,7 +144,7 @@
   document.addEventListener("submit", function (e) {
     champsControles(e.target).forEach(function (champ) {
       if (!champ.hasAttribute("data-money-input")) return;  // 33,333 % part tel quel
-      var lu = lire(champ.value);
+      var lu = lire(champ.value, regles(champ));
       if (lu.valeur !== null) champ.value = lu.valeur.toFixed(2);
     });
   }, true);

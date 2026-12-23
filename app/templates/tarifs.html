@@ -70,7 +70,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="type_tarif" value="{{ type_tarif }}">
           <label for="tarif-{{ type_tarif }}-montant">Montant (€)</label>
-          <input type="text" name="montant" id="tarif-{{ type_tarif }}-montant" placeholder="ex. 25,00" required>
+          <input type="text" name="montant" id="tarif-{{ type_tarif }}-montant" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" placeholder="ex. 25,00" required>
           <label for="tarif-{{ type_tarif }}-debut">À partir du</label>
           <input type="date" name="date_debut" id="tarif-{{ type_tarif }}-debut" value="{{ annee }}-09-01">
           <label for="tarif-{{ type_tarif }}-commentaire">Commentaire (optionnel)</label>
@@ -81,4 +81,5 @@
     {% endfor %}
   </div>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

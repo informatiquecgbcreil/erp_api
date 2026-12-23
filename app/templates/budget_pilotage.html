@@ -161,15 +161,15 @@
 
             <label>
               <div style="font-size:12px; color:var(--muted); font-weight:700;">Demandé (€)</div>
-              <input name="montant_demande" type="number" step="0.01" value="{{ (sub.montant_demande or 0)|float }}" style="width:100%;">
+              <input name="montant_demande" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(sub.montant_demande or 0) }}" style="width:100%;">
             </label>
             <label>
               <div style="font-size:12px; color:var(--muted); font-weight:700;">Attribué (€)</div>
-              <input name="montant_attribue" type="number" step="0.01" value="{{ (sub.montant_attribue or 0)|float }}" style="width:100%;">
+              <input name="montant_attribue" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(sub.montant_attribue or 0) }}" style="width:100%;">
             </label>
             <label>
               <div style="font-size:12px; color:var(--muted); font-weight:700;">Reçu (€)</div>
-              <input name="montant_recu" type="number" step="0.01" value="{{ (sub.montant_recu or 0)|float }}" style="width:100%;">
+              <input name="montant_recu" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(sub.montant_recu or 0) }}" style="width:100%;">
             </label>
             <button class="btn ok" type="submit">Enregistrer</button>
           </form>
@@ -310,12 +310,12 @@
 
             <label>
               <div style="font-size:12px; color:var(--muted); font-weight:700;">Base (€)</div>
-              <input name="montant_base" type="number" step="0.01" value="0" style="width:100%;" data-ref-montant>
+              <input name="montant_base" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="0" style="width:100%;" data-ref-montant>
             </label>
 
             <label>
               <div style="font-size:12px; color:var(--muted); font-weight:700;">Réel (€)</div>
-              <input name="montant_reel" type="number" step="0.01" value="0" style="width:100%;">
+              <input name="montant_reel" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="0" style="width:100%;">
             </label>
 
             <label>
@@ -389,8 +389,8 @@
                       </select>
                       <input name="libelle" value="{{ l.libelle }}" data-ref-libelle aria-label="Libellé de la ligne">
                       <input name="compte" value="{{ l.compte }}" data-ref-compte aria-label="Compte de la ligne « {{ l.libelle }} »">
-                      <input name="montant_base" type="number" step="0.01" value="{{ (l.montant_base or 0)|float }}" data-ref-montant aria-label="Base (€) de la ligne « {{ l.libelle }} »">
-                      <input name="montant_reel" type="number" step="0.01" value="{{ (l.montant_reel or 0)|float }}" aria-label="Réel (€) de la ligne « {{ l.libelle }} »">
+                      <input name="montant_base" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(l.montant_base or 0) }}" data-ref-montant aria-label="Base (€) de la ligne « {{ l.libelle }} »">
+                      <input name="montant_reel" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(l.montant_reel or 0) }}" aria-label="Réel (€) de la ligne « {{ l.libelle }} »">
 
                       <div class="finance-actions" style="grid-column:1 / -1; justify-content:flex-end;">
                         <button class="btn" type="submit">Enregistrer</button>
@@ -440,5 +440,5 @@
 })();
 </script>
 
-<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

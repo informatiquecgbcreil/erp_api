@@ -4,6 +4,7 @@ import json
 import uuid
 from io import BytesIO
 
+import pytest
 from flask import url_for
 
 
@@ -34,13 +35,18 @@ def _sample_structure():
 
 def test_parse_amount():
     from app.previsionnel.cerfa import parse_amount
+    from app.utils.montants import MontantAmbigu
     assert parse_amount("500") == 500.0
     assert parse_amount("1 000,50") == 1000.5
     assert parse_amount("220+144+270") == 634.0
     assert parse_amount("") == 0.0
     assert parse_amount("=DANGER()") == 0.0
     assert parse_amount("100abc") == 0.0
-    assert parse_amount("1,000.50") == 0.0
+    assert parse_amount("1,000.50") == 1000.5  # valait 0 € : une saisie lisible perdue
+    with pytest.raises(MontantAmbigu):
+        parse_amount("5.000")
+    with pytest.raises(MontantAmbigu):
+        parse_amount("220+1.500")
     assert parse_amount(500) == 500.0
     assert parse_amount(None) == 0.0
 

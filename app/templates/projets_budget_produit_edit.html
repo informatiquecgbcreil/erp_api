@@ -23,15 +23,15 @@
         </div>
         <div class="stack">
           <label for="produit-montant-demande">Demandé (€)</label>
-          <input name="montant_demande" id="produit-montant-demande" type="number" step="0.01" value="{{ produit.montant_demande or 0 }}">
+          <input name="montant_demande" id="produit-montant-demande" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(produit.montant_demande or 0) }}">
         </div>
         <div class="stack">
           <label for="produit-montant-accorde">Accordé (€)</label>
-          <input name="montant_accorde" id="produit-montant-accorde" type="number" step="0.01" value="{{ produit.montant_accorde or 0 }}">
+          <input name="montant_accorde" id="produit-montant-accorde" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(produit.montant_accorde or 0) }}">
         </div>
         <div class="stack">
           <label for="produit-montant-recu">Reçu (€)</label>
-          <input name="montant_recu" id="produit-montant-recu" type="number" step="0.01" value="{{ produit.montant_recu or 0 }}">
+          <input name="montant_recu" id="produit-montant-recu" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="{{ '%.2f'|format(produit.montant_recu or 0) }}">
         </div>
       </div>
 
@@ -48,4 +48,5 @@
     </form>
   </div>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

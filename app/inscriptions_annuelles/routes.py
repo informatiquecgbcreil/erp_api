@@ -795,10 +795,11 @@ def reglement(inscription_id: int):
     if mode not in MODES_PAIEMENT:
         mode = "especes"
 
-    montant = _montant_form("montant")
     if (request.form.get("solder") or "") == "1":
         # Bouton « solder » : encaisse exactement ce qu'il reste.
         montant = etat_reglement(inscription)["reste"]
+    else:
+        montant = _montant_form("montant")
 
     try:
         _, message = encaisser(

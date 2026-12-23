@@ -6,10 +6,9 @@ présences) sur des ateliers et une période choisis, calcule les coûts
 unitaires : par participant, par présence, par heure, par séance.
 """
 from datetime import date
-from decimal import Decimal
 from io import BytesIO
 
-from flask import render_template, request, Response
+from flask import flash, render_template, request, Response
 from flask_login import login_required, current_user
 
 from app.rbac import require_perm, can
@@ -18,7 +17,7 @@ from app.models import AtelierActivite, SessionActivite, PresenceActivite, Subve
 
 from app.main.common import bp
 from app.services.presences_comptees import seance_tenue, venue_reelle
-from app.utils.montants import parse_montant
+from app.utils.montants import BUDGET_MAX, MontantIllisible, parse_montant
 
 
 def _parse_hhmm_minutes(value) -> int | None:
@@ -120,7 +119,10 @@ def _contexte_requete():
             montant = float(subvention.montant_attribue or 0) or float(subvention.montant_demande or 0)
             base_label = f"Subvention « {subvention.nom} » ({'attribué' if subvention.montant_attribue else 'demandé'})"
     if not montant:
-        montant = parse_montant(request.args.get("montant"), 0.0, maxi=Decimal("100000000"))
+        try:
+            montant = parse_montant(request.args.get("montant"), 0.0, maxi=BUDGET_MAX)
+        except MontantIllisible as erreur:
+            flash(str(erreur), "danger")
         if montant:
             base_label = "Montant saisi"
 

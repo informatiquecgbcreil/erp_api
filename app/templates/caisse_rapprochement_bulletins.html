@@ -89,7 +89,7 @@
         <label>Note (sur quoi repose votre décision)<br><input name="note" maxlength="255" required></label>
         <button class="btn" name="action" value="confirmer">Déjà reporté</button>
         {% if manquant_maximal(l) > 0.009 %}
-        <label>Montant manquant (au plus {{ "%.2f"|format(manquant_maximal(l)) }} €)<br><input name="montant" inputmode="decimal" value="{{ '%.2f'|format(manquant_maximal(l)) }}" size="8"></label>
+        <label>Montant manquant (au plus {{ "%.2f"|format(manquant_maximal(l)) }} €)<br><input name="montant" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" value="{{ '%.2f'|format(manquant_maximal(l)) }}" size="8"></label>
         <button class="btn btn-primary" name="action" value="constater">Somme distincte</button>
         {% endif %}
       </form>
@@ -112,7 +112,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="ligne_id" value="{{ l.id }}">
           <input name="note" maxlength="255" placeholder="Note" required aria-label="Note (sur quoi repose votre décision)">
-          <input name="montant" inputmode="decimal" size="8" placeholder="Montant" aria-label="Montant de la somme distincte (€)">
+          <input name="montant" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" size="8" placeholder="Montant" aria-label="Montant de la somme distincte (€)">
           <button class="btn" name="action" value="constater">Constater une somme distincte</button>
         </form>
         {% endif %}
@@ -151,4 +151,5 @@
   </table>
   {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

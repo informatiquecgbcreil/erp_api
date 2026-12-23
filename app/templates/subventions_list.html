@@ -129,12 +129,12 @@
             </select>
             {% if current_user and (not can('scope:all_secteurs')) %}<input type="hidden" name="secteur" value="{{ current_user.secteur_assigne }}">{% endif %}
           </label>
-          <label class="field-stack"><span>Demandé (€)</span><input class="in" name="montant_demande" type="number" step="0.01" value="0"></label>
-          <label class="field-stack"><span>Attribué (€)</span><input class="in" name="montant_attribue" type="number" step="0.01" value="0"></label>
+          <label class="field-stack"><span>Demandé (€)</span><input class="in" name="montant_demande" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="0"></label>
+          <label class="field-stack"><span>Attribué (€)</span><input class="in" name="montant_attribue" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="0"></label>
         </div>
         <div class="spacer"></div>
         <div class="form-grid-2">
-          <label class="field-stack"><span>Reçu (€)</span><input class="in" name="montant_recu" type="number" step="0.01" value="0"></label>
+          <label class="field-stack"><span>Reçu (€)</span><input class="in" name="montant_recu" inputmode="decimal" autocomplete="off" data-money-input data-maxi="100000000" value="0"></label>
           <div class="field-stack"><span>&nbsp;</span><button class="btn ok" type="submit">Créer la subvention</button></div>
         </div>
 
@@ -268,4 +268,5 @@
   })();
 </script>
 
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

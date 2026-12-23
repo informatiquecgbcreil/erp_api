@@ -28,7 +28,7 @@
             {% endfor %}
           </select>
         </label>
-        <label class="field-stack"><span>Montant (€)</span><input class="in" name="montant" inputmode="decimal" value="{{ montant if montant and not subvention else '' }}" placeholder="Ex : 5000"></label>
+        <label class="field-stack"><span>Montant (€)</span><input class="in" name="montant" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" data-maxi="100000000" value="{{ '%.2f'|format(montant) if montant and not subvention else '' }}" placeholder="Ex : 5000"></label>
         <label class="field-stack"><span>ou depuis une subvention</span>
           <select class="in" name="subvention_id">
             <option value="">—</option>
@@ -64,4 +64,5 @@
   <div class="callout-soft">Renseignez un montant (ou choisissez une subvention) pour obtenir les coûts unitaires.</div>
   {% endif %}
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

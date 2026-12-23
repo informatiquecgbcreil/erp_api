@@ -19,6 +19,8 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 # Au-delà, c'est une faute de frappe (ou une tentative) : aucun flux du
 # centre n'approche le million d'euros sur une seule ligne.
 MONTANT_MAX = Decimal("1000000")
+#: Une subvention pluriannuelle ou un budget entier peut dépasser le million.
+BUDGET_MAX = Decimal("100000000")
 
 _ESPACES = (" ", " ", " ", "\t")
 
@@ -38,12 +40,28 @@ def lire_decimal(raw) -> Decimal | None:
     return d if d.is_finite() else None
 
 
-def parse_montant(raw, defaut=None, *, negatif: bool = False, maxi: Decimal = MONTANT_MAX):
+def parse_montant(raw, defaut=None, *, negatif: bool = False, maxi: Decimal = MONTANT_MAX,
+                  nom: str = "Le montant"):
     """Montant arrondi au centime (float), ou ``defaut`` si la saisie est vide,
-    illisible, non finie, négative (sauf ``negatif=True``) ou hors bornes."""
-    d = lire_decimal(raw)
-    if d is None:
-        return defaut
+    illisible, non finie, négative (sauf ``negatif=True``) ou hors bornes.
+
+    Un texte à double sens (« 5.000 ») lève ``MontantAmbigu`` au lieu de rendre
+    ``defaut`` : un don de 5 000 € s'enregistrait à 5 €, reçu fiscal compris.
+    L'écran qui ne l'attrape pas est couvert par le gestionnaire d'erreur de
+    l'application : rien n'est enregistré et la question est posée. Un nombre
+    déjà calculé (12.344) n'a, lui, qu'un sens.
+    """
+    if isinstance(raw, str):
+        try:
+            d = _lire_strict(raw, nom=nom, maxi=maxi, exemple="1255,50")[0]
+        except MontantAmbigu:
+            raise
+        except MontantIllisible:
+            return defaut
+    else:
+        d = lire_decimal(raw)
+        if d is None:
+            return defaut
     if abs(d) > maxi:  # avant quantize, qui échoue sur « 1e999 »
         return defaut
     d = d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -65,6 +83,10 @@ def nombre_fini(raw, defaut=None, *, decimales: int | None = None):
 
 class MontantIllisible(ValueError):
     """Saisie refusée ; le message s'affiche tel quel à l'utilisateur."""
+
+
+class MontantAmbigu(MontantIllisible):
+    """« 5.000 » : cinq mille ou cinq ? Seul celui qui tape le sait."""
 
 
 # Au clavier d'une tablette ou en recopiant un tableur, le « moins » n'est
@@ -100,7 +122,7 @@ def _lire_strict(raw, *, nom: str, maxi: Decimal, exemple: str) -> tuple[Decimal
         # « 33,333 » % ne peut pas vouloir dire 33 333 : une seule lecture tient.
         if abs(Decimal(entier)) <= maxi:
             centimes = Decimal(s.replace(",", ".")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            raise MontantIllisible(
+            raise MontantAmbigu(
                 f"{nom} « {affiche} » peut se lire de deux façons : "
                 f"écrivez {entier} ou {str(centimes).replace('.', ',')}."
             )
@@ -127,7 +149,8 @@ def lire_montant_strict(raw, *, nom: str = "Le montant", maxi: Decimal = MONTANT
     if abs(valeur) <= maxi:  # au-delà, quantize peut lui-même échouer
         valeur = valeur.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if abs(valeur) > maxi:
-        raise MontantIllisible(f"{nom} « {affiche} » dépasse un million d'euros : vérifiez la saisie.")
+        plafond = "un million d'euros" if maxi == MONTANT_MAX else f"{maxi:,.0f} €".replace(",", " ")
+        raise MontantIllisible(f"{nom} « {affiche} » dépasse {plafond} : vérifiez la saisie.")
     return float(valeur) + 0.0  # « -0 » redevient 0
 
 

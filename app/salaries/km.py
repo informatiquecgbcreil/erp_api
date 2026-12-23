@@ -16,6 +16,7 @@ from app.services import frais_km as fk
 from app.services.audit import journaliser
 from app.services.storage import send_media_file
 from app.utils.dates import utcnow
+from app.utils.montants import lire_nombre_strict
 
 from . import bp
 from .commun import erreur, ma_fiche_ou_explication
@@ -40,9 +41,10 @@ def _lire_formulaire(form) -> dict:
         raise ValueError("Choisissez le type de véhicule.")
     try:
         puissance = int(form.get("puissance_fiscale") or 0)
-        distance = int(round(float((form.get("distance_km") or "0").replace(",", "."))))
     except ValueError:
-        raise ValueError("Puissance ou distance illisible.") from None
+        raise ValueError("Puissance fiscale illisible.") from None
+    # « 1.255 » km devenait 1 km remboursé.
+    distance = int(round(lire_nombre_strict(form.get("distance_km") or "0", nom="La distance")))
     if puissance <= 0:
         raise ValueError("Indiquez la puissance fiscale (CV).")
     if distance <= 0:
@@ -343,7 +345,7 @@ def _ajouter_ligne():
     if km_a is not None and km_a < km_de:
         raise ValueError("La tranche se termine avant de commencer.")
     taux = fk.parse_taux_millieme(request.form.get("taux"))
-    forfait = es.parse_euros(request.form.get("forfait"))
+    forfait = es.parse_euros(request.form.get("forfait"), nom="Le forfait annuel")
     bonus = _entier("bonus_electrique_pct", defaut=0)
     ligne = BaremeKilometrique.query.filter_by(annee=annee, type_vehicule=type_vehicule,
                                                puissance_fiscale=puissance, km_de=km_de, km_a=km_a).first()

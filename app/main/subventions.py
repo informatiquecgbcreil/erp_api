@@ -30,15 +30,21 @@ from app.services.audit import journaliser
 from app.main.common import bp, can_see_secteur
 from app.services.engagements import lignes_avec_engage, subventions_avec_engage
 from app.utils.delete_guard import commit_delete
-from app.utils.montants import MontantIllisible, lire_nombre_strict, nombre_fini
+from app.utils.montants import BUDGET_MAX, MontantIllisible, lire_montant_strict, lire_nombre_strict
 from app.services.presences_comptees import seance_tenue, venue_reelle
 
 # Horizon (en jours) au-delà duquel une échéance n'est plus signalée comme « proche ».
 ECHEANCE_HORIZON_JOURS = 30
 
 
-def _parse_money(value, default=0.0) -> float:
-    return nombre_fini(value, float(default))
+def _parse_money(champ: str, nom: str, default=0.0) -> float:
+    """Montant du formulaire ; vide = ``default``, illisible = refus expliqué.
+
+    Les champs « nombre » du navigateur laissaient passer « 5.000 » : une
+    subvention de 5 000 € s'enregistrait à 5 €.
+    """
+    brut = (request.form.get(champ) or "").strip()
+    return lire_montant_strict(brut, nom=nom, maxi=BUDGET_MAX) if brut else float(default)
 
 
 def _parse_date(value):
@@ -224,9 +230,9 @@ def subvention_create():
     secteur = (request.form.get("secteur") or "").strip()
     annee = int(request.form.get("annee_exercice") or 2025)
 
-    montant_demande = _parse_money(request.form.get("montant_demande"))
-    montant_attribue = _parse_money(request.form.get("montant_attribue"))
-    montant_recu = _parse_money(request.form.get("montant_recu"))
+    montant_demande = _parse_money("montant_demande", "Le montant demandé")
+    montant_attribue = _parse_money("montant_attribue", "Le montant attribué")
+    montant_recu = _parse_money("montant_recu", "Le montant reçu")
 
     financeur = (request.form.get("financeur") or "").strip() or None
     statut = (request.form.get("statut_cycle") or "sollicitee").strip()
@@ -298,9 +304,9 @@ def subvention_pilotage(subvention_id):
 
         # --- Montants globaux ---
         if action == "update_montants":
-            sub.montant_demande = _parse_money(request.form.get("montant_demande"))
-            sub.montant_attribue = _parse_money(request.form.get("montant_attribue"))
-            sub.montant_recu = _parse_money(request.form.get("montant_recu"))
+            sub.montant_demande = _parse_money("montant_demande", "Le montant demandé")
+            sub.montant_attribue = _parse_money("montant_attribue", "Le montant attribué")
+            sub.montant_recu = _parse_money("montant_recu", "Le montant reçu")
             db.session.commit()
             journaliser("subvention.montants", cible=f"subvention#{sub.id}",
                         details={"demande": sub.montant_demande, "attribue": sub.montant_attribue, "recu": sub.montant_recu})
@@ -381,8 +387,8 @@ def subvention_pilotage(subvention_id):
 
             compte = (request.form.get("compte") or compte_default).strip()
             libelle = (request.form.get("libelle") or libelle_default).strip()
-            montant_base = _parse_money(request.form.get("montant_base"), montant_default)
-            montant_reel = _parse_money(request.form.get("montant_reel"), 0.0)
+            montant_base = _parse_money("montant_base", "Le montant prévu", montant_default)
+            montant_reel = _parse_money("montant_reel", "Le montant réel", 0.0)
 
             if not libelle:
                 flash("Libellé obligatoire.", "danger")
@@ -835,8 +841,8 @@ def ligne_edit(ligne_id):
     l.nature = (request.form.get("nature") or (cat.nature if cat else getattr(l, "nature", "charge"))).strip()
     l.compte = (request.form.get("compte") or (_budget_category_compte_label(cat) if cat else l.compte)).strip()
     l.libelle = (request.form.get("libelle") or (cat.libelle if cat else l.libelle)).strip()
-    l.montant_base = _parse_money(request.form.get("montant_base"), l.montant_base or 0)
-    l.montant_reel = _parse_money(request.form.get("montant_reel"), l.montant_reel or 0)
+    l.montant_base = _parse_money("montant_base", "Le montant prévu", l.montant_base or 0)
+    l.montant_reel = _parse_money("montant_reel", "Le montant réel", l.montant_reel or 0)
     db.session.commit()
 
     flash("Ligne modifiée.", "success")

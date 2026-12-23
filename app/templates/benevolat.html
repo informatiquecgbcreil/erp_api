@@ -45,7 +45,7 @@
       {% if peut_regler_taux %}
         <form method="post" action="{{ url_for('main.benevolat_taux_update') }}" class="inline-actions no-print" style="margin-top:6px; gap:4px;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input class="in" name="taux" inputmode="decimal" value="{{ '%g'|format(stats.taux_horaire) }}" style="width:70px;" title="Taux horaire de valorisation (€/h)" aria-label="Taux horaire de valorisation (€/h)">
+          <input class="in" name="taux" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" data-maxi="100" value="{{ '%g'|format(stats.taux_horaire) }}" style="width:70px;" title="Taux horaire de valorisation (€/h)" aria-label="Taux horaire de valorisation (€/h)">
           <button class="btn" type="submit" style="padding:2px 8px;">Régler</button>
         </form>
       {% endif %}
@@ -65,7 +65,7 @@
           <div id="benevoleResults"></div>
         </label>
         <label class="field-stack"><span>Date</span><input class="in" type="date" name="date_action" value="{{ today.isoformat() }}"></label>
-        <label class="field-stack"><span>Heures *</span><input class="in" name="heures" inputmode="decimal" required placeholder="Ex : 2,5"></label>
+        <label class="field-stack"><span>Heures *</span><input class="in" name="heures" inputmode="decimal" autocomplete="off" data-nombre-input data-mini="0" required placeholder="Ex : 2,5"></label>
         <label class="field-stack"><span>Mission</span><input class="in" name="mission" list="missionsConnues" placeholder="Ex : accueil, accompagnement scolaire, CA…"></label>
         <datalist id="missionsConnues">
           {% for m in stats.par_mission.keys() %}<option value="{{ m }}">{% endfor %}
@@ -195,4 +195,5 @@
   });
 })();
 </script>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

@@ -19,7 +19,7 @@ from app.services.audit import journaliser
 from app.services.access_scope import effective_sector
 
 from app.main.common import bp
-from app.utils.montants import nombre_fini
+from app.utils.montants import lire_nombre_strict, parse_montant
 
 
 def _annee_demandee() -> int:
@@ -63,7 +63,7 @@ def benevolat_taux_update():
     """Règle le taux horaire de valorisation (réservé direction/finance)."""
     from app.services.instance_settings import get_or_create_instance_settings
 
-    taux = nombre_fini(request.form.get("taux"), 0.0, decimales=2)
+    taux = parse_montant(request.form.get("taux"), 0.0, nom="Le taux horaire")
     if not (0 < taux <= 100):
         flash("Le taux horaire doit être compris entre 0 et 100 €.", "danger")
         return redirect(url_for("main.benevolat"))
@@ -93,7 +93,7 @@ def benevolat_heures_create():
         return redirect(url_for("main.benevolat"))
     require_participant(participant)
 
-    heures = nombre_fini(request.form.get("heures"), 0.0, decimales=2)
+    heures = lire_nombre_strict(request.form.get("heures"), nom="Le nombre d'heures")
     if heures <= 0:
         flash("Le nombre d'heures doit être supérieur à 0.", "danger")
         return redirect(url_for("main.benevolat"))

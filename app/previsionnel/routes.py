@@ -31,7 +31,7 @@ from app.previsionnel.referentiel import (
     BudgetModeleReferentiel,
     BudgetModeleLigneReferentiel,
 )
-from app.utils.montants import nombre_fini
+from app.utils.montants import BUDGET_MAX, lire_montant_strict, lire_nombre_strict
 
 bp = Blueprint("previsionnel", __name__, url_prefix="/previsionnel")
 
@@ -58,12 +58,15 @@ def _can_edit() -> bool:
     return can("subventions:edit") or can("subventions:create") or can("depenses:create")
 
 
-def _parse_float(value, default=0.0) -> float:
-    raw = str(value or "").replace(" ", "").replace(",", ".")
-    try:
-        return nombre_fini(raw, float(default)) if raw else float(default)
-    except Exception:
-        return float(default)
+def _montant(champ: str, nom: str, default=0.0) -> float:
+    """Montant du formulaire ; vide = ``default``, illisible = refus expliqué."""
+    brut = (request.form.get(champ) or "").strip()
+    return lire_montant_strict(brut, nom=nom, maxi=BUDGET_MAX) if brut else float(default)
+
+
+def _pourcentage(champ: str, nom: str, default=100.0) -> float:
+    brut = (request.form.get(champ) or "").strip()
+    return lire_nombre_strict(brut, nom=nom, mini=0, maxi=100, decimales=None) if brut else float(default)
 
 
 def _parse_int(value, default=0) -> int:
@@ -1154,7 +1157,7 @@ def detail(budget_id: int):
                 nature=nature,
                 compte=(request.form.get("compte") or compte_default).strip(),
                 libelle=(request.form.get("libelle") or libelle_default).strip(),
-                montant=_parse_float(request.form.get("montant"), montant_default),
+                montant=_montant("montant", "Le montant", montant_default),
                 projet_id=projet_id,
                 commentaire=(request.form.get("commentaire") or (cat.description if cat else "") or "").strip() or None,
                 ordre=len(budget.lignes) + 1,
@@ -1180,7 +1183,7 @@ def detail(budget_id: int):
                 return redirect(url_for("main.subvention_pilotage", subvention_id=existing_subvention_id))
 
             sub_name = (request.form.get("subvention_nom") or line.libelle or f"Subvention {budget.annee}").strip()
-            montant_demande = _parse_float(request.form.get("montant_demande"), float(line.montant or 0))
+            montant_demande = _montant("montant_demande", "Le montant demandé", float(line.montant or 0))
             sub = Subvention(
                 nom=sub_name,
                 secteur=budget.secteur,
@@ -1252,11 +1255,9 @@ def detail(budget_id: int):
 
             prepared_rows = []
             for line in selected_lines:
-                pct = _parse_float(request.form.get(f"pct_{line.id}"), 100.0)
+                pct = _pourcentage(f"pct_{line.id}", f"Le pourcentage de « {line.libelle} »", 100.0)
                 retained = round(float(line.montant or 0) * pct / 100.0, 2)
-                manual = request.form.get(f"montant_{line.id}")
-                if manual not in (None, ""):
-                    retained = _parse_float(manual)
+                retained = _montant(f"montant_{line.id}", f"Le montant de « {line.libelle} »", retained)
                 retained = max(0.0, _money(retained))
                 if retained <= 0:
                     continue
@@ -1381,7 +1382,7 @@ def referentiel():
                 code=(request.form.get("code") or "").strip() or None,
                 libelle=(request.form.get("libelle") or "").strip(),
                 description=(request.form.get("description") or "").strip() or None,
-                montant_defaut=_parse_float(request.form.get("montant_defaut"), 0.0),
+                montant_defaut=_montant("montant_defaut", "Le montant par défaut", 0.0),
                 secteur=_posted_secteur(),
                 ordre=_parse_int(request.form.get("ordre"), 0),
                 actif=True,
@@ -1436,7 +1437,7 @@ def referentiel():
             row = BudgetModeleLigneReferentiel(
                 modele_id=modele.id,
                 categorie_id=cat.id,
-                montant_defaut=_parse_float(request.form.get("montant_defaut"), 0.0),
+                montant_defaut=_montant("montant_defaut", "Le montant par défaut", 0.0),
                 ordre=_parse_int(request.form.get("ordre"), len(modele.lignes) + 1),
                 commentaire=(request.form.get("commentaire") or "").strip() or None,
             )
@@ -1531,9 +1532,9 @@ def appel_detail(appel_id: int):
                 abort(403)
 
             nom = (request.form.get("subvention_nom") or appel.financeur or appel.nom).strip()
-            montant_demande = _parse_float(request.form.get("montant_demande"), _subvention_demande_default(appel))
-            montant_attribue = _parse_float(request.form.get("montant_attribue"), 0.0)
-            montant_recu = _parse_float(request.form.get("montant_recu"), 0.0)
+            montant_demande = _montant("montant_demande", "Le montant demandé", _subvention_demande_default(appel))
+            montant_attribue = _montant("montant_attribue", "Le montant attribué", 0.0)
+            montant_recu = _montant("montant_recu", "Le montant reçu", 0.0)
             statut = (request.form.get("statut") or "accorde").strip()
             sync_lines = (request.form.get("sync_lines") or "").strip() == "1"
 
@@ -1582,8 +1583,8 @@ def appel_detail(appel_id: int):
         if action == "update_lines":
             usage_without_current = _appel_usage_for_budget(appel.budget_id, exclude_appel_id=appel.id)
             for row in list(appel.lignes):
-                retained = _parse_float(request.form.get(f"montant_{row.id}"), float(row.montant_retenu or 0))
-                pct = _parse_float(request.form.get(f"pct_{row.id}"), float(row.pourcentage_retenu or 0))
+                retained = _montant(f"montant_{row.id}", f"Le montant de « {row.ligne_budget.libelle} »", float(row.montant_retenu or 0))
+                pct = _pourcentage(f"pct_{row.id}", f"Le pourcentage de « {row.ligne_budget.libelle} »", float(row.pourcentage_retenu or 0))
                 retained = max(0.0, _money(retained))
                 if not _validate_retained_against_remaining(row.ligne_budget, retained, usage_without_current):
                     flash(
@@ -1620,11 +1621,9 @@ def appel_detail(appel_id: int):
                 BudgetPrevisionnelLigne.id.in_(selected_ids),
                 BudgetPrevisionnelLigne.budget_id == appel.budget_id,
             ).all():
-                pct = _parse_float(request.form.get(f"pct_{line.id}"), 100.0)
+                pct = _pourcentage(f"pct_{line.id}", f"Le pourcentage de « {line.libelle} »", 100.0)
                 retained = round(float(line.montant or 0) * pct / 100.0, 2)
-                manual = request.form.get(f"montant_{line.id}")
-                if manual not in (None, ""):
-                    retained = _parse_float(manual)
+                retained = _montant(f"montant_{line.id}", f"Le montant de « {line.libelle} »", retained)
                 retained = max(0.0, _money(retained))
                 if retained <= 0:
                     continue

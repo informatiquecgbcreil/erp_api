@@ -220,7 +220,7 @@
           {% endfor %}
         </select>
         <input type="text" name="libelle" placeholder="Mesure (ex. km évités)" required style="min-width:170px;" aria-label="Nom de la mesure">
-        <input type="text" name="valeur" placeholder="Valeur" required style="width:90px;" inputmode="decimal" aria-label="Valeur mesurée">
+        <input type="text" name="valeur" placeholder="Valeur" required style="width:90px;" inputmode="decimal" autocomplete="off" data-nombre-input aria-label="Valeur mesurée">
         <input type="text" name="unite" placeholder="Unité (km, kg…)" style="width:110px;" aria-label="Unité (km, kg…)">
         <input type="date" name="date_mesure" value="{{ today.isoformat() }}" aria-label="Date de la mesure">
         <button class="btn" type="submit">Enregistrer</button>
@@ -317,4 +317,5 @@
   {% endif %}
 </div>
 
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

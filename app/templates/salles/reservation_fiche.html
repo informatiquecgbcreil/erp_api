@@ -326,7 +326,7 @@
       <form method="post" action="{{ url_for('salles.reservation_encaisser', reservation_id=r.id) }}" class="inline" style="gap:10px; flex-wrap:wrap; align-items:flex-end;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
-        <div><label for="fiche_montant" class="ui-label">Montant (€)</label><input id="fiche_montant" class="in" name="montant" inputmode="decimal" required
+        <div><label for="fiche_montant" class="ui-label">Montant (€)</label><input id="fiche_montant" class="in" name="montant" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" required
              value="{{ '%.2f'|format(r.reste_du) if r.reste_du > 0 else '' }}"></div>
         <div><label for="fiche_mode" class="ui-label">Mode</label>
           <select id="fiche_mode" class="in" name="mode">
@@ -374,5 +374,5 @@
     </div>
   {% endif %}
 </div>
-<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

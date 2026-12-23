@@ -303,7 +303,7 @@
             <input type="hidden" name="action" value="encaisser">
             <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
             <label><span>Montant encaissé (€)</span>
-              <input class="in" type="text" inputmode="decimal" name="montant"
+              <input class="in" type="text" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" name="montant"
                      value="{{ "%.2f"|format(etat.reste) }}"
                      title="Laissez le total pour solder, ou saisissez un acompte.">
             </label>
@@ -421,4 +421,5 @@
     {% endif %}
   </div>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261224"></script>
 {% endblock %}

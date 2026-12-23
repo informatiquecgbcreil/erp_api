@@ -20,21 +20,19 @@
   var form = document.getElementById("cerfaForm");
   var hiddenStructure = document.getElementById("structureJson");
 
-  function parseAmount(raw) {
-    raw = (raw || "").toString().replace(/\s/g, "").replace(/,/g, ".");
-    if (!raw) return 0;
-    if (/^[0-9]*\.?[0-9]+$/.test(raw)) return parseFloat(raw);
-    if (/^[0-9.+]+$/.test(raw)) {
-      var parts = raw.split("+"), total = 0, any = false;
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i] === "") continue;
-        var n = Number(parts[i]);
-        if (isNaN(n)) return 0;
-        total += n; any = true;
-      }
-      return any ? total : 0;
+  // « 5.000 » comptait pour 5 €, « 1.255,50 » pour 0 €, sans un mot : la
+  // lecture est celle des autres écrans (js/montants.js), somme « a+b » en plus.
+  function lireMontant(raw) {
+    raw = (raw || "").toString();
+    var regle = { argent: true, mini: null, maxi: 100000000 };
+    var parts = raw.split("+").filter(function (p) { return p.trim() !== ""; });
+    var total = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var lu = window.Montants.lire(parts[i], regle);
+      if (lu.erreur) return { total: 0, erreur: lu.erreur };
+      total += lu.valeur;
     }
-    return 0;
+    return { total: Math.round(total * 100) / 100, erreur: "" };
   }
   function fmt(n) {
     return (Math.round(n * 100) / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -114,7 +112,10 @@
         var lines = [];
         cEl.querySelectorAll(".gen-line").forEach(function (lEl) {
           var lib = lEl.querySelector(".gen-llib").value.trim();
-          var amt = parseAmount(lEl.querySelector(".gen-amt").value);
+          // Illisible : on mémorise ce qui est tapé (l'envoi, lui, est bloqué).
+          var saisi = lEl.querySelector(".gen-amt").value;
+          var lu = lireMontant(saisi);
+          var amt = lu.erreur ? saisi : lu.total;
           if (lib || amt) lines.push({ libelle: lib, montant: amt });
         });
         var code = cEl.querySelector(".gen-code").value.trim();
@@ -132,7 +133,11 @@
       var secTotal = 0;
       secEl.querySelectorAll(".gen-compte").forEach(function (cEl) {
         var sub = 0;
-        cEl.querySelectorAll(".gen-amt").forEach(function (a) { sub += parseAmount(a.value); });
+        cEl.querySelectorAll(".gen-amt").forEach(function (a) {
+          var lu = lireMontant(a.value);
+          a.setCustomValidity(lu.erreur);
+          sub += lu.total;
+        });
         var subEl = cEl.querySelector(".gen-csub");
         if (subEl) subEl.textContent = fmt(sub) + " €";
         secTotal += sub;

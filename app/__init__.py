@@ -168,7 +168,7 @@ def create_app():
 
     # Aucune valeur NaN/infinie ne doit atteindre la base (caisse, dons…) :
     # un « nan » saisi rendait la caisse définitivement incalculable.
-    from app.utils.montants import NombreNonFini, installer_garde_nombres
+    from app.utils.montants import MontantIllisible, NombreNonFini, installer_garde_nombres
     installer_garde_nombres()
     # Tout versement a son encaissement : la caisse ne peut rien ignorer.
     from app.services.encaissements import installer_invariant_versements
@@ -217,6 +217,20 @@ def create_app():
         flash("Un montant ou un nombre saisi n'est pas valide : rien n'a été enregistré.", "danger")
         retour = request.referrer if request.referrer and request.referrer.startswith(request.host_url) else "/"
         return redirect(retour), 303
+
+    # « 5.000 » vaut-il cinq mille ou cinq ? Un écran qui n'a pas prévu la
+    # question ne doit ni deviner ni tomber en erreur : rien n'est enregistré,
+    # la personne revient à son formulaire avec le message qui dit quoi écrire.
+    @app.errorhandler(MontantIllisible)
+    def _montant_illisible(error):
+        db.session.rollback()
+        from flask import flash
+        flash(f"{error} Rien n'a été enregistré.", "danger")
+        retour = request.referrer if request.referrer and request.referrer.startswith(request.host_url) else "/"
+        if retour == request.url and request.method == "GET":
+            retour = "/"  # sinon la page renverrait sur elle-même sans fin
+        return redirect(retour), 303
+
     login_manager.login_view = "auth.login"
 
     # ------------------------------------------------------------------

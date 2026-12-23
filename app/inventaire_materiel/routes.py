@@ -11,6 +11,7 @@ from app.extensions import db
 from app.models import InventaireItem, FactureLigne, Depense
 from app.rbac import require_perm
 from app.utils.delete_guard import commit_delete
+from app.utils.montants import lire_montant_strict
 
 
 bp = Blueprint("inventaire_materiel", __name__, url_prefix="/inventaire")
@@ -25,6 +26,12 @@ def can_see_secteur(secteur: str) -> bool:
 def _require_can_see_item(item: InventaireItem):
     if not can_see_secteur(item.secteur):
         abort(403)
+
+
+def _valeur_unitaire() -> float | None:
+    """Prix du matériel saisi ; vide = inconnu, illisible = refus expliqué."""
+    brut = (request.form.get("valeur_unitaire") or "").strip()
+    return lire_montant_strict(brut, nom="La valeur unitaire") if brut else None
 
 
 def _default_secteur() -> str:
@@ -232,11 +239,7 @@ def new_item():
         if quantite < 1:
             quantite = 1
 
-        valeur_unitaire = request.form.get("valeur_unitaire")
-        try:
-            valeur_unitaire = float(valeur_unitaire) if valeur_unitaire not in (None, "") else None
-        except Exception:
-            valeur_unitaire = None
+        valeur_unitaire = _valeur_unitaire()
 
         date_entree_raw = (request.form.get("date_entree") or "").strip()
         date_entree = None
@@ -311,11 +314,7 @@ def edit_item(item_id: int):
         except Exception:
             pass
 
-        valeur_unitaire = request.form.get("valeur_unitaire")
-        try:
-            item.valeur_unitaire = float(valeur_unitaire) if valeur_unitaire not in (None, "") else None
-        except Exception:
-            item.valeur_unitaire = None
+        item.valeur_unitaire = _valeur_unitaire()
 
         date_entree_raw = (request.form.get("date_entree") or "").strip()
         if date_entree_raw:
@@ -475,11 +474,7 @@ def create_from_depense(depense_id: int):
     if quantite < 1:
         quantite = 1
 
-    valeur_unitaire = request.form.get("valeur_unitaire")
-    try:
-        valeur_unitaire = float(valeur_unitaire) if valeur_unitaire not in (None, "") else None
-    except Exception:
-        valeur_unitaire = None
+    valeur_unitaire = _valeur_unitaire()
 
     date_entree_raw = (request.form.get("date_entree") or "").strip()
     date_entree = None
