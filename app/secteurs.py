@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 
@@ -76,19 +77,193 @@ def get_secteurs_filtre(*colonnes, presents=()) -> list[str]:
     return actifs + sorted({v.strip() for v in trouves if (v or "").strip()} - set(actifs))
 
 
-def upsert_secteur(label: str, code: str | None = None, is_active: bool = True):
+#: La plus petite colonne « secteur » des fiches (PostgreSQL refuse au-delà).
+LONGUEUR_NOM = 80
+
+
+class SecteurRefuse(ValueError):
+    """Demande impossible ; le message s'affiche tel quel."""
+
+
+def _cle(nom: str | None) -> str:
+    from app.services.recherche_texte import sans_accent
+    return (sans_accent(nom) or "").strip()
+
+
+def _nom_valide(nom: str | None) -> str:
+    nom = " ".join((nom or "").split())
+    if not nom:
+        raise SecteurRefuse("Indiquez un nom de secteur.")
+    if len(nom) > LONGUEUR_NOM:
+        raise SecteurRefuse(f"Ce nom est trop long : {LONGUEUR_NOM} caractères au maximum.")
+    if nom.startswith("__"):
+        raise SecteurRefuse("Un nom de secteur ne peut pas commencer par « __ ».")
+    return nom
+
+
+def creer_secteur(nom: str, code: str | None = None):
+    """Crée un secteur, ou réactive celui qui porte déjà ce nom.
+
+    Ne renomme jamais un secteur existant : « Jeunes », devenu « Jeunesse »,
+    garde le code « jeunes » ; recréer un secteur « Jeunes » le débaptisait.
+    """
     from app.models import Secteur
-    label = (label or "").strip()
-    if not label:
-        raise ValueError("label vide")
-    code = _slugify(code or label)
-    s = Secteur.query.filter((Secteur.code == code) | (Secteur.label == label)).first()
-    if not s:
-        s = Secteur(code=code, label=label, is_active=bool(is_active))
-        db.session.add(s)
-    else:
-        s.code = code
-        s.label = label
-        s.is_active = bool(is_active)
+    nom = _nom_valide(nom)
+    existants = Secteur.query.all()
+    homonyme = next((s for s in existants if _cle(s.label) == _cle(nom)), None)
+    if homonyme is not None:
+        homonyme.is_active = True
+        db.session.commit()
+        return homonyme
+    pris = {s.code: s.label for s in existants}
+    base = _slugify(code or nom)[:LONGUEUR_NOM]
+    if code and base in pris:
+        raise SecteurRefuse(f"Le code « {base} » est déjà celui du secteur « {pris[base]} ».")
+    choisi, rang = base, 2
+    while choisi in pris:
+        choisi, rang = f"{base[:LONGUEUR_NOM - 5]}_{rang}", rang + 1
+    secteur = Secteur(code=choisi, label=nom, is_active=True)
+    db.session.add(secteur)
     db.session.commit()
-    return s
+    return secteur
+
+
+# ---------------------------------------------------------------------------
+# Renommer : les fiches portent le NOM du secteur, elles doivent suivre
+# ---------------------------------------------------------------------------
+
+#: Ce qui garde le nom d'époque : un arrêté de répartition « ne bougera plus »,
+#: et le journal des imports dit ce qui a été importé ce jour-là.
+COLONNES_FIGEES = {("repartition_arretee_ligne", "secteur"), ("historical_import_batch", "secteurs_json")}
+
+
+def colonnes_de_secteur() -> list:
+    """Toutes les colonnes qui contiennent un nom de secteur.
+
+    Lues dans le schéma plutôt que listées à la main : une table ajoutée
+    demain suivra les renommages sans qu'on y pense.
+    """
+    return [c for table in db.metadata.sorted_tables for c in table.columns
+            if "secteur" in c.name and isinstance(c.type, db.String)
+            and (table.name, c.name) not in COLONNES_FIGEES]
+
+
+def nb_fiches(nom: str) -> int:
+    return sum(db.session.scalar(db.select(db.func.count()).select_from(c.table).where(c == nom))
+               for c in colonnes_de_secteur())
+
+
+def _fusionner_les_doublons(ancien: str, nouveau: str) -> None:
+    """Prépare les tables où un secteur ne peut figurer qu'une fois."""
+    from app.models import BilanLourdNarratif, PartenaireSecteur, QuestionnaireSecteur
+
+    # Un partenaire lié aux deux noms : un seul lien suffit.
+    for modele, parent in ((PartenaireSecteur, PartenaireSecteur.partenaire_id),
+                           (QuestionnaireSecteur, QuestionnaireSecteur.questionnaire_id)):
+        deja = [pid for (pid,) in db.session.query(parent).filter(modele.secteur == nouveau)]
+        modele.query.filter(modele.secteur == ancien, parent.in_(deja)).delete(synchronize_session=False)
+
+    # Deux notes de bilan pour la même année : on les met bout à bout, rien ne se perd.
+    for note in BilanLourdNarratif.query.filter_by(secteur=ancien).all():
+        cible = BilanLourdNarratif.query.filter_by(secteur=nouveau, annee=note.annee).first()
+        if cible is None:
+            continue
+        for champ in ("faits_marquants", "difficultes", "perspectives"):
+            textes = [x for x in (getattr(cible, champ), getattr(note, champ)) if (x or "").strip()]
+            setattr(cible, champ, "\n\n".join(dict.fromkeys(textes)) or None)
+        for champ in ("photos_json", "timeline_json"):
+            listes = [x for brut in (getattr(cible, champ), getattr(note, champ)) for x in _liste(brut)]
+            setattr(cible, champ, json.dumps(listes, ensure_ascii=False) if listes else None)
+        db.session.delete(note)
+    db.session.flush()
+
+
+def _liste(brut: str | None) -> list:
+    try:
+        valeur = json.loads(brut or "[]")
+    except ValueError:
+        return []
+    return valeur if isinstance(valeur, list) else []
+
+
+def _deplacer_les_fiches(ancien: str, secteur, nouveau: str) -> int:
+    """Donne à toutes les fiches de « ancien » le nom « nouveau », puis valide.
+
+    Tout ou rien : fiches, comptes, nom du secteur et modèles d'émargement
+    (un fichier, remis en état si la base refuse).
+    """
+    from app.activite.services.emargement_models import load_models, save_models
+
+    modeles = load_models()
+    fichier_ecrit = False
+    try:
+        _fusionner_les_doublons(ancien, nouveau)
+        total = 0
+        for colonne in colonnes_de_secteur():
+            table = colonne.table
+            # Sans cela, chaque fiche se dirait « modifiée aujourd'hui ».
+            valeurs = {c.name: c for c in table.columns if c.onupdate is not None}
+            valeurs[colonne.name] = nouveau
+            total += db.session.execute(table.update().where(colonne == ancien).values(valeurs)).rowcount
+        noms = [n for n in _liste(secteur.anciens_noms) if n not in (ancien, nouveau)]
+        secteur.anciens_noms = json.dumps([*noms, ancien], ensure_ascii=False)
+        secteur.label = nouveau
+        db.session.flush()
+        if any(m["secteur"] == ancien for m in modeles):
+            fichier_ecrit = True
+            save_models([{**m, "secteur": nouveau} if m["secteur"] == ancien else m for m in modeles])
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        if fichier_ecrit:
+            save_models(modeles)
+        raise
+    return total
+
+
+def renommer_secteur(secteur, nouveau: str) -> int:
+    """Renomme le secteur ET tout ce qui porte son nom. Rend le nombre de fiches."""
+    from app.models import Secteur
+    nouveau = _nom_valide(nouveau)
+    if nouveau == secteur.label:
+        return 0
+    if any(_cle(s.label) == _cle(nouveau) for s in Secteur.query.filter(Secteur.id != secteur.id)):
+        raise SecteurRefuse(f"Un autre secteur s'appelle déjà « {nouveau} ». Choisissez un autre nom.")
+    return _deplacer_les_fiches(secteur.label, secteur, nouveau)
+
+
+def noms_orphelins() -> list[dict]:
+    """Les noms de secteur portés par des fiches et inconnus de la liste.
+
+    Ils viennent des renommages d'avant décembre 2026, qui ne touchaient pas
+    aux fiches, ou d'une saisie libre (« Numerique »).
+    """
+    connus = set(get_secteur_labels(active_only=False))
+    trouves: dict[str, dict] = {}
+    for colonne in colonnes_de_secteur():
+        lignes = db.session.execute(db.select(colonne, db.func.count()).where(colonne.isnot(None)).group_by(colonne))
+        for nom, nombre in lignes:
+            # « __ALL__ » : les notes de bilan de tout le centre.
+            if not nom.strip() or nom in connus or nom.startswith("__"):
+                continue
+            case = trouves.setdefault(nom, {"nom": nom, "fiches": 0, "comptes": 0})
+            case["comptes" if colonne.table.name == "user" else "fiches"] += nombre
+    return sorted(trouves.values(), key=lambda case: _cle(case["nom"]))
+
+
+def rattacher_ancien_nom(ancien: str, secteur) -> int:
+    """Range les fiches d'un nom orphelin sous un secteur de la liste."""
+    if ancien not in {case["nom"] for case in noms_orphelins()}:
+        raise SecteurRefuse("Plus aucune fiche ne porte ce nom.")
+    return _deplacer_les_fiches(ancien, secteur, secteur.label)
+
+
+def noms_du_secteur(nom: str) -> set[str]:
+    """Le nom et ceux d'avant, pour lire les pièces qui gardent le nom d'époque.
+
+    Un ancien nom redonné depuis à un autre secteur n'est plus le sien.
+    """
+    from app.models import Secteur
+    secteur = Secteur.query.filter_by(label=nom).first()
+    anciens = set(_liste(secteur.anciens_noms)) if secteur is not None else set()
+    return {nom} | (anciens - set(get_secteur_labels(active_only=False)))

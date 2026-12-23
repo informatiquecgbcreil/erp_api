@@ -259,10 +259,16 @@ def edit_user(user_id):
     secteurs = get_secteur_labels(active_only=True)
 
     if request.method == "POST":
+        # Un secteur désactivé reste celui du compte tant qu'on n'en choisit pas
+        # un autre : l'effacer fermerait à la personne tous ses écrans.
+        secteur = (request.form.get("secteur_assigne", u.secteur_assigne or "")).strip()
+        if secteur and secteur != (u.secteur_assigne or "").strip() and secteur not in secteurs:
+            flash(f"Le secteur « {secteur} » n'est plus proposé. Rien n'a été enregistré.", "danger")
+            return redirect(url_for("admin.edit_user", user_id=u.id))
+        u.secteur_assigne = secteur or None
         nom = (request.form.get("nom") or "").strip()
         if nom:
             u.nom = nom
-        u.secteur_assigne = (request.form.get("secteur_assigne") or "").strip() or None
 
         # Changement de rôle : réservé à qui peut gérer les droits (admin:rbac).
         role_code = (request.form.get("role") or "").strip()
@@ -567,42 +573,96 @@ def get_role_perms(role_code):
 @require_perm("secteurs:edit")
 def secteurs():
     """Page d'administration des secteurs."""
-    from app.secteurs import upsert_secteur
+    from app.secteurs import SecteurRefuse, creer_secteur, noms_orphelins
 
     if request.method == "POST":
-        label = (request.form.get("label") or "").strip()
-        code = (request.form.get("code") or "").strip() or None
         try:
-            upsert_secteur(label=label, code=code, is_active=True)
-            flash("Secteur créé / mis à jour ✅", "success")
-        except Exception as e:
+            s = creer_secteur(request.form.get("label"), (request.form.get("code") or "").strip() or None)
+            flash(f"Le secteur « {s.label} » est actif.", "success")
+        except SecteurRefuse as exc:
+            flash(str(exc), "danger")
+        except Exception:
+            db.session.rollback()
             current_app.logger.exception("Erreur création secteur")
-            flash(f"Impossible de créer / mettre à jour : {e}", "danger")
+            flash("Le secteur n'a pas pu être créé. Rien n'a été modifié.", "danger")
         return redirect(url_for("admin.secteurs"))
 
     secteurs = Secteur.query.order_by(Secteur.label.asc()).all()
-    return render_template("admin_secteurs.html", secteurs=secteurs)
+    return render_template("admin_secteurs.html", secteurs=secteurs, orphelins=noms_orphelins())
+
+
+def _fiches(nombre: int) -> str:
+    return "aucune fiche" if not nombre else "1 fiche" if nombre == 1 else f"{nombre} fiches"
+
+
+def _sauvegarde_avant_fusion() -> bool:
+    """Deux noms réunis ne se séparent plus : pas de fusion sans sauvegarde."""
+    from app.services import imports_lots
+    try:
+        imports_lots.sauvegarder_avant_import()
+    except imports_lots.SauvegardeImpossible:
+        current_app.logger.exception("Sauvegarde avant fusion de secteurs impossible")
+        flash("Rien n'a été modifié : la sauvegarde de sécurité a échoué. "
+              "Vérifiez Administration → Sauvegardes, puis recommencez.", "danger")
+        return False
+    return True
 
 
 @bp.route("/secteurs/<int:secteur_id>/rename", methods=["POST"])
 @login_required
 @require_perm("secteurs:edit")
 def secteur_rename(secteur_id: int):
-    s = db.get_or_404(Secteur, secteur_id)
-    new_label = (request.form.get("label") or "").strip()
-    if not new_label:
-        flash("Nom de secteur vide ❌", "danger")
-        return redirect(url_for("admin.secteurs"))
+    from app.secteurs import SecteurRefuse, nb_fiches, renommer_secteur
 
-    # On garde le code stable (slug) : on ne change que le label.
-    s.label = new_label
+    s = db.get_or_404(Secteur, secteur_id)
+    ancien, nouveau = s.label, " ".join((request.form.get("label") or "").split())
+    if nouveau == ancien:
+        flash("Le nom est inchangé.", "info")
+        return redirect(url_for("admin.secteurs"))
     try:
-        db.session.commit()
-        flash("Secteur renommé ✅", "success")
-    except Exception as e:
+        # Des fiches portent déjà ce nom : après, on ne les distinguera plus.
+        fusion = (Secteur.query.filter_by(label=nouveau).first() is None and nb_fiches(nouveau))
+        if fusion and not _sauvegarde_avant_fusion():
+            return redirect(url_for("admin.secteurs"))
+        total = renommer_secteur(s, nouveau)
+    except SecteurRefuse as exc:
+        flash(str(exc), "danger")
+    except Exception:
         db.session.rollback()
         current_app.logger.exception("Erreur renommage secteur")
-        flash(f"Impossible de renommer : {e}", "danger")
+        flash("Le secteur n'a pas pu être renommé. Rien n'a été modifié.", "danger")
+    else:
+        journaliser("secteur.rename", cible=nouveau, details={"ancien": ancien, "fiches": total})
+        flash(f"« {ancien} » s'appelle maintenant « {nouveau} » ({_fiches(total)} à jour).", "success")
+    return redirect(url_for("admin.secteurs"))
+
+
+@bp.route("/secteurs/rattacher", methods=["POST"])
+@login_required
+@require_perm("secteurs:edit")
+def secteur_rattacher():
+    """Range sous un secteur les fiches restées à un ancien nom."""
+    from app.secteurs import SecteurRefuse, rattacher_ancien_nom
+
+    ancien = request.form.get("ancien") or ""
+    s = db.session.get(Secteur, request.form.get("secteur_id", type=int) or 0)
+    if s is None:
+        flash("Choisissez le secteur qui reçoit ces fiches.", "danger")
+        return redirect(url_for("admin.secteurs"))
+    if not _sauvegarde_avant_fusion():
+        return redirect(url_for("admin.secteurs"))
+    cible = s.label
+    try:
+        total = rattacher_ancien_nom(ancien, s)
+    except SecteurRefuse as exc:
+        flash(str(exc), "warning")
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Erreur rattachement secteur")
+        flash("Les fiches n'ont pas pu être rattachées. Rien n'a été modifié.", "danger")
+    else:
+        journaliser("secteur.rattacher", cible=cible, details={"ancien": ancien, "fiches": total})
+        flash(f"« {ancien} » rejoint « {cible} » ({_fiches(total)} à jour).", "success")
     return redirect(url_for("admin.secteurs"))
 
 

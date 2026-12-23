@@ -285,7 +285,9 @@ class Secteur(db.Model):
     """Secteur métier (liste administrable).
 
     ⚠️ Pour limiter le refacto, on conserve *label* comme valeur utilisée
-    partout (Subvention.secteur, Projet.secteur, etc.).
+    partout (Subvention.secteur, Projet.secteur, etc.). Ne jamais écrire
+    *label* directement : ``app.secteurs.renommer_secteur`` renomme aussi
+    les fiches.
     Le champ `code` sert surtout d'identifiant stable/slug.
     """
 
@@ -293,6 +295,9 @@ class Secteur(db.Model):
     code = db.Column(db.String(80), unique=True, nullable=False, index=True)
     label = db.Column(db.String(120), unique=True, nullable=False, index=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    #: Liste JSON des noms portés avant : les arrêtés de répartition, eux, ne
+    #: sont pas renommés (voir ``app.secteurs.noms_du_secteur``).
+    anciens_noms = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow)
 
     def __repr__(self) -> str:

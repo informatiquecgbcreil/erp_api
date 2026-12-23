@@ -27,7 +27,7 @@ from app.main.common import bp
 from app.models import RepartitionArretee
 from app.extensions import db
 from app.rbac import require_perm
-from app.secteurs import get_secteur_labels
+from app.secteurs import get_secteur_labels, noms_du_secteur
 from app.services.cotisations import (
     annee_scolaire_courante,
     annees_scolaires_disponibles,
@@ -124,17 +124,18 @@ def _normaliser(vue: dict) -> dict:
 
 def _borner_au_secteur(vue: dict, secteur: str) -> dict:
     """Ne garder qu'un secteur : ses totaux, et les personnes qui y viennent."""
-    officiel = canoniser(secteur)
+    # Un arrêté garde le nom que le secteur portait à sa date.
+    noms = noms_du_secteur(canoniser(secteur))
     vue = dict(vue)
     vue["secteurs"] = {
-        nom: case for nom, case in vue["secteurs"].items() if nom == officiel
+        nom: case for nom, case in vue["secteurs"].items() if nom in noms
     }
-    vue["personnes"] = [p for p in vue["personnes"] if officiel in p["parts"]]
-    case = vue["secteurs"].get(officiel, {"du": 0.0, "regle": 0.0, "venues": 0})
+    vue["personnes"] = [p for p in vue["personnes"] if noms & set(p["parts"])]
+    cases = vue["secteurs"].values()
     vue["totaux"] = dict(vue["totaux"])
     vue["totaux"].update({
-        "du": case["du"], "regle": case["regle"],
-        "nb_personnes": len(vue["personnes"]), "venues": case["venues"],
+        "du": round(sum(c["du"] for c in cases), 2), "regle": round(sum(c["regle"] for c in cases), 2),
+        "nb_personnes": len(vue["personnes"]), "venues": sum(c["venues"] for c in cases),
     })
     return vue
 

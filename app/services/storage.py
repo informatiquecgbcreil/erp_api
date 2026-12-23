@@ -1,3 +1,4 @@
+import json
 import os
 from flask import current_app, send_from_directory, abort, url_for
 
@@ -21,10 +22,27 @@ def authorize_public_media(relpath):
         abort(401)
     if parts[0] == "bilans_lourds" and len(parts) == 4 and can("bilans:view"):
         scope = secure_filename(current_user.secteur_assigne or "")
-        if can("scope:all_secteurs") or (scope and parts[2] == scope):
+        if can("scope:all_secteurs") or (scope and parts[2] == scope) or _photo_de_mon_bilan(path):
             return
     # justifs, factures et projets : aucun contournement des droits par /media.
     abort(404)
+
+
+def _photo_de_mon_bilan(path) -> bool:
+    """Le dossier garde le nom du secteur au jour du dépôt : après un
+    renommage, c'est la note de bilan qui dit à qui est la photo."""
+    from app.models import BilanLourdNarratif
+    from app.services.access_scope import own_sector
+    if not own_sector():
+        return False
+    for note in BilanLourdNarratif.query.filter_by(secteur=own_sector()).all():
+        try:
+            photos = json.loads(note.photos_json or "[]")
+        except ValueError:
+            continue
+        if any(isinstance(p, dict) and p.get("path") == path for p in photos):
+            return True
+    return False
 
 
 def get_upload_root() -> str:

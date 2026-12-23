@@ -881,8 +881,12 @@ AIDE_PAGES: dict[str, dict] = {
     "admin.secteurs": {
         "titre": "Les secteurs",
         "resume": "La liste des secteurs/pôles de la structure (Famille, Numérique, Santé…) utilisés partout dans l'application.",
-        "etapes": ["Activez, renommez ou ajoutez vos secteurs selon votre organisation."],
-        "astuce": "Modifier un secteur impacte toute l'application : faites-le avec précaution et de préférence en début d'année.",
+        "etapes": [
+            "Activez, renommez ou ajoutez vos secteurs selon votre organisation.",
+            "Renommer un secteur renomme aussi ses fiches, ses séances et les comptes de ses responsables. Les arrêtés de répartition de la participation, eux, gardent le nom d'époque.",
+            "« Anciens noms à rattacher » n'apparaît que si des fiches portent un nom absent de la liste : choisissez leur secteur, une sauvegarde est faite avant.",
+        ],
+        "astuce": "Un bilan ressorti après un renommage porte le nouveau nom : gardez une copie de ceux déjà transmis aux financeurs.",
     },
     "admin.instance_settings": {
         "titre": "Identité de la structure",

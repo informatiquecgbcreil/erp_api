@@ -595,6 +595,11 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   `config.SECTEURS` (liste de départ d'une base vide) : `get_secteur_labels()`
   pour saisir, `get_secteurs_filtre(...)` pour filtrer (elle garde les
   secteurs désactivés ou renommés que des fiches portent encore).
+- Les fiches portent le **nom** du secteur, pas son identifiant. Ne jamais
+  écrire `Secteur.label` directement : `renommer_secteur()` met à jour toutes
+  les colonnes `*secteur*` du schéma, les comptes et les modèles d'émargement.
+  Exception voulue : les arrêtés de répartition gardent le nom d'époque, et
+  `noms_du_secteur()` permet à leur secteur de les retrouver.
 
 ### 7.6 RBAC
 
