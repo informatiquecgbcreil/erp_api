@@ -75,8 +75,8 @@
       <label class="field-stack"><span>Contrat</span>
         <select class="in" name="type_contrat">{% for val, lab in types_contrat %}<option value="{{ val }}">{{ lab }}</option>{% endfor %}</select>
       </label>
-      <label class="field-stack"><span>ETP</span><input class="in" name="etp" inputmode="decimal" value="1"></label>
-      <label class="field-stack"><span>Salaire brut chargé annuel (€)</span><input class="in" name="salaire_brut_charge" inputmode="decimal"></label>
+      <label class="field-stack"><span>ETP</span><input class="in" name="etp" inputmode="decimal" autocomplete="off" value="1" required data-nombre-input data-mini="0" data-maxi="2"></label>
+      <label class="field-stack"><span>Salaire brut chargé annuel (€)</span><input class="in" name="salaire_brut_charge" inputmode="decimal" autocomplete="off" data-money-input></label>
       <label class="field-stack"><span>Date d'entrée</span><input class="in" type="date" name="date_entree"></label>
       <div><button class="btn ok" type="submit">Ajouter</button></div>
     </form>
@@ -154,8 +154,8 @@
                     <select class="in" name="type_contrat" aria-label="Type de contrat">
                       {% for val, lab in types_contrat %}<option value="{{ val }}" {% if val == s.type_contrat %}selected{% endif %}>{{ lab }}</option>{% endfor %}
                     </select>
-                    <input class="in" name="etp" value="{{ '%g'|format(s.etp) }}" title="ETP" aria-label="ETP (équivalent temps plein)">
-                    <input class="in" name="salaire_brut_charge" value="{{ '%g'|format(s.salaire_brut_charge) if s.salaire_brut_charge else '' }}" placeholder="Salaire brut chargé (€)" aria-label="Salaire brut chargé (€)">
+                    <input class="in" name="etp" value="{{ '%g'|format(s.etp) }}" inputmode="decimal" autocomplete="off" required data-nombre-input data-mini="0" data-maxi="2" title="ETP" aria-label="ETP (équivalent temps plein)">
+                    <input class="in" name="salaire_brut_charge" value="{{ '%.2f'|format(s.salaire_brut_charge) if s.salaire_brut_charge is not none else '' }}" inputmode="decimal" autocomplete="off" data-money-input placeholder="Salaire brut chargé (€)" aria-label="Salaire brut chargé (€)">
                     <input class="in" type="date" name="date_entree" value="{{ s.date_entree.isoformat() if s.date_entree else '' }}" title="Date d'entrée" aria-label="Date d'entrée">
                     <input class="in" type="date" name="date_sortie" value="{{ s.date_sortie.isoformat() if s.date_sortie else '' }}" title="Date de sortie" aria-label="Date de sortie">
                     <div class="inline-actions">
@@ -189,4 +189,5 @@
     {% endif %}
   </section>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

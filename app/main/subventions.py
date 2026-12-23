@@ -30,7 +30,7 @@ from app.services.audit import journaliser
 from app.main.common import bp, can_see_secteur
 from app.services.engagements import lignes_avec_engage, subventions_avec_engage
 from app.utils.delete_guard import commit_delete
-from app.utils.montants import nombre_fini
+from app.utils.montants import MontantIllisible, lire_nombre_strict, nombre_fini
 from app.services.presences_comptees import seance_tenue, venue_reelle
 
 # Horizon (en jours) au-delà duquel une échéance n'est plus signalée comme « proche ».
@@ -337,10 +337,11 @@ def subvention_pilotage(subvention_id):
                 flash("Cet atelier est déjà rattaché à la subvention.", "info")
                 return redirect(url_for("main.subvention_pilotage", subvention_id=sub.id))
             try:
-                poids = nombre_fini(request.form.get("poids_pct") or "100", 100.0)
-            except Exception:
-                poids = 100.0
-            poids = min(max(poids, 0.0), 100.0)
+                poids = lire_nombre_strict(request.form.get("poids_pct") or "100", nom="La part de l'atelier (en %)",
+                                           mini=0, maxi=100, decimales=None)
+            except MontantIllisible as erreur:
+                flash(f"{erreur} L'atelier n'a pas été rattaché.", "danger")
+                return redirect(url_for("main.subvention_pilotage", subvention_id=sub.id))
             db.session.add(SubventionAtelier(
                 subvention_id=sub.id, atelier_id=atelier.id, poids_pct=poids,
                 justification=(request.form.get("justification") or "").strip() or None,

@@ -64,7 +64,7 @@ from app.services.salles_seed import installer_plan
 from app.utils.delete_guard import commit_delete
 
 from . import bp
-from app.utils.montants import nombre_fini
+from app.utils.montants import MontantIllisible, lire_montant_strict, lire_nombre_strict
 
 
 # ---------------------------------------------------------------------------
@@ -89,8 +89,20 @@ def _entier(champ: str):
         return None
 
 
-def _decimal(champ: str):
-    return nombre_fini(request.form.get(champ))
+def _montant(champ: str, nom: str) -> float | None:
+    """Montant saisi, ``None`` si vide, ``MontantIllisible`` sinon.
+
+    Une saisie illisible valait « vide » : prestation à 0 €, caution effacée,
+    prix imposé abandonné au profit du barème, chaque fois sans un mot.
+    """
+    brut = _texte(champ)
+    return lire_montant_strict(brut, nom=nom) if brut else None
+
+
+def _nombre(champ: str, nom: str, **bornes) -> float | None:
+    """Comme ``_montant``, pour ce qui n'est pas de l'argent (surface, quantité, %)."""
+    brut = _texte(champ)
+    return lire_nombre_strict(brut, nom=nom, **bornes) if brut else None
 
 
 def _date(champ: str):
@@ -189,8 +201,14 @@ def site_form(site_id: int | None = None):
 
     if request.method == "POST":
         nom = _texte("nom")
-        if not nom:
-            flash("Le nom du site est obligatoire.", "danger")
+        erreur = "" if nom else "Le nom du site est obligatoire."
+        valeur_locative = None
+        try:
+            valeur_locative = _montant("valeur_locative_annuelle", "La valeur locative")
+        except MontantIllisible as exc:
+            erreur = f"{exc} Le site n'a pas été enregistré."
+        if erreur:
+            flash(erreur, "danger")
             return render_template(
                 "salles/site_form.html", site=site,
                 types_site=TYPES_SITE, types_site_labels=TYPES_SITE_LABELS,
@@ -212,7 +230,7 @@ def site_form(site_id: int | None = None):
         site.convention_fin = _date("convention_fin")
         site.regime_sous_location = _texte("regime_sous_location", "inconnue")
         site.convention_notes = _texte("convention_notes") or None
-        site.valeur_locative_annuelle = _decimal("valeur_locative_annuelle")
+        site.valeur_locative_annuelle = valeur_locative
         site.actif = _case("actif")
 
         db.session.commit()
@@ -280,8 +298,15 @@ def espace_form(espace_id: int | None = None):
 
     if request.method == "POST":
         nom = _texte("nom")
-        if not nom:
-            flash("Le nom de l'espace est obligatoire.", "danger")
+        erreur = "" if nom else "Le nom de l'espace est obligatoire."
+        surface = valeur_locative = None
+        try:
+            surface = _nombre("surface_m2", "La surface", mini=0)
+            valeur_locative = _montant("valeur_locative_annuelle", "La valeur locative")
+        except MontantIllisible as exc:
+            erreur = f"{exc} L'espace n'a pas été enregistré."
+        if erreur:
+            flash(erreur, "danger")
         else:
             if espace is None:
                 espace = Espace(site=site)
@@ -303,13 +328,13 @@ def espace_form(espace_id: int | None = None):
             espace.detenteur_cle = _texte("detenteur_cle") or None
             espace.capacite_reglementaire = _entier("capacite_reglementaire")
             espace.capacite_usage = _entier("capacite_usage")
-            espace.surface_m2 = _decimal("surface_m2")
+            espace.surface_m2 = surface
             espace.pmr = _case("pmr")
             espace.battement_minutes = max(0, _entier("battement_minutes") or 0)
             espace.habilitation_requise = _texte("habilitation_requise") or None
             espace.equipements = _texte("equipements") or None
             espace.notes = _texte("notes") or None
-            espace.valeur_locative_annuelle = _decimal("valeur_locative_annuelle")
+            espace.valeur_locative_annuelle = valeur_locative
             espace.actif = _case("actif")
 
             # Un espace louable est forcément réservable : sinon il serait

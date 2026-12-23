@@ -15,7 +15,7 @@ from app.models import CaisseMouvement
 from app.rbac import can, require_perm
 from app.services.audit import journaliser
 from app.services.caisse import ajuster, enregistrer_comptage, etat_caisse, journal, verrouiller_caisse
-from app.utils.montants import parse_montant
+from app.utils.montants import MontantIllisible, lire_montant_strict, parse_montant
 
 
 def _montant_form(champ: str) -> float | None:
@@ -111,13 +111,24 @@ def caisse_comptage():
 @require_perm("caisse:edit")
 def caisse_depot():
     """Enregistre un dépôt en banque (espèces et/ou chèques)."""
+    # Un montant de chèques illisible était pris pour « pas de chèques » : le
+    # bordereau partait à la banque avec les seules espèces.
+    try:
+        especes, cheques = (
+            lire_montant_strict(request.form.get(champ), nom=nom) if (request.form.get(champ) or "").strip() else 0.0
+            for champ, nom in (("montant_especes", "Le montant des espèces"), ("montant_cheques", "Le montant des chèques"))
+        )
+    except MontantIllisible as erreur:
+        flash(f"{erreur} Le dépôt n'a pas été enregistré.", "danger")
+        return redirect(url_for("main.caisse"))
+    if especes < 0 or cheques < 0:
+        flash("Un montant déposé ne peut pas être négatif. Le dépôt n'a pas été enregistré.", "danger")
+        return redirect(url_for("main.caisse"))
     verrouiller_caisse()
     if _deja_traite():
         flash("Ce dépôt a déjà été enregistré.", "info")
         return redirect(url_for("main.caisse"))
     etat = etat_caisse()
-    especes = _montant_form("montant_especes") or 0.0
-    cheques = _montant_form("montant_cheques") or 0.0
     try:
         nb_cheques = int(request.form.get("nb_cheques") or 0)
     except Exception:
@@ -142,6 +153,9 @@ def caisse_depot():
         return redirect(url_for("main.caisse"))
     if cheques > 0 and nb_cheques <= 0:
         flash("Indiquez le nombre de chèques déposés.", "danger")
+        return redirect(url_for("main.caisse"))
+    if nb_cheques > 0 and cheques <= 0:
+        flash("Indiquez le montant des chèques déposés, ou effacez leur nombre.", "danger")
         return redirect(url_for("main.caisse"))
 
     jour = _date_form("date_depot")

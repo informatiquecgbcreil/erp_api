@@ -37,7 +37,7 @@ from app.models import BilanLourdNarratif
 from app.services.storage import ensure_upload_subdir, media_relpath
 from app.services.consumption import aggregate_sessions_consumption, aggregate_individual_consumption
 from app.models import SessionActivite
-from app.utils.montants import nombre_fini
+from app.utils.montants import MontantIllisible, lire_nombre_strict
 
 
 bp = Blueprint("bilans", __name__, url_prefix="")
@@ -684,8 +684,11 @@ def bilan_senacs_emploi_create():
     type_contrat = (request.form.get("type_contrat") or "cdi").strip()
     if type_contrat not in SENACS_TYPES_CONTRAT_DICT:
         type_contrat = "autre"
-    etp = nombre_fini(request.form.get("etp") or "1", 1.0, decimales=2)
-    etp = min(max(etp, 0.0), 2.0)
+    try:
+        etp = lire_nombre_strict(request.form.get("etp") or "1", nom="L'ETP (1 = temps plein)", mini=0, maxi=2)
+    except MontantIllisible as erreur:
+        flash(f"{erreur} Le poste n'a pas été ajouté.", "danger")
+        return redirect(url_for("bilans.bilan_senacs", annee=annee))
 
     db.session.add(SenacsEmploi(
         annee=annee, intitule=intitule, type_contrat=type_contrat, etp=etp,

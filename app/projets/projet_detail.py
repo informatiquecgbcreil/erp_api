@@ -27,6 +27,8 @@ from app.services.indicators import (
     parse_float_optional,
 )
 
+from app.utils.montants import MontantIllisible, lire_nombre_strict
+
 from app.models import (
     Projet,
     AtelierActivite,
@@ -83,7 +85,7 @@ def projet_indicateurs(projet_id):
     }
 
     def clean_target_params(params: dict) -> dict:
-        target = parse_float_optional(request.form.get("target"))
+        target = saisies["target"]
         target_op = (request.form.get("target_op") or "ge").strip()
         if target_op not in TARGET_OP_CHOICES:
             target_op = "ge"
@@ -127,6 +129,17 @@ def projet_indicateurs(projet_id):
 
         action = request.form.get("action") or ""
 
+        # Lus avant toute action : illisible, la valeur ou l'objectif déjà
+        # enregistré était effacé avec un message de réussite.
+        saisies = {"target": None, "manual_value": None}
+        try:
+            for champ, nom in (("target", "L'objectif"), ("manual_value", "La valeur")):
+                if (request.form.get(champ) or "").strip():
+                    saisies[champ] = lire_nombre_strict(request.form.get(champ), nom=nom)
+        except MontantIllisible as erreur:
+            flash(f"{erreur} Rien n'a été enregistré.", "danger")
+            return redirect(url_for("projets.projet_indicateurs", projet_id=p.id))
+
         if action == "add_manual_number":
             label = (request.form.get("label") or "").strip()
             if not label:
@@ -136,7 +149,7 @@ def projet_indicateurs(projet_id):
             params = {
                 "source": "manual",
                 "value_type": "number",
-                "manual_value": parse_float_optional(request.form.get("manual_value")),
+                "manual_value": saisies["manual_value"],
                 "unit": (request.form.get("unit") or "").strip(),
             }
             clean_target_params(params)
@@ -267,7 +280,7 @@ def projet_indicateurs(projet_id):
                 }
             else:
                 ancienne_valeur = parse_float_optional(params.get("manual_value"))
-                nouvelle_valeur = parse_float_optional(request.form.get("manual_value"))
+                nouvelle_valeur = saisies["manual_value"]
                 params.update({
                     "source": "manual",
                     "value_type": "number",

@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 
-from app.utils.montants import MontantIllisible, lire_montant_strict
+from app.utils.montants import MontantIllisible, lire_montant_strict, lire_nombre_strict
 from test_depense_montants import ILLISIBLES, LISIBLES
 from test_generateur_browser import _launch
 
@@ -107,6 +107,21 @@ def test_le_navigateur_lit_comme_le_serveur(page):
         lu = page.evaluate("b => Montants.lire(b)", brut)
         assert lu["valeur"] == attendu, brut
         assert bool(lu["erreur"]) == (attendu is None), brut
+
+
+def test_le_navigateur_lit_les_nombres_comme_le_serveur(page):
+    page.set_content("<form></form>")
+    page.add_script_tag(path=str(SCRIPT))
+    saisies = [b for b, _ in LISIBLES] + ILLISIBLES + ["0,5", "2", "2,01", "33,333", "100", "-0,1", "1.250.000", "2000000000"]
+    for mini, maxi in ((None, None), (0, None), (0, 2), (0, 100)):
+        for brut in saisies:
+            try:
+                attendu = lire_nombre_strict(brut, nom="Le nombre", mini=mini, maxi=maxi, decimales=None)
+            except MontantIllisible:
+                attendu = None
+            lu = page.evaluate("([b, mini, maxi]) => Montants.lire(b, {argent: false, mini, maxi})", [brut, mini, maxi])
+            assert lu["valeur"] == attendu, (brut, mini, maxi)
+            assert bool(lu["erreur"]) == (attendu is None), (brut, mini, maxi)
 
 
 def test_faute_de_frappe_arretee_sans_perdre_la_saisie(app, page, lignes):
@@ -261,3 +276,36 @@ def test_subvention_liee_au_projet(app, page):
         from app.models import Subvention
         sub = Subvention.query.filter_by(nom=nom).one()
         assert (sub.montant_demande, sub.montant_attribue, sub.montant_recu) == (5000.0, 0.0, 0.0)
+
+
+def test_fiche_salarie_controlee_dans_son_volet(app, page):
+    """La fiche se modifie dans un volet replié : le refus doit s'y voir."""
+    nom = f"Nav{uuid.uuid4().hex[:8]}"
+    with app.app_context():
+        from app.extensions import db
+        from app.models import Salarie
+        salarie = Salarie(nom=nom, etp=0.5, salaire_brut_charge=32450.75, type_contrat="cdi")
+        db.session.add(salarie)
+        db.session.commit()
+        ident = salarie.id
+
+    def fiche():
+        with app.app_context():
+            s = db.session.get(Salarie, ident)
+            return s.etp, s.salaire_brut_charge
+    page.goto("http://erp.test/rh")
+    volet = f"form[action$='/rh/salaries/{ident}']"
+    page.eval_on_selector(volet, "f => { f.closest('details').open = true; }")
+    page.fill(f"{volet} [name=etp]", "35")
+    page.click(f"{volet} button")
+    page.wait_for_function("document.activeElement.name === 'etp'")
+    assert "entre 0 et 2" in page.eval_on_selector(f"{volet} [name=etp]", "c => c.validationMessage")
+    assert page.envois == []
+    page.fill(f"{volet} [name=etp]", "0,8")
+    page.fill(f"{volet} [name=salaire_brut_charge]", "32.500,00")
+    with page.expect_navigation():
+        page.click(f"{volet} button")
+    assert fiche() == (0.8, 32500.0)
+    with app.app_context():  # d'autres tests comptent l'effectif total
+        db.session.delete(db.session.get(Salarie, ident))
+        db.session.commit()

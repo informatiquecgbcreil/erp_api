@@ -103,7 +103,7 @@
           <input type="hidden" name="action" value="add_manual_number">
           <div class="ui-form-grid">
             <label class="field-stack wide">Libellé<input class="in" name="label" required></label>
-            <label class="field-stack">Valeur<input class="in" name="manual_value" inputmode="decimal" placeholder="Ex. 42"></label>
+            <label class="field-stack">Valeur<input class="in" name="manual_value" inputmode="decimal" autocomplete="off" data-nombre-input placeholder="Ex. 42"></label>
             <label class="field-stack">Unité<input class="in" name="unit" placeholder="%, €, pers."></label>
             <label class="field-stack">Règle
               <select class="in" name="target_op">
@@ -112,7 +112,7 @@
                 {% endfor %}
               </select>
             </label>
-            <label class="field-stack">Objectif<input class="in" name="target" inputmode="decimal" placeholder="Ex. 80"></label>
+            <label class="field-stack">Objectif<input class="in" name="target" inputmode="decimal" autocomplete="off" data-nombre-input placeholder="Ex. 80"></label>
           </div>
           <button class="btn ok" type="submit">Créer</button>
         </form>
@@ -157,7 +157,7 @@
                 {% endfor %}
               </select>
             </label>
-            <label class="field-stack">Objectif<input class="in" name="target" inputmode="decimal" placeholder="Ex. 80"></label>
+            <label class="field-stack">Objectif<input class="in" name="target" inputmode="decimal" autocomplete="off" data-nombre-input placeholder="Ex. 80"></label>
             <label class="field-stack">Période
               <select class="in" name="period">
                 {% for key,label in period_choices.items() %}
@@ -234,7 +234,7 @@
                 <span class="ui-badge ui-badge--{{ row.status }}">{{ 'OK' if row.checked else 'Non validé' }}</span>
               {% elif row.source == 'manual' %}
                 <label for="ind-{{ ind.id }}-valeur">Valeur</label>
-                <input class="in" name="manual_value" id="ind-{{ ind.id }}-valeur" inputmode="decimal" value="{{ params.get('manual_value','') }}" {% if not can_edit_indicateurs %}disabled{% endif %}>
+                <input class="in" name="manual_value" id="ind-{{ ind.id }}-valeur" inputmode="decimal" autocomplete="off" data-nombre-input value="{{ row.manual_value if row.manual_value is not none else '' }}" {% if not can_edit_indicateurs %}disabled{% endif %}>
                 <input class="in" name="unit" value="{{ params.get('unit','') }}" placeholder="Unité" aria-label="Unité" {% if not can_edit_indicateurs %}disabled{% endif %}>
                 {% if can_edit_indicateurs %}
                   <input class="in" name="commentaire" placeholder="Commentaire (historisé)" aria-label="Commentaire (historisé)" style="margin-top:4px;">
@@ -268,7 +268,7 @@
                     <option value="{{ key }}" {% if row.target_op == key %}selected{% endif %}>{{ label }}</option>
                   {% endfor %}
                 </select>
-                <input class="in" name="target" id="ind-{{ ind.id }}-objectif" inputmode="decimal" value="{{ params.get('target','') }}" placeholder="Objectif" {% if not can_edit_indicateurs %}disabled{% endif %}>
+                <input class="in" name="target" id="ind-{{ ind.id }}-objectif" inputmode="decimal" autocomplete="off" data-nombre-input value="{{ row.target if row.target is not none else '' }}" placeholder="Objectif" {% if not can_edit_indicateurs %}disabled{% endif %}>
                 {% if row.status %}
                   <span class="ui-badge ui-badge--{{ row.status }}">
                     {% if row.status == 'ok' %}Atteint{% elif row.status == 'warn' %}À surveiller{% else %}Non atteint{% endif %}
@@ -324,4 +324,5 @@
     </div>
   </section>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}

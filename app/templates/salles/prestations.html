@@ -52,7 +52,7 @@
         </div>
         <div style="width:130px;">
           <label for="presta_montant" class="ui-label">Montant (€)</label>
-          <input id="presta_montant" class="in" name="montant" inputmode="decimal" style="width:100%;">
+          <input id="presta_montant" class="in" name="montant" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;">
         </div>
         <div style="min-width:170px;">
           <label for="presta_unite" class="ui-label">Base</label>
@@ -148,15 +148,16 @@
       <div class="inline" style="gap:10px; flex-wrap:wrap;">
         <div style="width:150px;">
           <label for="presta_pourcentage" class="ui-label">Pourcentage (%)</label>
-          <input id="presta_pourcentage" class="in" name="pourcentage" inputmode="decimal" style="width:100%;">
+          <input id="presta_pourcentage" class="in" name="pourcentage" inputmode="decimal" autocomplete="off" data-nombre-input style="width:100%;">
         </div>
         <div style="width:150px;">
           <label for="presta_montant_fixe" class="ui-label">…ou montant (€)</label>
-          <input id="presta_montant_fixe" class="in" name="montant_fixe" inputmode="decimal" style="width:100%;">
+          <input id="presta_montant_fixe" class="in" name="montant_fixe" inputmode="decimal" autocomplete="off" data-money-input style="width:100%;">
         </div>
       </div>
       <div><button class="btn ok" type="submit">➕ Ajouter la majoration</button></div>
     </form>
   </div>
 </div>
+<script src="{{ url_for('static', filename='js/montants.js') }}?v=20261223"></script>
 {% endblock %}
