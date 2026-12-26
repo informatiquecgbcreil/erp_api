@@ -342,6 +342,11 @@ def create_app():
 
     app.jinja_env.globals["safe_url_for"] = safe_url_for
 
+    # Une donnée absente s'affiche vide, jamais « None ». Dans un formulaire,
+    # ce mot repartait à l'enregistrement et devenait la donnée ; dans un
+    # champ e-mail, le navigateur refusait d'enregistrer toute la fiche.
+    app.jinja_env.finalize = lambda valeur: "" if valeur is None else valeur
+
     # Référentiel du genre. Posé en GLOBALE et non en context_processor :
     # une macro importée (« {% import "_genre.html" %} ») ne voit pas le
     # contexte de la page, mais voit les globales. Le libellé dépend de

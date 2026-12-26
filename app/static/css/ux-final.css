@@ -257,6 +257,12 @@ textarea,
 select[multiple]{
   min-height: 96px;
 }
+/* Liste à choix multiples : la couleur donnée aux options (style.css) efface
+   le surlignage du navigateur, les choix faits devenaient invisibles. */
+select[multiple] option:checked{
+  background: color-mix(in srgb, var(--accent) 24%, var(--option-bg));
+  font-weight: 700;
+}
 input[type="checkbox"],
 input[type="radio"]{
   width: auto !important;
