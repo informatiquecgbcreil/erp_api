@@ -31,6 +31,8 @@
           <div class="field-stack" style="margin-top:10px;">
             <label for="correction-secteur">Secteur d'imputation</label>
             <select class="in" id="correction-secteur" name="secteur_impute">
+              {# Secteur désactivé : sans cette option, enregistrer changerait le secteur en silence. #}
+              {% if session.secteur not in secteurs_imputation %}<option value="{{ session.secteur }}" selected>{{ session.secteur }}</option>{% endif %}
               {% for s_lbl in secteurs_imputation %}
                 <option value="{{ s_lbl }}" {% if s_lbl == session.secteur %}selected{% endif %}>
                   {{ s_lbl }}{% if s_lbl == atelier.secteur %} (secteur de l'atelier){% endif %}

@@ -115,6 +115,10 @@ def emargement_model_edit(model_key: str):
     if not _can_manage_model_for_secteur(row.get('secteur')):
         return _deny_activity_access()
     secteurs = _available_secteur_labels()
+    if row['secteur'] != GLOBAL_SCOPE and row['secteur'] not in secteurs:
+        # Secteur désactivé : absent de la liste, le modèle partirait
+        # en silence dans le premier secteur venu.
+        secteurs = [row['secteur'], *secteurs]
     if request.method == 'POST':
         label = ' '.join((request.form.get('label') or '').split())
         secteur = (request.form.get('secteur') or '').strip() or row.get('secteur') or GLOBAL_SCOPE

@@ -603,6 +603,12 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   (`app/rbac.py`) pour être accordée automatiquement aux rôles voulus sur
   une production existante — sinon personne ne l'a et la fonctionnalité
   est morte à la mise à jour.
+- **Voir n'est pas modifier** : une page ouverte avec un droit `:view` qui
+  accepte aussi un envoi (`POST`) contrôle le droit `:edit` à l'intérieur, et
+  masque ses formulaires aux autres.
+- Un formulaire de modification garde la valeur actuelle de la fiche dans sa
+  liste, même si elle n'est plus proposée (secteur désactivé) : sinon,
+  enregistrer la remplace en silence (`tests/test_secteurs_conserves.py`).
 
 ### 7.6 bis Salaires : étanchéité de l'accès
 

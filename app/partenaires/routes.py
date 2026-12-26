@@ -15,6 +15,7 @@ from app.services.contexte import annee_travail
 from app.extensions import db
 from app.models import Partenaire, PartenaireSecteur, PartenaireIntervention, OrientationAccesDroit, Participant, Quartier
 from app.rbac import require_perm, can
+from app.secteurs import get_secteur_labels, get_secteurs_filtre
 from app.services.cartographie import centre_par_defaut
 
 from . import bp
@@ -766,6 +767,7 @@ def create():
         "partenaires/form.html",
         partenaire=None,
         secteurs=[],
+        secteurs_proposes=get_secteur_labels(active_only=True),
         competences=[],
         orientation_domaines=ORIENTATION_DOMAINES,
         orientation_niveaux=PARTENAIRE_NIVEAUX_ORIENTATION,
@@ -812,6 +814,8 @@ def edit(partenaire_id: int):
         "partenaires/form.html",
         partenaire=partenaire,
         secteurs=secteurs,
+        # Un secteur désactivé reste coché : sinon, enregistrer le retirerait.
+        secteurs_proposes=get_secteurs_filtre(presents=secteurs),
         competences=partenaire.competences_orientation(),
         orientation_domaines=ORIENTATION_DOMAINES,
         orientation_niveaux=PARTENAIRE_NIVEAUX_ORIENTATION,

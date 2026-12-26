@@ -15,7 +15,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="form-grid-2">
         <div class="field-stack"><label for="part_nom" class="muted">Nom du partenaire</label><input id="part_nom" class="in" type="text" name="nom" value="{{ partenaire.nom if partenaire else '' }}" required></div>
-        <div class="field-stack"><label class="muted" for="part_secteur">Secteurs (multi)</label><select class="in multi-select" id="part_secteur" name="secteur" multiple size="4">{% for s in SECTEURS %}<option value="{{ s }}" {% if s in secteurs %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+        <div class="field-stack"><label class="muted" for="part_secteur">Secteurs (multi)</label><select class="in multi-select" id="part_secteur" name="secteur" multiple size="4">{% for s in secteurs_proposes %}<option value="{{ s }}" {% if s in secteurs %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
         <div class="field-stack"><label for="part_contact_prenom" class="muted">Prénom contact</label><input id="part_contact_prenom" class="in" type="text" name="contact_prenom" value="{{ partenaire.contact_prenom if partenaire else '' }}"></div>
         <div class="field-stack"><label for="part_contact_nom" class="muted">Nom contact</label><input id="part_contact_nom" class="in" type="text" name="contact_nom" value="{{ partenaire.contact_nom if partenaire else '' }}"></div>
         <div class="field-stack grow-2"><label for="part_adresse" class="muted">Adresse</label><input id="part_adresse" class="in" type="text" name="adresse" value="{{ partenaire.adresse if partenaire else '' }}"></div>

@@ -128,6 +128,7 @@ DEFAULT_PERMS: list[tuple[str, str]] = [
     ("statsimpact:view_all", "Voir les stats impact (tous secteurs)"),
     ("statsimpact:insertion_export", "Exporter les stats insertion nominatives"),
     ("bilans:view", "Voir les bilans"),
+    ("bilans:edit", "Rédiger les notes et ajouter les photos des bilans"),
 
     # Dons & reçus fiscaux
     ("dons:view", "Voir les dons et le registre des reçus fiscaux"),
@@ -305,7 +306,7 @@ ROLE_TEMPLATES: dict[str, dict[str, Iterable[str]]] = {
             "pedagogie:view", "pedagogie:edit",
 
             # Stats/bilans sur son secteur
-            "stats:view", "statsimpact:view", "bilans:view",
+            "stats:view", "statsimpact:view", "bilans:view", "bilans:edit",
 
             # Activité : suppression / restauration OK, mais purge NON (réservée direction/tech)
             "activite:delete", "activite:restore",
@@ -400,6 +401,9 @@ ROLE_LABELS: dict[str, str] = {
 # Sans cela, seules les nouvelles installations en bénéficieraient (les
 # gabarits de rôles ne sont pas réappliqués sur les rôles existants).
 PERMS_AUTO_GRANT = {
+    # Jusque-là, « Voir les bilans » suffisait pour réécrire les notes : ceux
+    # qui rédigent gardent la main, l'accueil et l'admin technique consultent.
+    "bilans:edit": ("direction", "directrice", "finance", "responsable_secteur"),
     # Accueil existant : le contrôle de secteur des écritures l'aurait bloqué.
     "participants:edit_all": ("accueil",),
     # Accueil existant : sans secteur, les inscriptions annuelles lui étaient fermées.

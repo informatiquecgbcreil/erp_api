@@ -38,6 +38,8 @@
           <div id="bloc-secteur-stats" style="margin:8px 0 0 26px; display:{% if atelier and atelier.est_intersecteur %}block{% else %}none{% endif %};">
             <label for="atelier-secteur-stats">Secteur d'imputation des statistiques</label>
             <select class="in" id="atelier-secteur-stats" name="secteur_stats">
+              {# Secteur désactivé : sans cette option, enregistrer changerait le secteur en silence. #}
+              {% if atelier and atelier.secteur not in tous_secteurs %}<option value="{{ atelier.secteur }}" selected>{{ atelier.secteur }}</option>{% endif %}
               {% for s in tous_secteurs %}
                 <option value="{{ s }}" {% if (atelier and atelier.secteur == s) or (not atelier and secteur == s) %}selected{% endif %}>{{ s }}</option>
               {% endfor %}

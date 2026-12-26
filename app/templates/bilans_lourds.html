@@ -120,6 +120,13 @@
       <h3 style="margin:0;">Saisie libre (narratif)</h3>
       <span class="tag-soft">Périmètre note : {{ "Tous secteurs" if narrative_scope == "__ALL__" else narrative_scope }}</span>
     </div>
+    {% if not can('bilans:edit') %}
+    <p class="muted">Vous pouvez consulter ces notes, pas les modifier.</p>
+    {% for titre, texte in [("Faits marquants", narrative.faits_marquants if narrative), ("Difficultés rencontrées", narrative.difficultes if narrative), ("Perspectives / actions", narrative.perspectives if narrative)] %}
+      <h4 style="margin:10px 0 4px;">{{ titre }}</h4>
+      <p style="margin:0; white-space:pre-line;">{{ texte or '—' }}</p>
+    {% endfor %}
+    {% else %}
     <form method="post" enctype="multipart/form-data" style="margin-top:10px;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="save_notes">
@@ -165,6 +172,7 @@
         <button class="btn" type="submit">Enregistrer le contenu rédigé</button>
       </div>
     </form>
+    {% endif %}
   </div>
 
   {% if timeline_rows and timeline_rows|length > 0 %}

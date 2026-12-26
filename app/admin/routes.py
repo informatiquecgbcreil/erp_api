@@ -1221,7 +1221,7 @@ def matrice_droits():
         ("Publics", ["participants:view", "participants:view_all", "participants:edit", "participants:delete", "insertion:sensitive_view"]),
         ("Activités", ["emargement:view", "emargement:edit", "ateliers:edit", "pedagogie:view"]),
         ("Finances", ["subventions:view", "subventions:edit", "depenses:view", "depenses:create", "aap:view"]),
-        ("Bilans", ["stats:view", "stats:view_all", "bilans:view", "questionnaires:export"]),
+        ("Bilans", ["stats:view", "stats:view_all", "bilans:view", "bilans:edit", "questionnaires:export"]),
         ("Ressources sensibles", ["rh:view", "dons:view", "caisse:view", "admin:users", "admin:rbac"]),
         ("Espace salarié", ["salarie:espace", "recup:transmettre", "recup:decider", "frais_km:suivi",
                             "salaires:gerer"]),

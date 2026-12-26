@@ -226,6 +226,8 @@
       <label class="field-stack" style="max-width:360px;"><span>Secteur</span>
         <select class="in" name="secteur_orienteur">
           <option value="">Non précisé</option>
+          {# Secteur désactivé : sans cette option, enregistrer changerait le secteur en silence. #}
+          {% if secteur_actuel and secteur_actuel not in secteurs %}<option value="{{ secteur_actuel }}" selected>{{ secteur_actuel }}</option>{% endif %}
           {% for s in secteurs %}<option value="{{ s }}" {% if secteur_actuel == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
         </select>
       </label>

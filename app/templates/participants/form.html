@@ -152,6 +152,8 @@
           {% if can('participants:view_all') %}
             <select class="in" id="fiche-secteur-creation" name="created_secteur">
               <option value="">—</option>
+              {# Secteur désactivé : sans cette option, enregistrer changerait le secteur en silence. #}
+              {% if item and item.created_secteur and item.created_secteur not in secteurs_creation %}<option value="{{ item.created_secteur }}" selected>{{ item.created_secteur }}</option>{% endif %}
               {% for sec in secteurs_creation %}
                 <option value="{{ sec }}" {% if ((item.created_secteur if item else secteur) == sec) %}selected{% endif %}>{{ sec }}</option>
               {% endfor %}
