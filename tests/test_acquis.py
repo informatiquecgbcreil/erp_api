@@ -13,8 +13,10 @@ import pytest
 from test_secteurs_partout import _creer
 from test_selecteur_ateliers import _client_role
 
-OCT, JAN, MARS = dt.date(2025, 10, 7), dt.date(2026, 1, 13), dt.date(2026, 3, 10)
-PERIODE = "du=2025-09-01&au=2026-03-31"
+# Saison réservée à ces tests : les bilans SENACS comptent TOUTES les présences
+# d'une année, des séances en 2025 ou 2026 fausseraient leurs propres tests.
+OCT, JAN, MARS = dt.date(2006, 10, 7), dt.date(2007, 1, 13), dt.date(2007, 3, 10)
+PERIODE = "du=2006-09-01&au=2007-03-31"
 
 
 @pytest.fixture()
@@ -204,7 +206,7 @@ def test_la_feuille_ne_montre_jamais_une_note_d_equipe(app, admin_client, monde)
     assert "sans plus" not in page and "On me fait venir" not in page   # constat d'équipe, pas à remettre
     feuille = page.split('<article class="feuille">')[1].split("</article>")[0]
     for attendu in ("Ma réussite", m.mail, "Je sais le faire", "Au début : je découvre", "J’y arrive avec de l’aide",
-                    "« J'ai écrit seule »", "Prendre un rendez-vous", "Aide sa voisine", "07/10/2025"):
+                    "« J'ai écrit seule »", "Prendre un rendez-vous", "Aide sa voisine", "07/10/2006"):
         assert attendu in feuille, attendu
     assert "acquis" not in feuille.lower() and "Expert" not in feuille
     # Partager puis reprendre une note, depuis l'onglet Notes.
@@ -269,7 +271,7 @@ def _bilan(app, m, **filtres):
         from app.models import User
         from app.services import acquis
         login_user(User.query.filter_by(email="admin@example.org").one())
-        b = acquis.bilan(dt.date(2025, 9, 1), dt.date(2026, 3, 31), atelier_id=m.atelier,
+        b = acquis.bilan(dt.date(2006, 9, 1), dt.date(2007, 3, 31), atelier_id=m.atelier,
                          avec_questionnaires=True, **filtres)
         return b, acquis.paragraphe(b)
 
@@ -288,7 +290,7 @@ def test_le_bilan_compte_juste(app, admin_client, monde):
     m.evaluer(une_fois, m.c_mail, OCT, 0)
     m.evaluer(une_fois, m.c_souris, MARS, 2)
     # Hors période, puis séance à la corbeille : ni l'une ni l'autre ne comptent.
-    m.evaluer(stagne, m.c_mail, dt.date(2026, 6, 1), 3, session_id=m.seances[JAN])
+    m.evaluer(stagne, m.c_mail, dt.date(2007, 6, 1), 3, session_id=m.seances[JAN])
     jetee = _creer(app, "SessionActivite", atelier_id=m.atelier, secteur="Numérique", date_session=MARS, is_deleted=True)
     m.evaluer(stagne, m.c_mail, MARS, 3, session_id=jetee)
     for pid, d, f in ((progresse, 2, 5), (savait, 5, 6), (une_fois, 1, 8)):
@@ -345,7 +347,7 @@ def test_un_bilan_vide_explique_quoi_faire(app, admin_client, monde):
     m.evaluer(m.personne("Durand"), m.c_mail, OCT, 0)
     assert "une seule fois par compétence" in _lire(admin_client, url)
     assert admin_client.get("/pedagogie/bilan?du=hier&au=&atelier_id=").status_code == 200
-    assert admin_client.get("/pedagogie/bilan?du=2026-03-31&au=2025-09-01").status_code == 200
+    assert admin_client.get("/pedagogie/bilan?du=2007-03-31&au=2006-09-01").status_code == 200
 
 
 def test_le_bilan_suit_les_secteurs(app, monde):
