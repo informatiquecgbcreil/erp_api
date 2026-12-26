@@ -600,6 +600,10 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   les colonnes `*secteur*` du schéma, les comptes et les modèles d'émargement.
   Exception voulue : les arrêtés de répartition gardent le nom d'époque, et
   `noms_du_secteur()` permet à leur secteur de les retrouver.
+- « Mes séances » = séance imputée à mon secteur, atelier de mon secteur ou
+  atelier intersecteur (`seances_du_secteur()`, `app/services/access_scope.py`).
+  Le secteur des **participants** n'y entre jamais : beaucoup en fréquentent
+  plusieurs, et tous les présents d'une séance accessible restent visibles.
 
 ### 7.6 RBAC
 

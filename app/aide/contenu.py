@@ -654,6 +654,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Cochez les compétences travaillées ce jour-là.",
             "Pour chaque présent, indiquez le résultat (acquis, en cours, à revoir).",
         ],
+        "astuce": "Vous retrouvez les séances de votre secteur et des ateliers intersecteurs, avec tous leurs présents, même suivis par un autre secteur. Le droit « Voir les participants (tous secteurs) » permet aussi de consulter les autres séances.",
     },
     "pedagogie.modules_pedagogiques": {
         "titre": "Les modules pédagogiques",

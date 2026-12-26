@@ -8,7 +8,7 @@ from collections import defaultdict
 from io import StringIO
 
 from flask import Response, abort, current_app, flash, redirect, render_template, request, send_file, url_for
-from sqlalchemy import delete
+from sqlalchemy import delete, or_, true
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
@@ -40,7 +40,9 @@ from app.rbac import require_perm, can
 from . import bp
 from app.utils.delete_guard import commit_delete
 from .services import compute_objectif_scores, participant_timeline, progression_portail
-from app.services.access_scope import require_participant, require_sector, own_sector
+from app.services.access_scope import (
+    own_sector, require_participant, require_seance, require_sector, seance_accessible, seances_du_secteur,
+)
 from app.utils.montants import nombre_fini
 
 
@@ -228,6 +230,8 @@ def index():
 
     recent_suivis = (
         ObjectifSuivi.query
+        .join(SessionActivite, SessionActivite.id == ObjectifSuivi.session_id)
+        .filter(seances_du_secteur())
         .order_by(ObjectifSuivi.date_saisie.desc(), ObjectifSuivi.id.desc())
         .limit(6)
         .all()
@@ -270,6 +274,8 @@ def parcours_pedagogique():
     if request.method == 'POST':
         action = request.form.get('action') or ''
         session = db.get_or_404(SessionActivite, session_id) if session_id else None
+        if session:
+            require_seance(session)
 
         if action == 'add_apprentissage' and session:
             titre = (request.form.get('titre') or '').strip()
@@ -313,16 +319,23 @@ def parcours_pedagogique():
                 flash('Suggestion ajoutée aux apprentissages de la séance.', 'success')
             return redirect(url_for('pedagogie.parcours_pedagogique', session_id=session.id, atelier_id=atelier_id or session.atelier_id))
 
-    ateliers = (
-        AtelierActivite.query
-        .filter(AtelierActivite.is_deleted.is_(False))
-        .order_by(AtelierActivite.nom.asc())
-        .all()
-    )
+    # Qui voit les participants de tout le centre peut consulter toutes les
+    # séances ; les autres, celles de leur secteur. Modifier reste réservé aux
+    # séances du secteur (``require_seance`` ci-dessus).
+    visibles = true() if can('participants:view_all') else seances_du_secteur()
+    ateliers_q = AtelierActivite.query.filter(AtelierActivite.is_deleted.is_(False))
+    if not (can('participants:view_all') or can('scope:all_secteurs')):
+        ateliers_q = ateliers_q.filter(or_(
+            AtelierActivite.est_intersecteur.is_(True),
+            AtelierActivite.secteur == own_sector(),
+            AtelierActivite.id.in_(db.session.query(SessionActivite.atelier_id).filter(
+                SessionActivite.secteur == own_sector())),
+        ))
+    ateliers = ateliers_q.order_by(AtelierActivite.nom.asc()).all()
 
     sessions_q = (
         SessionActivite.query
-        .filter(SessionActivite.is_deleted.is_(False))
+        .filter(SessionActivite.is_deleted.is_(False), visibles)
         .order_by(SessionActivite.date_session.desc().nullslast(), SessionActivite.created_at.desc())
     )
     if atelier_id:
@@ -330,6 +343,9 @@ def parcours_pedagogique():
     sessions = sessions_q.limit(150).all()
 
     selected_session = db.session.get(SessionActivite, session_id) if session_id else (sessions[0] if sessions else None)
+    peut_modifier = seance_accessible(selected_session)
+    if selected_session and not peut_modifier and not can('participants:view_all'):
+        require_seance(selected_session)
 
     apprentissages = []
     modules = []
@@ -383,6 +399,7 @@ def parcours_pedagogique():
         ateliers=ateliers,
         sessions=sessions,
         selected_session=selected_session,
+        seance_du_secteur=peut_modifier,
         selected_atelier_id=atelier_id,
         objectifs=cards,
         apprentissages=cards,
@@ -852,6 +869,8 @@ def objectifs():
             selected_projet_id = request.form.get("projet_id", type=int)
             selected_module_id = request.form.get("module_id", type=int)
             selected_session_id = request.form.get("session_id", type=int)
+            if selected_session_id:
+                require_seance(db.get_or_404(SessionActivite, selected_session_id))
 
             parent_obj = db.session.get(Objectif, parent_id) if parent_id else None
             if parent_id and not parent_obj:
@@ -922,6 +941,8 @@ def objectifs():
         if action == "delete_objectif":
             obj_id = int(request.form.get("objectif_id") or 0)
             obj = db.get_or_404(Objectif, obj_id)
+            if obj.session_id:
+                require_seance(db.session.get(SessionActivite, obj.session_id))
             db.session.delete(obj)
             db.session.commit()
             flash("Objectif supprimé.", "warning")
@@ -929,7 +950,7 @@ def objectifs():
 
     projets = Projet.query.order_by(Projet.secteur.asc(), Projet.nom.asc()).all()
     ateliers = AtelierActivite.query.filter(AtelierActivite.is_deleted.is_(False)).order_by(AtelierActivite.nom.asc()).all()
-    sessions = SessionActivite.query.filter(SessionActivite.is_deleted.is_(False)).order_by(SessionActivite.created_at.desc()).all()
+    sessions = SessionActivite.query.filter(SessionActivite.is_deleted.is_(False), seances_du_secteur()).order_by(SessionActivite.created_at.desc()).all()
     referentiels = Referentiel.query.order_by(Referentiel.nom.asc()).all()
     modules = PedagogieModule.query.filter(PedagogieModule.actif.is_(True)).order_by(PedagogieModule.nom.asc()).all()
 
@@ -1002,12 +1023,16 @@ def kiosk_pedagogique():
     participant_id = request.args.get("participant_id", type=int)
 
     sessions = (
-        SessionActivite.query.filter(SessionActivite.is_deleted.is_(False))
+        SessionActivite.query.filter(SessionActivite.is_deleted.is_(False), seances_du_secteur())
         .order_by(SessionActivite.created_at.desc())
         .limit(200)
         .all()
     )
     session = db.session.get(SessionActivite, session_id) if session_id else None
+    if session:
+        # Les observations sont un suivi individuel : jamais celles d'un autre
+        # secteur, même pour qui consulte tout l'annuaire (comme le passeport).
+        require_seance(session)
 
     participants = []
     if session:
