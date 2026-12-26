@@ -647,6 +647,19 @@ changer les UID des événements (`seance-<id>@…`, `creneau-<id>@…`,
 `seance-<id>-prep@…` — des UID instables créent des doublons chez Google),
 et faire tourner `tests/test_agenda_ics.py` après toute modification.
 
+### 7.8 Acquis : une échelle, un bilan, une feuille
+
+Tout passe par `app/services/acquis.py`.
+
+- **Une seule échelle** : 0 non acquis, 1 en cours (avec aide), 2 acquis
+  (seul), 3 expert. Un écran qui affiche ses propres libellés fausse le bilan.
+- **Une saisie passe par `poser_evaluation`** : elle ne touche pas une ligne
+  inchangée (l'évaluateur reste le bon) et n'écrase pas le point de départ.
+- **Bilan** : une personne ne compte que si une même compétence a été évaluée
+  à deux dates différentes. Le tableau des preuves n'est jamais imprimé.
+- **Feuille remise** : seules les notes `partage_personne` y figurent. Jamais
+  une note d'équipe, ni une place sur l'échelle de Hart inférieure à 4.
+
 ---
 
 ## 8. Développer et mettre à jour

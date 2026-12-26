@@ -2358,6 +2358,9 @@ class PasseportNote(db.Model):
     secteur = db.Column(db.String(80), nullable=True, index=True)
     categorie = db.Column(db.String(60), nullable=False, default="journal", index=True)
     contenu = db.Column(db.Text, nullable=False)
+    # Figure sur la feuille remise à la personne. Non par défaut : une note
+    # est écrite pour l'équipe tant que quelqu'un n'a pas décidé du contraire.
+    partage_personne = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     created_by = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow, index=True)
 

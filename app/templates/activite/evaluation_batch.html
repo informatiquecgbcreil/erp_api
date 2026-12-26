@@ -1,60 +1,134 @@
 {% extends 'layout.html' %}
-{% block title %}Évaluation des compétences — {{ atelier.nom }}{% endblock %}
+{% block title %}Évaluer le groupe — {{ atelier.nom }}{% endblock %}
 {% block body %}
-<div class="stack">
-  <div class="card">
-    <h1 style="margin-top:0;">Évaluation batch · {{ atelier.nom }}</h1>
-    <p class="muted">Grille terrain : participants × compétences.</p>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/acquis.css') }}">
+<div class="acq" id="evaluer-groupe">
+  <div class="acq-tete">
+    <div>
+      <h1>{{ atelier.nom }}{% if jour %}, le {{ jour.strftime('%d/%m/%Y') }}{% endif %}</h1>
+      <p class="muted">{{ participants|length }} personne{{ 's' if participants|length > 1 else '' }} présente{{ 's' if participants|length > 1 else '' }}</p>
+    </div>
+    <div class="acq-rang">
+      <a class="btn" href="{{ url_for('activite.emargement', session_id=session.id) }}">← Retour à la séance</a>
+      {% if can('pedagogie:view') %}<a class="btn" href="{{ url_for('activite.session_skills', session_id=session.id) }}">Choisir les compétences</a>{% endif %}
+    </div>
+  </div>
 
-    <div class="card" style="margin-bottom:10px; background:var(--surface-soft);">
-      <strong>Niveaux d’évaluation (explicites)</strong>
-      <div class="muted" style="margin-top:6px;">
-        <b>0</b> = Non abordé · <b>1</b> = Vu / compris · <b>2</b> = Réalisé avec aide · <b>3</b> = Réalisé en autonomie
+  {% if not competences %}
+    <div class="card">
+      <h2>Qu’avez-vous travaillé pendant cette séance ?</h2>
+      <p style="margin:6px 0 12px;">Choisissez une à trois compétences : vous pourrez ensuite dire où en est chaque personne.</p>
+      {% if can('pedagogie:view') %}<a class="btn ok" href="{{ url_for('activite.session_skills', session_id=session.id) }}">Choisir les compétences</a>{% endif %}
+    </div>
+  {% elif not participants %}
+    <div class="card">
+      <h2>Personne n’est encore noté présent</h2>
+      <p style="margin:6px 0 12px;">Émargez d’abord les personnes venues. Les absences excusées ne sont pas évaluées.</p>
+      <a class="btn ok" href="{{ url_for('activite.emargement', session_id=session.id) }}">Ouvrir l’émargement</a>
+    </div>
+  {% else %}
+  <form method="post" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="competence" value="{{ choisie }}" data-choisie>
+    <div style="margin-bottom:8px;">
+      <h2 id="titre-competence">Ce qu’on regarde</h2>
+      <div class="acq-rang" style="margin-top:6px;" role="group" aria-labelledby="titre-competence">
+        {% for c in competences %}
+          <button class="acq-choix" type="button" data-competence="{{ c.id }}" aria-pressed="{{ 'true' if c.id == choisie else 'false' }}" title="{{ c.code }}">{{ c.nom or c.code }}</button>
+        {% endfor %}
       </div>
+      <p class="muted" style="margin-top:8px;">{% for n in niveaux %}<b>{{ n.equipe }}</b> : {{ n.aide|lower }}{{ ' · ' if not loop.last }}{% endfor %}</p>
     </div>
 
-    <form method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Participant</th>
-              {% for c in competences %}
-                <th title="{{ c.code or '' }}">
-                  <div>{{ c.nom or c.code }}</div>
-                  {% if c.code %}<div class="muted" style="font-size:12px;">{{ c.code }}</div>{% endif %}
-                </th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for p in participants %}
-              <tr id="p{{ p.id }}">
-                <td><strong>{{ p.nom }} {{ p.prenom }}</strong></td>
-                {% for c in competences %}
-                  {% set v = eval_map.get((p.id, c.id)) %}
-                  <td>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;" role="radiogroup" aria-label="{{ p.nom }} {{ p.prenom }} — {{ c.nom or c.code }}">
-                      <label title="0 = Non abordé" style="display:inline-flex; align-items:center; gap:2px;"><input type="radio" name="etat_{{ p.id }}_{{ c.id }}" value="0" {% if v == 0 %}checked{% endif %}>0</label>
-                      <label title="1 = Vu / compris" style="display:inline-flex; align-items:center; gap:2px;"><input type="radio" name="etat_{{ p.id }}_{{ c.id }}" value="1" {% if v == 1 %}checked{% endif %}>1</label>
-                      <label title="2 = Réalisé avec aide" style="display:inline-flex; align-items:center; gap:2px;"><input type="radio" name="etat_{{ p.id }}_{{ c.id }}" value="2" {% if v == 2 %}checked{% endif %}>2</label>
-                      <label title="3 = Réalisé en autonomie" style="display:inline-flex; align-items:center; gap:2px;"><input type="radio" name="etat_{{ p.id }}_{{ c.id }}" value="3" {% if v == 3 %}checked{% endif %}>3</label>
-                    </div>
-                  </td>
-                {% endfor %}
-              </tr>
-            {% else %}
-              <tr><td colspan="{{ 1 + (competences|length) }}" class="muted">Aucun participant émargé.</td></tr>
+    {% for p in participants %}
+      <div class="acq-ligne" id="p{{ p.id }}">
+        <div class="acq-ligne__haut">
+          <div class="acq-ligne__nom">
+            <strong>{{ p.prenom }} {{ p.nom }}</strong>
+            {% for c in competences %}
+              {% set hier = avant.get((p.id, c.id)) %}
+              <div class="muted" data-pour="{{ c.id }}" {% if c.id != choisie %}hidden{% endif %}>{% if hier is none %}Première évaluation{% else %}La dernière fois : {{ niveaux[hier].equipe|lower }}{% endif %}</div>
             {% endfor %}
-          </tbody>
-        </table>
+          </div>
+          {% for c in competences %}
+            {% set v = eval_map.get((p.id, c.id)) %}
+            <fieldset class="acq-radios" data-pour="{{ c.id }}" data-coche="{{ v if v is not none else '' }}" aria-label="{{ p.prenom }} {{ p.nom }} : {{ c.nom or c.code }}" {% if c.id != choisie %}hidden{% endif %}>
+              {% for n in niveaux %}
+                <label title="{{ n.aide }}"><input type="radio" name="etat_{{ p.id }}_{{ c.id }}" value="{{ n.valeur }}" {% if v == n.valeur %}checked{% endif %} {% if not peut_noter %}disabled{% endif %}><span>{{ n.equipe }}</span></label>
+              {% endfor %}
+              <input type="hidden" name="efface_{{ p.id }}_{{ c.id }}" value="1" disabled>
+            </fieldset>
+          {% endfor %}
+          {% if peut_noter %}<button class="btn" type="button" data-phrase="phrase-{{ p.id }}" aria-expanded="false" aria-controls="phrase-{{ p.id }}">Ajouter une phrase</button>{% endif %}
+        </div>
+        {% for n in notes.get(p.id, []) %}
+          <div class="acq-deja"><span class="muted">{{ 'Sur sa feuille' if n.partage_personne else 'Équipe seulement' }} :</span> {{ n.contenu }}</div>
+        {% endfor %}
+        {% if peut_noter %}
+        <div class="acq-phrase" id="phrase-{{ p.id }}" hidden>
+          <label><strong>Que s’est-il passé ?</strong>
+            <textarea class="in" name="phrase_{{ p.id }}" rows="3"></textarea></label>
+          <div>
+            <label for="lecteur-{{ p.id }}"><strong>Qui pourra le lire ?</strong></label>
+            <select class="in" id="lecteur-{{ p.id }}" name="lecteur_{{ p.id }}">
+              <option value="equipe">L’équipe seulement</option>
+              <option value="observation">La personne aussi : ce que vous avez remarqué</option>
+              <option value="parole">La personne aussi : ses propres mots, avec son accord</option>
+            </select>
+          </div>
+        </div>
+        {% endif %}
       </div>
-      <div class="row" style="gap:8px; margin-top:8px;">
-        <button class="btn ok" type="submit">Sauvegarder tout</button>
-        <a class="btn" href="{{ url_for('activite.emargement', session_id=session.id) }}">Retour émargement</a>
-      </div>
-    </form>
-  </div>
+    {% endfor %}
+
+    <div class="acq-pied">
+      <strong role="status" data-compte></strong>
+      {% if peut_noter %}<button class="btn ok" type="submit">Enregistrer dans les passeports</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
 </div>
+<script>
+(function(){
+  var page = document.getElementById('evaluer-groupe'), choisie = page.querySelector('[data-choisie]');
+  if (!choisie) return;
+  function compter(){
+    var groupes = page.querySelectorAll('fieldset[data-pour="' + choisie.value + '"]'), n = 0;
+    groupes.forEach(function(g){ if (g.querySelector('input:checked')) n++; });
+    page.querySelector('[data-compte]').textContent = n + ' sur ' + groupes.length + ' évaluée' + (n > 1 ? 's' : '') + '.' +
+      (n < groupes.length ? ' Les autres restent comme la dernière fois.' : '');
+  }
+  page.querySelectorAll('[data-competence]').forEach(function(b){
+    b.addEventListener('click', function(){
+      choisie.value = b.dataset.competence;
+      page.querySelectorAll('[data-competence]').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      page.querySelectorAll('[data-pour]').forEach(function(x){ x.hidden = x.dataset.pour !== choisie.value; });
+      compter();
+    });
+  });
+  /* Un second clic sur le même niveau l'annule : un bouton radio seul ne se
+     décoche pas, et une erreur de doigt restait dans le passeport. */
+  page.querySelectorAll('fieldset[data-pour]').forEach(function(g){
+    var efface = g.querySelector('input[type=hidden]');
+    g.addEventListener('click', function(e){
+      if (e.target.type !== 'radio') return;
+      var meme = g.dataset.coche === e.target.value;
+      if (meme) e.target.checked = false;
+      g.dataset.coche = meme ? '' : e.target.value;
+      efface.disabled = !meme;
+      compter();
+    });
+  });
+  page.querySelectorAll('[data-phrase]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var zone = document.getElementById(b.dataset.phrase);
+      zone.hidden = !zone.hidden;
+      b.setAttribute('aria-expanded', zone.hidden ? 'false' : 'true');
+      b.textContent = zone.hidden ? (zone.querySelector('textarea').value.trim() ? 'Revoir la phrase' : 'Ajouter une phrase') : 'Refermer';
+      if (!zone.hidden) zone.querySelector('textarea').focus();
+    });
+  });
+  compter();
+})();
+</script>
 {% endblock %}

@@ -143,6 +143,7 @@ def hub_activites():
             "primary_url": url_for("pedagogie.referentiels_list"),
             "secondary": [
                 {"label": "Suivi pédagogique", "url": url_for("pedagogie.suivi_pedagogique")},
+                {"label": "Bilan des acquis", "url": url_for("pedagogie.bilan_acquis")},
             ],
             "tag": "Compétences",
         })

@@ -1,0 +1,109 @@
+{# Vue d'ensemble du passeport : tout ce qui concerne la personne, en un écran. #}
+{% macro puce(v) %}<span class="acq-niveau n{{ v }}">{{ niveaux[v].equipe }}</span>{% endmacro %}
+{% set derniere_place = hart_evaluations[-1] if hart_evaluations else None %}
+<div class="acq">
+  <div class="acq-chiffres">
+    <div><strong>{{ venues|length }} séance{{ 's' if venues|length > 1 else '' }}</strong><span>{% if venues %}depuis le {{ venues[0].strftime('%d/%m/%Y') }}{% else %}aucune venue enregistrée{% endif %}</span></div>
+    <div><strong>{{ nb_acquis }} compétence{{ 's' if nb_acquis > 1 else '' }} acquise{{ 's' if nb_acquis > 1 else '' }}</strong><span>{{ nb_acquis_depart if nb_acquis_depart else 'aucune' }} au départ</span></div>
+    <div><strong>{% if derniere_place %}{{ (hart_niveaux | selectattr('niveau', 'equalto', derniere_place.niveau) | list | first).habitant }}{% else %}Non renseignée{% endif %}</strong><span>sa place au centre{% if derniere_place %}, niveau {{ derniere_place.niveau }} sur 8{% endif %}</span></div>
+  </div>
+
+  <div class="acq-deux">
+    <div>
+      <h2>Ce que la personne sait faire</h2>
+      {% if progression %}
+      <div class="tablewrap" style="margin-top:8px;">
+        <table>
+          <thead><tr><th scope="col">Compétence</th><th scope="col">Au départ</th><th scope="col">Aujourd’hui</th><th scope="col">Dernière preuve</th></tr></thead>
+          <tbody>
+            {% for r in progression %}
+              <tr>
+                <td><strong>{{ r.competence.nom }}</strong></td>
+                <td>{% if r.depart is not none %}{{ puce(r.depart) }}{% else %}—{% endif %}</td>
+                <td>{{ puce(r.actuel) }}</td>
+                <td>{% if r.par_portail %}Exercices en ligne{% else %}{{ r.preuve.date_evaluation.strftime('%d/%m/%Y') }}, {{ r.preuve.user.nom }}{% endif %}
+                  <div class="muted">{{ r.nb }} évaluation{{ 's' if r.nb > 1 else '' }}</div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="muted" style="margin-top:6px;">Aucune évaluation pour le moment. Ouvrez une séance et choisissez « Évaluer le groupe ».</p>
+      {% endif %}
+    </div>
+    <div style="display:grid; gap:18px;">
+      <div>
+        <h2>La suite</h2>
+        {% if suite %}<p style="margin-top:6px;"><strong>{{ suite.contenu }}</strong></p><p class="muted">Notée le {{ suite.created_at.strftime('%d/%m/%Y') }}{{ '' if suite.partage_personne else ', équipe seulement' }}</p>
+        {% else %}<p class="muted" style="margin-top:6px;">Rien de prévu pour le moment.</p>{% endif %}
+        {% if can('pedagogie:edit') %}
+        <form method="post" action="{{ url_for('pedagogie.participant_passeport_note', participant_id=participant.id) }}" style="margin-top:10px; display:grid; gap:8px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="categorie" value="suite">
+          {% if sec not in ('Global', 'Sans secteur') %}<input type="hidden" name="secteur" value="{{ sec }}">{% endif %}
+          <label for="suite-contenu">Prochaine étape choisie ensemble</label>
+          <input class="in" id="suite-contenu" name="contenu" required>
+          <label class="acq-coche"><input type="checkbox" name="partage_personne" value="1" checked> Sur sa feuille</label>
+          <div><button class="btn" type="submit">Noter la suite</button></div>
+        </form>
+        {% endif %}
+      </div>
+      {% if entre_nous %}
+      <div class="acq-interne" data-interne="1">
+        <h2>Entre nous</h2>
+        <p style="margin-bottom:6px;">Réservé à l’équipe, jamais imprimé sur sa feuille</p>
+        {% for n in entre_nous %}<p style="margin-top:6px;">{{ n.contenu }}</p>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="parcours-personne">
+    <div class="acq-tete">
+      <h2>Son parcours</h2>
+      <label class="acq-coche"><input type="checkbox" data-cacher> Cacher ce qui reste dans l’équipe</label>
+    </div>
+    {% if faits %}
+    <div class="acq-rang" role="group" aria-label="Filtrer le parcours" style="margin:6px 0 10px;">
+      <button class="acq-choix" type="button" data-genre="" aria-pressed="true">Tout</button>
+      {% for g in faits | map(attribute='type') | unique %}
+        <button class="acq-choix" type="button" data-genre="{{ g }}" aria-pressed="false">{{ g }}</button>
+      {% endfor %}
+    </div>
+    {% for f in faits %}
+      <div class="acq-fait" data-type="{{ f.type }}" {% if f.interne %}data-interne="1"{% endif %}>
+        <b>{{ f.date.strftime('%d/%m/%Y') if f.date else 'Sans date' }}</b><b>{{ f.type }}</b>
+        <div>{{ f.texte }}{% if f.detail %}<div>{{ f.detail }}</div>{% endif %}{% if f.preuve %}<div class="muted">{{ f.preuve }}</div>{% endif %}</div>
+      </div>
+    {% endfor %}
+    <p class="muted" data-vide hidden>Rien à montrer avec ces choix.</p>
+    {% else %}
+    <p class="muted" style="margin-top:6px;">Son parcours s’écrira ici au fil des séances.</p>
+    {% endif %}
+  </div>
+</div>
+<script>
+(function(){
+  var zone = document.getElementById('parcours-personne'), genre = '', cacher = zone.querySelector('[data-cacher]');
+  function montrer(){
+    var vus = 0;
+    zone.querySelectorAll('.acq-fait').forEach(function(f){
+      f.hidden = (genre && f.dataset.type !== genre) || (cacher.checked && f.dataset.interne === '1');
+      if (!f.hidden) vus++;
+    });
+    var bloc = zone.parentNode.querySelector('.acq-interne'), vide = zone.querySelector('[data-vide]');
+    if (bloc) bloc.hidden = cacher.checked;
+    if (vide) vide.hidden = vus > 0;
+  }
+  cacher.addEventListener('change', montrer);
+  zone.querySelectorAll('[data-genre]').forEach(function(b){
+    b.addEventListener('click', function(){
+      genre = b.dataset.genre;
+      zone.querySelectorAll('[data-genre]').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      montrer();
+    });
+  });
+  montrer();
+})();
+</script>

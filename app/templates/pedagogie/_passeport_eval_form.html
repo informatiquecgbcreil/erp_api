@@ -45,10 +45,9 @@
       <div>
         <label for="passeport-eval-etat">Niveau</label>
         <select class="in" id="passeport-eval-etat" name="etat" required>
-          <option value="0">0 — À faire / non évalué</option>
-          <option value="1">1 — En cours</option>
-          <option value="2">2 — Acquis</option>
-          <option value="3">3 — Maîtrisé</option>
+          {% for n in niveaux %}
+            <option value="{{ n.valeur }}">{{ n.equipe }} ({{ n.aide|lower }})</option>
+          {% endfor %}
         </select>
       </div>
     </div>

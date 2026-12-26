@@ -51,7 +51,9 @@ from app.services.consumption import (
     build_presence_consumption_maps,
     resolve_consumption_period,
 )
+from app.services.acquis import NIVEAUX, poser_evaluation
 from app.services.emargement import presences_sans_signature
+from app.services.presences_comptees import venue_reelle
 from app.activite.helpers import (
     _can_access_activity_secteur,
     _session_est_accessible,
@@ -157,28 +159,8 @@ def emargement(session_id: int):
             updates = 0
             for pid in participant_ids:
                 for cid in competence_ids:
-                    evaluation = Evaluation.query.filter_by(
-                        participant_id=pid,
-                        competence_id=cid,
-                        session_id=s.id,
-                    ).first()
-                    if evaluation:
-                        evaluation.etat = etat_value
-                        evaluation.commentaire = commentaire
-                        evaluation.user_id = current_user.id
-                        evaluation.date_evaluation = eval_date
-                    else:
-                        db.session.add(
-                            Evaluation(
-                                participant_id=pid,
-                                competence_id=cid,
-                                session_id=s.id,
-                                user_id=current_user.id,
-                                etat=etat_value,
-                                date_evaluation=eval_date,
-                                commentaire=commentaire,
-                            )
-                        )
+                    poser_evaluation(pid, cid, etat_value, user_id=current_user.id, session=s,
+                                     jour=eval_date, commentaire=commentaire)
                     updates += 1
 
             db.session.commit()
@@ -201,33 +183,12 @@ def emargement(session_id: int):
                 etat = request.form.get(f"etat_{comp_id}")
                 if etat is None:
                     continue
-                try:
-                    etat_value = int(etat)
-                except ValueError:
+                if etat not in {"0", "1", "2", "3"}:
                     continue
+                etat_value = int(etat)
                 commentaire = (request.form.get(f"commentaire_{comp_id}") or "").strip() or None
-                evaluation = Evaluation.query.filter_by(
-                    participant_id=participant.id,
-                    competence_id=comp_id,
-                    session_id=s.id,
-                ).first()
-                if evaluation:
-                    evaluation.etat = etat_value
-                    evaluation.commentaire = commentaire
-                    evaluation.user_id = current_user.id
-                    evaluation.date_evaluation = eval_date
-                else:
-                    db.session.add(
-                        Evaluation(
-                            participant_id=participant.id,
-                            competence_id=comp_id,
-                            session_id=s.id,
-                            user_id=current_user.id,
-                            etat=etat_value,
-                            date_evaluation=eval_date,
-                            commentaire=commentaire,
-                        )
-                    )
+                poser_evaluation(participant.id, comp_id, etat_value, user_id=current_user.id, session=s,
+                                 jour=eval_date, commentaire=commentaire)
             db.session.commit()
             flash("Évaluation enregistrée.", "success")
             return _redirect_emargement_with_period(session_id, highlight=participant.id)
@@ -235,29 +196,12 @@ def emargement(session_id: int):
         if action == "bulk_validate":
             eval_date = s.rdv_date or s.date_session or date.today()
             session_competences = _collect_session_competences(s)
-            presences = PresenceActivite.query.filter_by(session_id=session_id).all()
+            # Une absence excusée ne prouve pas un acquis : seules les
+            # personnes venues sont évaluées.
+            presences = PresenceActivite.query.filter_by(session_id=session_id).filter(venue_reelle()).all()
             for pr in presences:
                 for comp in session_competences:
-                    evaluation = Evaluation.query.filter_by(
-                        participant_id=pr.participant_id,
-                        competence_id=comp.id,
-                        session_id=s.id,
-                    ).first()
-                    if evaluation:
-                        evaluation.etat = 2
-                        evaluation.user_id = current_user.id
-                        evaluation.date_evaluation = eval_date
-                    else:
-                        db.session.add(
-                            Evaluation(
-                                participant_id=pr.participant_id,
-                                competence_id=comp.id,
-                                session_id=s.id,
-                                user_id=current_user.id,
-                                etat=2,
-                                date_evaluation=eval_date,
-                            )
-                        )
+                    poser_evaluation(pr.participant_id, comp.id, 2, user_id=current_user.id, session=s, jour=eval_date)
             db.session.commit()
             flash("Évaluation rapide appliquée.", "success")
             return _redirect_emargement_with_period(session_id)
@@ -670,6 +614,7 @@ def emargement(session_id: int):
         session_competences=session_competences,
         objectifs_payload=objectifs_payload,
         evaluation_map=evaluation_map,
+        niveaux=NIVEAUX,
         modules_available=modules_available,
         current_module_ids=current_module_ids,
         schedule_edits=schedule_edits,

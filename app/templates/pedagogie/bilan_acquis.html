@@ -1,0 +1,101 @@
+{% extends 'layout.html' %}
+{% block title %}Bilan des acquis{% endblock %}
+{% block body %}
+{% macro s(n) %}{{ 's' if n > 1 else '' }}{% endmacro %}
+{% macro ont(n) %}{{ 'ont' if n > 1 else 'a' }}{% endmacro %}
+{% macro v(x) %}{{ ('%.1f'|format(x)).replace('.', ',') }}{% endmacro %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/acquis.css') }}">
+<div class="acq">
+  <form method="get" class="card no-print acq-rang" style="align-items:end;">
+    <label class="field-stack"><span>Du</span><input class="in" type="date" name="du" value="{{ b.du.isoformat() }}"></label>
+    <label class="field-stack"><span>Au</span><input class="in" type="date" name="au" value="{{ b.au.isoformat() }}"></label>
+    {% if secteurs %}
+    <label class="field-stack"><span>Secteur</span><select class="in" name="secteur"><option value="">Tous</option>{% for x in secteurs %}<option value="{{ x }}" {% if x == secteur %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label class="field-stack"><span>Atelier</span><select class="in" name="atelier_id"><option value="">Tous</option>{% for a in ateliers %}<option value="{{ a.id }}" {% if atelier and a.id == atelier.id %}selected{% endif %}>{{ a.nom }}</option>{% endfor %}</select></label>
+    <button class="btn ok" type="submit">Afficher</button>
+    {% if b.comptes %}<button class="btn" type="button" onclick="window.print()">Imprimer sans les preuves</button>{% endif %}
+  </form>
+
+  <div>
+    <h1>{% if b.progresses %}{{ b.progresses }} personne{{ s(b.progresses) }} sur {{ b.comptes }} {{ ont(b.progresses) }} acquis au moins une nouvelle compétence{% elif b.comptes %}Aucun nouvel acquis constaté sur cette période{% else %}Pas encore de quoi comparer{% endif %}</h1>
+    <p class="muted" style="margin-top:6px;">{{ structure }}{{ ', ' if structure }}{{ atelier.nom if atelier else (secteur or 'toutes les activités visibles') }}, du {{ b.du.strftime('%d/%m/%Y') }} au {{ b.au.strftime('%d/%m/%Y') }}</p>
+  </div>
+
+  {% if not b.comptes %}
+    <div class="card">
+      <h2>Il manque un point de départ</h2>
+      <p style="margin-top:6px;">Pour montrer une progression, la même compétence doit être évaluée à deux dates différentes pour la même personne.
+        {% if b.evalues %}Sur cette période, {{ b.evalues }} personne{{ s(b.evalues) }} {{ ont(b.evalues) }} été évaluée{{ s(b.evalues) }}, mais une seule fois par compétence.{% else %}Aucune évaluation n’est enregistrée sur cette période.{% endif %}</p>
+      <p class="no-print" style="margin-top:12px;"><a class="btn ok" href="{{ url_for('pedagogie.index') }}">Évaluer une séance</a></p>
+    </div>
+  {% else %}
+    {% if b.petit_groupe %}<div class="acq-interne no-print"><strong>Petit groupe&nbsp;: prudence avant d’envoyer.</strong> Certains chiffres portent sur moins de {{ seuil }} personnes. Même sans nom, on peut reconnaître quelqu’un.</div>{% endif %}
+    <div class="card">
+      <h2>Combien savent le faire ?</h2>
+      <p class="muted" style="margin:4px 0 8px;"><span class="acq-cle deja"></span>Savaient déjà au départ &nbsp; <span class="acq-cle"></span>Ont appris depuis</p>
+      {% for c in b.competences %}
+        <div class="acq-barre">
+          <strong>{{ c.competence.nom }}</strong>
+          <div class="acq-barre__piste" role="img" aria-label="{{ c.competence.nom }} : {{ c.depart }} au départ, {{ c.fin }} à la fin, sur {{ c.nb }}">{% if c.gardes %}<i class="deja" style="width:{{ (c.gardes / c.nb * 100)|round(2) }}%"></i>{% endif %}{% if c.acquis %}<i style="width:{{ (c.acquis / c.nb * 100)|round(2) }}%"></i>{% endif %}</div>
+          <div><strong style="font-size:1.3rem;">{{ c.depart }} → {{ c.fin }}</strong> <span class="muted">sur {{ c.nb }}</span>{% if c.perdus %}<div class="muted">{{ c.perdus }} ne {{ 'savent' if c.perdus > 1 else 'sait' }} plus faire</div>{% endif %}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="card acq-chiffres">
+      <div><strong>{{ b.nb_acquis }} acquis de plus</strong><span>toutes compétences confondues</span></div>
+      {% if b.place %}<div><strong>{{ b.place.depart }} → {{ b.place.fin }} sur {{ b.place.nb }}</strong><span>participent vraiment (échelle de Hart, niveau 4 ou plus)</span></div>{% endif %}
+      {% for r in b.ressentis[:4] %}<div><strong>{{ v(r.avant) }} → {{ v(r.apres) }} sur 5</strong><span>« {{ r.label }} », moyenne de {{ r.nb }} personne{{ s(r.nb) }}</span></div>{% endfor %}
+    </div>
+
+    <div class="acq-deux">
+      <div class="card">
+        <h2>Le paragraphe à coller dans votre rapport</h2>
+        <textarea class="in no-print" id="texte-bilan" rows="5" readonly style="width:100%; margin-top:8px; line-height:1.5;" aria-label="Paragraphe à recopier">{{ texte }}</textarea>
+        <div class="no-print" style="margin-top:8px;"><button class="btn" type="button" id="copier-bilan">Copier le paragraphe</button></div>
+        <p class="acq-papier">{{ texte }}</p>
+      </div>
+      <div class="card">
+        <h2>Comment lire ces chiffres</h2>
+        <p style="margin-top:6px;">{{ b.presents }} personne{{ s(b.presents) }} {{ 'sont venues' if b.presents > 1 else 'est venue' }}, {{ b.evalues }} {{ ont(b.evalues) }} été évaluée{{ s(b.evalues) }}.
+          {% if b.une_seule_fois %}{{ b.une_seule_fois }} ne l’{{ 'ont' if b.une_seule_fois > 1 else 'a' }} été qu’une fois par compétence : {{ 'elles ne sont' if b.une_seule_fois > 1 else 'elle n’est' }} pas comptée{{ s(b.une_seule_fois) }}.{% endif %}</p>
+        <p style="margin-top:6px;">Acquis veut dire « sait le faire seul ». Le niveau est observé par l’équipe pendant les activités. Ce n’est ni un examen ni un diplôme.</p>
+        {% if secteur or atelier %}<p style="margin-top:6px;">Les évaluations faites hors séance n’ont pas d’atelier&nbsp;: elles ne comptent pas ici.</p>{% endif %}
+      </div>
+    </div>
+
+    {% if b.preuves %}
+    <div class="card no-print">
+      <h2>Les preuves, à garder dans l’équipe</h2>
+      <p class="muted" style="margin:4px 0 8px;">Ce tableau n’est pas imprimé. Dans un petit groupe, une date suffit à reconnaître quelqu’un.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th scope="col">Qui</th><th scope="col">Compétence</th><th scope="col">Au départ</th><th scope="col">À la fin</th><th scope="col">Évalué par</th><th scope="col">Séance</th></tr></thead>
+          <tbody>
+            {% for p in b.preuves %}
+              <tr><td><strong>Personne {{ '%02d'|format(p.numero) }}</strong></td><td>{{ p.debut.competence.nom }}</td>
+                <td><span class="acq-niveau n{{ p.debut.etat }}">{{ niveaux[p.debut.etat].equipe }}</span> {{ p.debut.date_evaluation.strftime('%d/%m/%Y') }}</td>
+                <td><span class="acq-niveau n{{ p.fin.etat }}">{{ niveaux[p.fin.etat].equipe }}</span> {{ p.fin.date_evaluation.strftime('%d/%m/%Y') }}</td>
+                <td>{{ p.fin.user.nom }}</td>
+                <td>{% if p.fin.session_id %}<a href="{{ url_for('activite.evaluation_batch', session_id=p.fin.session_id) }}">Voir la séance</a>{% else %}Hors séance{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+<script>
+(function(){
+  var b = document.getElementById('copier-bilan'), t = document.getElementById('texte-bilan');
+  if (!b) return;
+  b.addEventListener('click', function(){
+    /* Sur le réseau du centre (http), le presse-papiers moderne est refusé :
+       on passe par la sélection, qui marche partout. */
+    t.focus(); t.select();
+    b.textContent = document.execCommand('copy') ? 'Copié' : 'Sélectionné : faites Ctrl+C';
+  });
+})();
+</script>
+{% endblock %}

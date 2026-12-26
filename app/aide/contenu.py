@@ -646,6 +646,47 @@ AIDE_PAGES: dict[str, dict] = {
         ],
         "astuce": "Inutile de tout remplir : choisissez 2 ou 3 savoir-faire par séance, c'est suffisant pour suivre une progression.",
     },
+    "activite.evaluation_batch": {
+        "titre": "Évaluer le groupe",
+        "resume": "Un clic par personne pour dire où elle en est. Le résultat arrive aussitôt dans son passeport.",
+        "etapes": [
+            "Choisissez la compétence que vous regardez, puis le niveau de chaque personne.",
+            "Laissez vide ce que vous n'avez pas observé : rien ne change pour ces personnes.",
+            "Ajoutez une phrase si besoin, en choisissant qui pourra la lire.",
+            "Enregistrez : seuls les niveaux modifiés sont mis à jour.",
+        ],
+        "astuce": "Un second clic sur un niveau l'annule. Seules les personnes venues apparaissent : une absence excusée ne s'évalue pas.",
+    },
+    "pedagogie.participant_passeport": {
+        "titre": "Le passeport d'une personne",
+        "resume": "Tout ce que l'équipe sait du parcours d'une personne, dans l'ordre des dates.",
+        "etapes": [
+            "« Ce que la personne sait faire » compare le point de départ et aujourd'hui, avec la dernière preuve.",
+            "« Entre nous » rassemble les notes réservées à l'équipe.",
+            "« La suite » garde la prochaine étape, choisie avec la personne.",
+            "« Voir la feuille à lui remettre » ouvre la page à imprimer.",
+        ],
+        "astuce": "Une note n'est imprimée sur la feuille que si vous avez coché « Sur sa feuille ».",
+    },
+    "pedagogie.participant_passeport_feuille": {
+        "titre": "La feuille à remettre",
+        "resume": "Une page en mots simples, à imprimer et à donner à la personne : ses réussites, où elle en est et la suite.",
+        "etapes": [
+            "Relisez la feuille avec la personne.",
+            "Imprimez-la ou enregistrez-la en PDF.",
+        ],
+        "astuce": "Les notes d'équipe n'y figurent jamais. Pour ajouter une phrase, cochez « Sur sa feuille » dans l'onglet Notes du passeport.",
+    },
+    "pedagogie.bilan_acquis": {
+        "titre": "Le bilan des acquis",
+        "resume": "Ce que les personnes ont appris entre leur première et leur dernière évaluation de la période.",
+        "etapes": [
+            "Choisissez les dates, puis un secteur ou un atelier si besoin.",
+            "Recopiez le paragraphe dans votre rapport, ou imprimez la page.",
+            "Gardez le tableau des preuves dans l'équipe : il n'est pas imprimé.",
+        ],
+        "astuce": "Une personne ne compte que si une même compétence a été évaluée à deux dates différentes. Pensez à évaluer dès la première séance : sans point de départ, pas de progression à montrer.",
+    },
     "pedagogie.parcours_pedagogique": {
         "titre": "Observer une séance",
         "resume": "Pour une séance donnée, choisissez les savoir-faire travaillés puis notez où en est chaque participant.",
@@ -1461,7 +1502,10 @@ NOTICE: list[dict] = [
                 "Un module regroupe des compétences qui vont ensemble, pour les réutiliser. Les objectifs et le plan de projet relient ces compétences à vos projets.",
             ]),
             ("Le passeport et le pilotage", [
+                "Pendant ou après la séance, « Évaluer le groupe » enregistre le niveau de chaque personne : non acquis, en cours, acquis ou expert.",
                 "Chaque participant a un passeport de compétences qui garde la trace de son parcours, avec notes et pièces jointes.",
+                "La feuille à remettre reprend le passeport en mots simples, sans les notes de l'équipe.",
+                "Le bilan des acquis compare la première et la dernière évaluation de chaque personne, pour vos rapports. Le détail des preuves reste dans l'équipe.",
                 "Le pilotage des objectifs (RA / PAG) agrège tout cela pour vos documents officiels : Rapport d'Activité et Projet d'Animation Globale.",
             ]),
         ],

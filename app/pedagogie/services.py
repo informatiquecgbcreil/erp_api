@@ -20,20 +20,18 @@ def _eval_rows(competence_ids: set[int], start_date: date | None = None, end_dat
 
 def participant_timeline(participant_id: int):
     participant = db.get_or_404(Participant, participant_id)
-    events = (
-        Evaluation.query
-        .filter(Evaluation.participant_id == participant_id)
-        .order_by(Evaluation.date_evaluation.asc(), Evaluation.id.asc())
-        .all()
-    )
+    events_q = Evaluation.query.filter(Evaluation.participant_id == participant_id)
     from flask import has_request_context
     from app.rbac import can
     if has_request_context() and not can("scope:all_secteurs"):
-        from app.services.access_scope import own_sector, require_participant
-        from flask_login import current_user
+        from app.services.access_scope import require_participant
+        from app.services.acquis import evaluations_visibles
         require_participant(participant)
-        events = [e for e in events if (e.session and e.session.secteur == own_sector())
-                  or (e.session_id is None and e.user_id == current_user.id)]
+        # Même règle que la séance où l'on évalue : ateliers intersecteurs
+        # compris. Sans cela, l'animateur enregistrait une évaluation puis ne
+        # la retrouvait pas dans le passeport.
+        events_q = events_q.filter(evaluations_visibles())
+    events = events_q.order_by(Evaluation.date_evaluation.asc(), Evaluation.id.asc()).all()
     current_levels: dict[int, int] = {}
     for e in events:
         current_levels[e.competence_id] = e.etat

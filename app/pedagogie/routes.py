@@ -39,9 +39,12 @@ from app.rbac import require_perm, can
 
 from . import bp
 from app.utils.delete_guard import commit_delete
+from app.services import acquis
+from app.services.acquis import poser_evaluation
 from .services import compute_objectif_scores, participant_timeline, progression_portail
 from app.services.access_scope import (
     own_sector, require_participant, require_seance, require_sector, seance_accessible, seances_du_secteur,
+    sector_allowed,
 )
 from app.utils.montants import nombre_fini
 
@@ -80,6 +83,7 @@ PASSPORT_NOTE_CATEGORIES = {
     "progression": "Progression",
     "temoignage": "Témoignage",
     "session": "Session",
+    "suite": "La suite",
 }
 
 
@@ -243,8 +247,19 @@ def index():
         .all()
     )
 
+    jour = db.func.coalesce(SessionActivite.rdv_date, SessionActivite.date_session)
+    dernieres_seances = (
+        SessionActivite.query
+        .filter(SessionActivite.is_deleted.is_(False), seances_du_secteur(), jour <= datetime.date.today(),
+                SessionActivite.atelier.has(AtelierActivite.is_deleted.is_(False)))
+        .order_by(jour.desc(), SessionActivite.id.desc())
+        .limit(6)
+        .all()
+    )
+
     return render_template(
         'pedagogie/index.html',
+        dernieres_seances=dernieres_seances,
         stats=stats,
         alerts=alerts,
         recent_suivis=recent_suivis,
@@ -1231,6 +1246,9 @@ def participant_passeport(participant_id: int):
         | {(n.secteur or "") for n in all_notes if n.secteur}
         | set(sessions_by_secteur.keys())
     )
+    # Un onglet par secteur ouvert au compte : une évaluation faite en atelier
+    # intersecteur se lit ici, sans proposer un onglet qui répondrait « interdit ».
+    sectors = [x for x in sectors if x == "Sans secteur" or sector_allowed(x)]
     if not sectors:
         sectors = ["Global"]
 
@@ -1381,7 +1399,78 @@ def participant_passeport(participant_id: int):
         hart_couleurs={n: info["couleur"] for n, info in hart_service.HART_NIVEAUX_DICT.items()},
         hart_types=HART_TYPES_EVALUATION,
         benevolat=benevolat,
+        niveaux=acquis.NIVEAUX,
+        **_apercu_passeport(participant, events, current_levels, presence_rows, all_notes, hart_evaluations),
     )
+
+
+def _apercu_passeport(participant, events, current_levels, presences, notes, hart):
+    """Ce qu'il faut savoir d'une personne en un écran, tous secteurs visibles."""
+    from app.services.presences_comptees import est_seance_tenue, est_venue_reelle
+    venues = sorted(
+        jour for p in presences
+        if p.session and not p.session.is_deleted and est_venue_reelle(p) and est_seance_tenue(p.session)
+        and (jour := p.session.rdv_date or p.session.date_session))
+    lignes = acquis.progression_personne(events, current_levels)
+    recentes = sorted(notes, key=lambda n: (n.created_at or datetime.datetime.min, n.id), reverse=True)
+    return {
+        "venues": venues,
+        "progression": lignes,
+        "nb_acquis": sum(ligne["actuel"] >= acquis.ACQUIS for ligne in lignes),
+        "nb_acquis_depart": sum((ligne["depart"] or 0) >= acquis.ACQUIS for ligne in lignes),
+        "suite": next((n for n in recentes if n.categorie == "suite"), None),
+        "entre_nous": [n for n in recentes if not n.partage_personne and n.categorie != "suite"][:3],
+        "faits": acquis.frise(participant, events, notes, hart, avec_questionnaires=_peut_lire_questionnaires()),
+    }
+
+
+def _peut_lire_questionnaires():
+    return can("questionnaires:view") and bool(can("scope:all_secteurs") or own_sector())
+
+
+@bp.route("/participant/<int:participant_id>/passeport/feuille")
+@login_required
+@require_perm("pedagogie:view")
+def participant_passeport_feuille(participant_id: int):
+    """La page à imprimer et à remettre à la personne.
+
+    N'y figurent que les niveaux, dits avec ses mots, et les notes que
+    l'équipe a explicitement partagées. Jamais une note d'équipe.
+    """
+    from app.models import HartEvaluation
+    from app.services.hart import HART_NIVEAUX_DICT
+
+    participant, events, current_levels = participant_timeline(participant_id)
+    lignes = acquis.progression_personne(events, current_levels)
+    reussites = sorted((ligne for ligne in lignes if ligne["acquis_le"]),
+                       key=lambda ligne: (ligne["nouvel_acquis"], ligne["acquis_le"]), reverse=True)[:3]
+    notes_q = PasseportNote.query.filter_by(participant_id=participant_id, partage_personne=True)
+    if not can("scope:all_secteurs"):
+        notes_q = notes_q.filter(PasseportNote.secteur == own_sector())
+    notes = notes_q.order_by(PasseportNote.created_at.desc(), PasseportNote.id.desc()).all()
+    place = (HartEvaluation.query.filter_by(participant_id=participant_id)
+             .order_by(HartEvaluation.date_evaluation.desc(), HartEvaluation.id.desc()).first())
+    # « Je suis là, sans plus » est un constat pour l'équipe, pas une phrase à
+    # remettre à quelqu'un : la place n'est imprimée que si elle est effective.
+    place_dite = HART_NIVEAUX_DICT[place.niveau]["habitant"] if place and place.niveau >= acquis.HART_PARTICIPE else ""
+    premiere = min((p.session.rdv_date or p.session.date_session for p in _venues(participant_id)), default=None)
+    return render_template(
+        "pedagogie/passeport_feuille.html",
+        participant=participant, lignes=lignes, reussites=reussites, niveaux=acquis.NIVEAUX,
+        paroles=[n for n in notes if n.categorie == "temoignage"][:2],
+        observations=[n for n in notes if n.categorie not in ("temoignage", "suite")][:3],
+        suite=next((n for n in notes if n.categorie == "suite"), None),
+        place=place_dite, place_masquee=bool(place and not place_dite), premiere=premiere,
+        structure=current_app.config.get("ORGANIZATION_NAME") or current_app.config.get("APP_NAME") or "",
+        aujourd_hui=datetime.date.today(), vue_partielle=not can("scope:all_secteurs"))
+
+
+def _venues(participant_id):
+    from app.services.presences_comptees import seance_tenue, venue_reelle
+    return (PresenceActivite.query.join(SessionActivite, PresenceActivite.session_id == SessionActivite.id)
+            .filter(PresenceActivite.participant_id == participant_id, venue_reelle(), seance_tenue(),
+                    SessionActivite.is_deleted.is_(False),
+                    or_(SessionActivite.rdv_date.isnot(None), SessionActivite.date_session.isnot(None))))
 
 
 @bp.route("/portail-competences", methods=["GET"])
@@ -1532,38 +1621,8 @@ def participant_passeport_evaluation(participant_id: int):
     if session_id == 0:
         session_id = None
 
-    q = (
-        Evaluation.query
-        .filter_by(participant_id=participant_id, competence_id=comp_id, session_id=session_id)
-        .order_by(Evaluation.date_evaluation.desc(), Evaluation.id.desc())
-    )
-    if session_id is None and not can("scope:all_secteurs"):
-        q = q.filter(Evaluation.user_id == current_user.id)
-
-    existing = q.first()
-    dupes = q.offset(1).all()
-    for d in dupes:
-        db.session.delete(d)
-
-
-    eval_date = datetime.date.today()
-    if existing:
-        existing.etat = etat
-        existing.commentaire = commentaire
-        existing.user_id = current_user.id
-        existing.date_evaluation = eval_date
-    else:
-        ev = Evaluation(
-            participant_id=participant_id,
-            competence_id=comp_id,
-            session_id=session_id,
-            user_id=current_user.id,
-            etat=etat,
-            date_evaluation=eval_date,
-            commentaire=commentaire,
-        )
-        db.session.add(ev)
-
+    session = db.get_or_404(SessionActivite, session_id) if session_id else None
+    poser_evaluation(participant_id, comp_id, etat, user_id=current_user.id, session=session, commentaire=commentaire)
     db.session.commit()
     flash("Évaluation enregistrée.", "success")
     return redirect(url_for("pedagogie.participant_passeport", participant_id=participant_id, secteur=secteur))
@@ -1588,6 +1647,7 @@ def participant_passeport_note(participant_id: int):
         secteur=_passport_sector(),
         categorie=_normalize_note_category(request.form.get("categorie")),
         contenu=contenu,
+        partage_personne=request.form.get("partage_personne") == "1",
         created_by=current_user.id,
     )
     db.session.add(note)
@@ -1612,6 +1672,7 @@ def participant_passeport_note_update(participant_id: int, note_id: int):
 
     note.contenu = contenu
     note.categorie = _normalize_note_category(request.form.get("categorie"))
+    note.partage_personne = request.form.get("partage_personne") == "1"
     db.session.commit()
 
     flash("Note mise à jour.", "success")
@@ -1690,6 +1751,55 @@ def participant_passeport_file_download(participant_id: int, file_id: int):
     if not Path(row.file_path).resolve().is_relative_to(root.resolve()):
         abort(404)
     return send_file(row.file_path, as_attachment=True, download_name=row.original_name)
+
+
+# ============================================================
+# Bilan des acquis
+# ============================================================
+
+def _ateliers_du_secteur():
+    q = AtelierActivite.query.filter(AtelierActivite.is_deleted.is_(False))
+    if not can("scope:all_secteurs"):
+        q = q.filter(AtelierActivite.id.in_(
+            db.session.query(SessionActivite.atelier_id).filter(seances_du_secteur())))
+    return q.order_by(AtelierActivite.nom.asc()).all()
+
+
+@bp.route("/bilan")
+@login_required
+@require_perm("pedagogie:view")
+def bilan_acquis():
+    """Prouver ce que les personnes ont appris, sur une période."""
+    aujourd_hui = datetime.date.today()
+
+    def lire(nom, defaut):
+        try:
+            return datetime.date.fromisoformat((request.args.get(nom) or "").strip())
+        except ValueError:
+            return defaut
+
+    # Douze mois glissants : un atelier va souvent d'octobre à juin, l'année
+    # civile couperait son point de départ.
+    au = lire("au", aujourd_hui)
+    du = lire("du", au - datetime.timedelta(days=365))
+    if du > au:
+        du, au = au, du
+    secteur = (request.args.get("secteur") or "").strip() or None
+    if secteur:
+        require_sector(secteur)
+    ateliers = _ateliers_du_secteur()
+    atelier_id = request.args.get("atelier_id", type=int)
+    atelier = next((a for a in ateliers if a.id == atelier_id), None)
+    if atelier_id and not atelier:
+        abort(404)
+    b = acquis.bilan(du, au, secteur=secteur, atelier_id=atelier_id,
+                     avec_questionnaires=_peut_lire_questionnaires())
+    from app.secteurs import get_secteurs_filtre
+    return render_template(
+        "pedagogie/bilan_acquis.html", b=b, texte=acquis.paragraphe(b), seuil=acquis.PETIT_GROUPE, niveaux=acquis.NIVEAUX,
+        secteurs=get_secteurs_filtre(SessionActivite.secteur) if can("scope:all_secteurs") else [],
+        secteur=secteur, ateliers=ateliers, atelier=atelier,
+        structure=current_app.config.get("ORGANIZATION_NAME") or current_app.config.get("APP_NAME") or "")
 
 
 # ============================================================
