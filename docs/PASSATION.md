@@ -595,6 +595,15 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   `config.SECTEURS` (liste de départ d'une base vide) : `get_secteur_labels()`
   pour saisir, `get_secteurs_filtre(...)` pour filtrer (elle garde les
   secteurs désactivés ou renommés que des fiches portent encore).
+- Les fiches portent le **nom** du secteur, pas son identifiant. Ne jamais
+  écrire `Secteur.label` directement : `renommer_secteur()` met à jour toutes
+  les colonnes `*secteur*` du schéma, les comptes et les modèles d'émargement.
+  Exception voulue : les arrêtés de répartition gardent le nom d'époque, et
+  `noms_du_secteur()` permet à leur secteur de les retrouver.
+- « Mes séances » = séance imputée à mon secteur, atelier de mon secteur ou
+  atelier intersecteur (`seances_du_secteur()`, `app/services/access_scope.py`).
+  Le secteur des **participants** n'y entre jamais : beaucoup en fréquentent
+  plusieurs, et tous les présents d'une séance accessible restent visibles.
 
 ### 7.6 RBAC
 
@@ -603,6 +612,12 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   (`app/rbac.py`) pour être accordée automatiquement aux rôles voulus sur
   une production existante — sinon personne ne l'a et la fonctionnalité
   est morte à la mise à jour.
+- **Voir n'est pas modifier** : une page ouverte avec un droit `:view` qui
+  accepte aussi un envoi (`POST`) contrôle le droit `:edit` à l'intérieur, et
+  masque ses formulaires aux autres.
+- Un formulaire de modification garde la valeur actuelle de la fiche dans sa
+  liste, même si elle n'est plus proposée (secteur désactivé) : sinon,
+  enregistrer la remplace en silence (`tests/test_secteurs_conserves.py`).
 
 ### 7.6 bis Salaires : étanchéité de l'accès
 
@@ -631,6 +646,19 @@ Garder au moins ~45 jours de passé dans la fenêtre par défaut, ne pas
 changer les UID des événements (`seance-<id>@…`, `creneau-<id>@…`,
 `seance-<id>-prep@…` — des UID instables créent des doublons chez Google),
 et faire tourner `tests/test_agenda_ics.py` après toute modification.
+
+### 7.8 Acquis : une échelle, un bilan, une feuille
+
+Tout passe par `app/services/acquis.py`.
+
+- **Une seule échelle** : 0 non acquis, 1 en cours (avec aide), 2 acquis
+  (seul), 3 expert. Un écran qui affiche ses propres libellés fausse le bilan.
+- **Une saisie passe par `poser_evaluation`** : elle ne touche pas une ligne
+  inchangée (l'évaluateur reste le bon) et n'écrase pas le point de départ.
+- **Bilan** : une personne ne compte que si une même compétence a été évaluée
+  à deux dates différentes. Le tableau des preuves n'est jamais imprimé.
+- **Feuille remise** : seules les notes `partage_personne` y figurent. Jamais
+  une note d'équipe, ni une place sur l'échelle de Hart inférieure à 4.
 
 ---
 

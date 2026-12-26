@@ -8,7 +8,27 @@
     <p class="muted">Gérez ici la liste des secteurs disponibles dans les formulaires et dans les restrictions d’accès.</p>
   </div>
 
-  {{ ux.callout("Liste de référence", "Les secteurs créés ici alimentent les formulaires de l'application. Désactivez un secteur si vous ne souhaitez plus le proposer, sans perdre l'historique associé.") }}
+  {{ ux.callout("Liste de référence", "Les secteurs créés ici alimentent les formulaires de l'application. Désactivez un secteur si vous ne souhaitez plus le proposer, sans perdre l'historique associé. Renommer un secteur renomme aussi ses fiches, ses séances et les comptes de ses responsables ; seuls les arrêtés de répartition de la participation gardent le nom d'époque.") }}
+
+  {% if orphelins %}
+  <div class="card" id="anciens-noms">
+    <h2>Anciens noms à rattacher</h2>
+    <p class="muted">Des fiches portent encore un nom qui n'est plus dans la liste, par exemple celui d'un secteur renommé autrefois. Rattachez-les à leur secteur : les bilans ne le compteront plus deux fois. Une sauvegarde est faite juste avant, car deux noms réunis ne se séparent plus. En cas de doute, laissez tel quel.</p>
+    {% for o in orphelins %}
+      <form method="POST" action="{{ url_for('admin.secteur_rattacher') }}" class="inline-actions" style="padding:.5rem 0;" onsubmit="return confirm('Rattacher ces fiches à ce secteur ? Les deux noms ne pourront plus être séparés.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="ancien" value="{{ o.nom }}">
+        <strong>{{ o.nom }}</strong>
+        <span class="muted">{{ o.fiches }} fiche{{ 's' if o.fiches > 1 }}{% if o.comptes %}, {{ o.comptes }} compte{{ 's' if o.comptes > 1 }} utilisateur{% endif %}</span>
+        <select class="in" style="max-width:320px;" name="secteur_id" required aria-label="Secteur qui reçoit les fiches de {{ o.nom }}">
+          <option value="">Choisir le secteur</option>
+          {% for s in secteurs %}<option value="{{ s.id }}">{{ s.label }}{% if not s.is_active %} (désactivé){% endif %}</option>{% endfor %}
+        </select>
+        <button class="btn" type="submit">Rattacher</button>
+      </form>
+    {% endfor %}
+  </div>
+  {% endif %}
 
   <div class="grid two">
     <div class="card">
@@ -47,7 +67,7 @@
               <tr>
                 <td class="muted">{{ "✅" if s.is_active else "⛔" }}</td>
                 <td>
-                  <form method="POST" action="{{ url_for('admin.secteur_rename', secteur_id=s.id) }}" class="row" style="gap:.5rem;">
+                  <form method="POST" action="{{ url_for('admin.secteur_rename', secteur_id=s.id) }}" onsubmit="return confirm('Renommer ce secteur partout, anciennes fiches comprises ?');" class="row" style="gap:.5rem;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input name="label" maxlength="80" value="{{ s.label }}" style="min-width: 180px;" aria-label="Nouveau nom du secteur {{ s.label }}">
                     <button class="btn" type="submit">Renommer</button>
@@ -79,7 +99,7 @@
             </header>
             <dl class="responsive-card__grid"><div><dt>Code</dt><dd class="muted">{{ s.code }}</dd></div></dl>
             <div class="inline-actions">
-              <form method="POST" action="{{ url_for('admin.secteur_rename', secteur_id=s.id) }}" class="inline-actions">
+              <form method="POST" action="{{ url_for('admin.secteur_rename', secteur_id=s.id) }}" onsubmit="return confirm('Renommer ce secteur partout, anciennes fiches comprises ?');" class="inline-actions">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input name="label" maxlength="80" value="{{ s.label }}" aria-label="Nouveau nom du secteur {{ s.label }}">
                 <button class="btn" type="submit">Renommer</button>

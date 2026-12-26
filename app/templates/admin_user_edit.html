@@ -46,9 +46,11 @@
           {% endif %}
         </div>
         <div>
-          <label for="compte_secteur">Secteur assigné {{ ux.tooltip("Limite un responsable à son périmètre. Laisser vide pour un accès non restreint au secteur.") }}</label>
+          <label for="compte_secteur">Secteur assigné {{ ux.tooltip("Limite un responsable à son périmètre. Laisser vide seulement si son rôle donne accès à tous les secteurs : sinon, ses écrans lui seront refusés.") }}</label>
           <select id="compte_secteur" name="secteur_assigne">
             <option value="">—</option>
+            {# Secteur désactivé : sans cette option, enregistrer le compte l'effacerait. #}
+            {% if u.secteur_assigne and u.secteur_assigne not in secteurs %}<option value="{{ u.secteur_assigne }}" selected>{{ u.secteur_assigne }} (n'est plus proposé)</option>{% endif %}
             {% for sec in secteurs %}
               <option value="{{ sec }}" {% if sec == u.secteur_assigne %}selected{% endif %}>{{ sec }}</option>
             {% endfor %}

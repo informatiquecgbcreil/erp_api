@@ -179,8 +179,8 @@ def construire_export_rgpd(participant: Participant) -> Workbook:
     _ecrire_feuille(
         wb,
         "Notes pédagogiques",
-        ["Date", "Catégorie", "Secteur", "Contenu"],
-        [[n.created_at, n.categorie, n.secteur, n.contenu] for n in notes],
+        ["Date", "Catégorie", "Secteur", "Contenu", "Sur la feuille remise"],
+        [[n.created_at, n.categorie, n.secteur, n.contenu, "Oui" if n.partage_personne else "Non"] for n in notes],
     )
 
     # --- Pièces jointes (passeport) ---

@@ -36,7 +36,7 @@ from .services.emargement_models import (
 
 
 
-PASSPORT_NOTE_CATEGORIES = {"journal", "participation", "progression", "temoignage", "session"}
+PASSPORT_NOTE_CATEGORIES = {"journal", "participation", "progression", "temoignage", "session", "suite"}
 
 
 def _require_any_perm(*codes: str) -> None:

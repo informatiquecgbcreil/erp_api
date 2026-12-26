@@ -471,9 +471,12 @@
   <div class="card" id="presences-enregistrees" data-repli="ouvert">
     <div class="row" style="justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
       <h2 style="margin-top:0;">Présences déjà enregistrées</h2>
+      {% if presences and not session_competences and can('pedagogie:view') %}
+        <a class="btn" href="{{ url_for('activite.evaluation_batch', session_id=session.id) }}">Évaluer le groupe</a>
+      {% endif %}
       {% if session_competences and presences %}
         <div class="row" style="gap:10px; flex-wrap:wrap;">
-          <a class="btn" href="{{ url_for('activite.evaluation_batch', session_id=session.id) }}">Évaluer en grille</a>
+          <a class="btn ok" href="{{ url_for('activite.evaluation_batch', session_id=session.id) }}">Évaluer le groupe</a>
           <button class="btn" type="button" id="openBulkEval">Évaluer la sélection</button>
           <form method="post" style="margin:0;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -621,7 +624,7 @@
                   <button class="btn ok" type="button" data-bs-toggle="modal" data-bs-target="#evalModal{{ pr.participant.id }}">
                     Évaluer individuellement
                   </button>
-                  <a class="btn" href="{{ url_for('activite.evaluation_batch', session_id=session.id) }}#p{{ pr.participant.id }}">Évaluer en grille</a>
+                  <a class="btn" href="{{ url_for('activite.evaluation_batch', session_id=session.id) }}#p{{ pr.participant.id }}">Évaluer le groupe</a>
                 {% else %}
                   <span class="muted">Aucune compétence</span>
                 {% endif %}
@@ -1152,10 +1155,9 @@
               <div>
                 <label for="bulk-etat">État appliqué</label>
                 <select class="in" name="etat" id="bulk-etat" required>
-                  <option value="0">0 · Non observé</option>
-                  <option value="1">1 · En cours</option>
-                  <option value="2" selected>2 · Acquis</option>
-                  <option value="3">3 · Maîtrisé</option>
+                  {% for n in niveaux %}
+                    <option value="{{ n.valeur }}" {% if n.valeur == 2 %}selected{% endif %}>{{ n.equipe }} ({{ n.aide|lower }})</option>
+                  {% endfor %}
                 </select>
               </div>
               <div>
@@ -1269,19 +1271,19 @@
                         <div class="row" role="radiogroup" aria-labelledby="{{ comp_ref }}" style="gap:10px; flex-wrap:wrap; margin-top:8px;">
                           <label class="badge bg-danger">
                             <input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="0" {% if eval and eval.etat == 0 %}checked{% endif %}>
-                            0 · Non abordé
+                            {{ niveaux[0].equipe }}
                           </label>
                           <label class="badge bg-warning text-dark">
                             <input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="1" {% if eval and eval.etat == 1 %}checked{% endif %}>
-                            1 · Vu / compris
+                            {{ niveaux[1].equipe }}
                           </label>
                           <label class="badge bg-success">
                             <input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="2" {% if eval and eval.etat == 2 %}checked{% endif %}>
-                            2 · Fait avec aide
+                            {{ niveaux[2].equipe }}
                           </label>
                           <label class="badge bg-primary">
                             <input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="3" {% if eval and eval.etat == 3 %}checked{% endif %}>
-                            3 · Fait seul
+                            {{ niveaux[3].equipe }}
                           </label>
                         </div>
                         <div class="spacer"></div>
@@ -1309,10 +1311,10 @@
                       </div>
                       <input type="hidden" name="competence_ids" value="{{ comp.id }}">
                       <div class="row" role="radiogroup" aria-labelledby="{{ comp_ref }}" style="gap:10px; flex-wrap:wrap; margin-top:8px;">
-                        <label class="badge bg-danger"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="0" {% if eval and eval.etat == 0 %}checked{% endif %}>0 · Non abordé</label>
-                        <label class="badge bg-warning text-dark"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="1" {% if eval and eval.etat == 1 %}checked{% endif %}>1 · Vu / compris</label>
-                        <label class="badge bg-success"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="2" {% if eval and eval.etat == 2 %}checked{% endif %}>2 · Fait avec aide</label>
-                        <label class="badge bg-primary"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="3" {% if eval and eval.etat == 3 %}checked{% endif %}>3 · Fait seul</label>
+                        <label class="badge bg-danger"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="0" {% if eval and eval.etat == 0 %}checked{% endif %}>{{ niveaux[0].equipe }}</label>
+                        <label class="badge bg-warning text-dark"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="1" {% if eval and eval.etat == 1 %}checked{% endif %}>{{ niveaux[1].equipe }}</label>
+                        <label class="badge bg-success"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="2" {% if eval and eval.etat == 2 %}checked{% endif %}>{{ niveaux[2].equipe }}</label>
+                        <label class="badge bg-primary"><input class="form-check-input me-1" type="radio" name="etat_{{ comp.id }}" value="3" {% if eval and eval.etat == 3 %}checked{% endif %}>{{ niveaux[3].equipe }}</label>
                       </div>
                       <div class="spacer"></div>
                       <input class="in" type="text" name="commentaire_{{ comp.id }}" placeholder="Commentaire facultatif" aria-label="Commentaire facultatif — {{ comp.code }} · {{ comp.nom }}" value="{{ eval.commentaire if eval and eval.commentaire else '' }}">

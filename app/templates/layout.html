@@ -519,7 +519,7 @@
     .a11y-row{ display:flex; gap:6px; flex-wrap:wrap; width:100%; }
     .a11y-row .pill{ flex:1 1 auto; text-align:center; }
 </style>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/ux-final.css', v='20261010-a11y-badges') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ux-final.css', v='20261226-choix-multiples') }}">
   <script>
     /* Applique tôt les préférences d'accessibilité (taille du texte, contraste)
        afin d'éviter tout clignotement au chargement de la page. */
@@ -717,7 +717,8 @@
                     <a class="pill {% if ep.startswith('statsimpact.') %}active{% endif %}" href="{{ url_for('statsimpact.dashboard') }}">Fréquentation &amp; résultats</a>
                   {% endif %}
                   {% if can('pedagogie:view') %}
-                    <a class="pill {% if ep.startswith('pedagogie.') and not ep.startswith('pedagogie.suivi_pedagogique') %}active{% endif %}" href="{{ url_for('pedagogie.index') }}">Apprentissages</a>
+                    <a class="pill {% if ep.startswith('pedagogie.') and ep not in ('pedagogie.suivi_pedagogique', 'pedagogie.bilan_acquis') %}active{% endif %}" href="{{ url_for('pedagogie.index') }}">Apprentissages</a>
+                    <a class="pill {% if ep == 'pedagogie.bilan_acquis' %}active{% endif %}" href="{{ url_for('pedagogie.bilan_acquis') }}">Bilan des acquis</a>
                     <a class="pill {% if ep.startswith('pedagogie.suivi_pedagogique') %}active{% endif %}" href="{{ url_for('pedagogie.suivi_pedagogique') }}">Suivi pédagogique</a>
                   {% endif %}
                 </div>

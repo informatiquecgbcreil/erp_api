@@ -1,4 +1,4 @@
-from app.rbac import require_perm
+from app.rbac import can, require_perm
 import datetime
 import json
 import os
@@ -10,7 +10,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, current_app
+from flask import Blueprint, abort, render_template, request, redirect, url_for, flash, send_file, current_app
 from flask_login import login_required, current_user
 from docx import Document
 from docx.shared import Inches
@@ -313,6 +313,9 @@ def bilans_lourds():
         return redirect(url_for("bilans.bilans_lourds", year=years[0]))
 
     if request.method == "POST":
+        if not can("bilans:edit"):
+            # Lecture seule : consultation autorisée, modification refusée.
+            abort(403)
         action = request.form.get("action")
         if action == "save_notes":
             note, _ = _get_or_create_bilan_note(year, scope, create=True)

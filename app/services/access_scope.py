@@ -4,7 +4,7 @@ from flask_login import current_user
 from sqlalchemy import exists, or_, false
 
 from app.rbac import can
-from app.models import ORIGINE_PERSONNEL, InscriptionActivite, Participant, PresenceActivite, SessionActivite
+from app.models import ORIGINE_PERSONNEL, AtelierActivite, InscriptionActivite, Participant, PresenceActivite, SessionActivite
 
 
 #: Message de la page d'erreur quand un écran borné au secteur est ouvert
@@ -82,6 +82,35 @@ def require_participant(participant):
     """Agir sur une fiche (évaluer, suivre, inscrire…) : présence validée requise."""
     if not participant_allowed(participant, valide=True):
         abort(403)
+
+
+def seances_du_secteur():
+    """Filtre SQL : les séances sur lesquelles la personne travaille.
+
+    Même règle que l'émargement (``_session_est_accessible``) : séance imputée
+    à son secteur, atelier de son secteur, ou atelier intersecteur. Le secteur
+    des PARTICIPANTS n'entre pas en compte : beaucoup en fréquentent plusieurs,
+    et tous les présents d'une séance accessible restent visibles.
+    """
+    if can("scope:all_secteurs"):
+        from sqlalchemy import true
+        return true()
+    intersecteur = SessionActivite.atelier.has(AtelierActivite.est_intersecteur.is_(True))
+    secteur = own_sector()
+    if not secteur:
+        return intersecteur
+    return or_(SessionActivite.secteur == secteur, intersecteur,
+               SessionActivite.atelier.has(AtelierActivite.secteur == secteur))
+
+
+def seance_accessible(session):
+    return bool(session and SessionActivite.query.filter(
+        SessionActivite.id == session.id, seances_du_secteur()).first())
+
+
+def require_seance(session):
+    if not seance_accessible(session):
+        abort(403, description="Cette séance appartient à un autre secteur que le vôtre.")
 
 
 def require_sector(sector):

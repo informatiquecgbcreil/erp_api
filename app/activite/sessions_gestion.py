@@ -24,6 +24,7 @@ from app.models import (
     Referentiel,
     Competence,
     Evaluation,
+    PasseportNote,
     PedagogieModule,
     PlanProjetAtelierModule,
     Projet,
@@ -32,6 +33,8 @@ from app.models import (
 
 from ..rbac import require_perm
 from . import bp
+from app.services.acquis import NIVEAUX, niveaux_avant, poser_evaluation
+from app.services.presences_comptees import est_venue_reelle
 from app.services.consumption import (
     list_materiels_actifs,
     save_session_materiels_from_form,
@@ -596,7 +599,14 @@ def session_skill_remove(session_id: int):
     return redirect(url_for("activite.session_skills", session_id=s.id, referentiel_id=referentiel_id, q=q))
 
 
-# ------------------ Évaluation (grille batch) ------------------
+# ------------------ Évaluer le groupe pendant la séance ------------------
+
+#: Qui lira la phrase : (catégorie de la note, figure sur la feuille remise).
+LECTEURS = {
+    "equipe": ("session", False),
+    "observation": ("progression", True),
+    "parole": ("temoignage", True),
+}
 
 
 @bp.route("/session/<int:session_id>/evaluation_batch", methods=["GET", "POST"])
@@ -613,48 +623,61 @@ def evaluation_batch(session_id: int):
     if not _session_est_accessible(s):
         return _deny_activity_access()
 
-    presences = PresenceActivite.query.filter_by(session_id=session_id).all()
-    participants = [p.participant for p in presences]
+    # Une personne excusée n'était pas là : on ne peut rien observer d'elle.
+    presences = [p for p in PresenceActivite.query.filter_by(session_id=session_id).all()
+                 if p.participant and est_venue_reelle(p)]
+    participants = sorted((p.participant for p in presences),
+                          key=lambda p: ((p.nom or "").casefold(), (p.prenom or "").casefold(), p.id))
     competences = _collect_session_competences(s)
 
     if request.method == "POST":
-        eval_date = s.rdv_date or s.date_session or date.today()
-        updates = 0
+        jour = s.rdv_date or s.date_session or date.today()
+        updates = phrases = 0
         for participant in participants:
             for comp in competences:
-                key = f"etat_{participant.id}_{comp.id}"
-                raw = request.form.get(key)
-                if raw is None or raw == "":
-                    continue
-                try:
-                    etat_value = int(raw)
-                except ValueError:
-                    continue
-                ev = Evaluation.query.filter_by(participant_id=participant.id, competence_id=comp.id, session_id=s.id).first()
-                if not ev:
-                    ev = Evaluation(
-                        participant_id=participant.id,
-                        competence_id=comp.id,
-                        session_id=s.id,
-                        user_id=current_user.id,
-                        etat=etat_value,
-                        date_evaluation=eval_date,
-                    )
-                    db.session.add(ev)
-                else:
-                    ev.etat = etat_value
-                    ev.user_id = current_user.id
-                    ev.date_evaluation = eval_date
-                updates += 1
+                cle = f"{participant.id}_{comp.id}"
+                raw = request.form.get(f"etat_{cle}")
+                if raw in {"0", "1", "2", "3"}:
+                    updates += poser_evaluation(participant.id, comp.id, int(raw), user_id=current_user.id,
+                                                session=s, jour=jour)
+                elif not raw and request.form.get(f"efface_{cle}"):
+                    # Niveau décoché volontairement : le navigateur ne pose ce
+                    # drapeau qu'au clic, jamais parce qu'une ligne est vide.
+                    updates += Evaluation.query.filter_by(participant_id=participant.id, competence_id=comp.id,
+                                                          session_id=s.id).delete(synchronize_session=False)
+            contenu = (request.form.get(f"phrase_{participant.id}") or "").strip()
+            if contenu:
+                categorie, partage = LECTEURS.get(request.form.get(f"lecteur_{participant.id}") or "", LECTEURS["equipe"])
+                db.session.add(PasseportNote(participant_id=participant.id, session_id=s.id, secteur=s.secteur,
+                                             categorie=categorie, contenu=contenu, partage_personne=partage,
+                                             created_by=current_user.id))
+                phrases += 1
         db.session.commit()
-        flash(f"{updates} évaluations enregistrées.", "success")
-        return redirect(url_for("activite.evaluation_batch", session_id=s.id))
+        if updates or phrases:
+            bouts = []
+            if updates:
+                bouts.append(f"{updates} niveau{'x' if updates > 1 else ''}")
+            if phrases:
+                bouts.append(f"{phrases} phrase{'s' if phrases > 1 else ''}")
+            flash("Enregistré dans les passeports : " + " et ".join(bouts) + ".", "success")
+        else:
+            flash("Rien n'a changé : les passeports restent comme ils étaient.", "info")
+        comp_id = request.form.get("competence", type=int)
+        return redirect(url_for("activite.evaluation_batch", session_id=s.id, competence=comp_id))
 
-    existing = Evaluation.query.filter_by(session_id=s.id).all()
-    eval_map = {(e.participant_id, e.competence_id): e.etat for e in existing}
-    return render_template("activite/evaluation_batch.html", session=s, atelier=atelier, participants=participants, competences=competences, eval_map=eval_map)
-
-
+    eval_map = {(e.participant_id, e.competence_id): e.etat for e in Evaluation.query.filter_by(session_id=s.id)}
+    notes = {}
+    if current_user.has_perm("pedagogie:view"):
+        for n in PasseportNote.query.filter_by(session_id=s.id).order_by(PasseportNote.id):
+            notes.setdefault(n.participant_id, []).append(n)
+    choisie = request.args.get("competence", type=int)
+    if choisie not in {c.id for c in competences}:
+        choisie = competences[0].id if competences else None
+    return render_template(
+        "activite/evaluation_batch.html", session=s, atelier=atelier, participants=participants,
+        competences=competences, choisie=choisie, eval_map=eval_map, notes=notes, niveaux=NIVEAUX,
+        avant=niveaux_avant(s, [p.id for p in participants], [c.id for c in competences]),
+        jour=s.rdv_date or s.date_session, peut_noter=current_user.has_perm("pedagogie:edit"))
 
 
 @bp.route("/session/<int:session_id>/toggle-evenement", methods=["POST"])
