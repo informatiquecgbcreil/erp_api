@@ -840,7 +840,7 @@ AIDE_PAGES: dict[str, dict] = {
         "titre": "Les bilans narratifs",
         "resume": "Les bilans « lourds » : le récit de l'année par secteur (faits marquants, photos, frise), au-delà des chiffres.",
         "etapes": [
-            "Rédigez le récit de l'année ; ajoutez photos et temps forts.",
+            "Rédigez le récit de l'année ; ajoutez photos et temps forts. Il faut le droit « Rédiger les notes et ajouter les photos des bilans » ; sans lui, la page se consulte.",
             "Exportez en Word pour vos rapports d'activité.",
         ],
         "astuce": "Alimentez-les au fil de l'eau depuis le journal de bord des projets : vous gagnerez un temps précieux en fin d'année.",

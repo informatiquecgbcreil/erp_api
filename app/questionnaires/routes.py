@@ -26,6 +26,7 @@ from app.models import (
 from app.questionnaires.stats import compute_questionnaire_stats, compute_projet_comparison
 from app.utils.delete_guard import commit_delete
 from app.rbac import require_perm, can
+from app.secteurs import get_secteur_labels, get_secteurs_filtre
 from app.services.access_scope import require_sector, effective_sector, sector_filter
 
 from . import bp
@@ -179,6 +180,7 @@ def create():
         "questionnaires/form.html",
         questionnaire=None,
         secteurs=[],
+        secteurs_proposes=get_secteur_labels(active_only=True),
         ateliers=ateliers,
         ateliers_selected=[],
         questions=[],
@@ -230,6 +232,9 @@ def edit(questionnaire_id: int):
         "questionnaires/form.html",
         questionnaire=questionnaire,
         secteurs=secteurs,
+        # Un secteur désactivé reste coché : sans aucun secteur, le
+        # questionnaire s'ouvrirait à tout le centre.
+        secteurs_proposes=get_secteurs_filtre(presents=secteurs),
         ateliers=ateliers,
         ateliers_selected=ateliers_selected,
         questions=questions,

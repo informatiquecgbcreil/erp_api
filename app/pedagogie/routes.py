@@ -261,6 +261,9 @@ def apprentissages_home():
 @require_perm('pedagogie:view')
 def parcours_pedagogique():
     """Séance → apprentissages choisis → observation → résultats."""
+    if request.method == "POST" and not can("pedagogie:edit"):
+        # Lecture seule : consultation autorisée, modification refusée.
+        abort(403)
     session_id = request.values.get('session_id', type=int)
     atelier_id = request.values.get('atelier_id', type=int)
 
