@@ -3,6 +3,8 @@
 {% import "_ux_macros.html" as ui %}
 {% block body %}
 <div class="page-shell dense-list-shell stack">
+  {# Dans la nouvelle interface, cette page est « la liste complète » : ses propres liens y restent. #}
+  {% set vue_complete = 'complete' if NI else none %}
   {% set has_filters = q or f_ville or f_quartier_id or f_genre or f_type_public or f_presence or f_naissance or f_created_secteur %}
   {% set ns = namespace(mail=0, phone=0, visits=0) %}
   {% for item in items %}
@@ -77,13 +79,14 @@
     </div>
     {{ ux.helper('Commencez par un nom, un prénom, un e-mail ou un téléphone. Ouvrez ensuite les filtres seulement si vous voulez affiner la recherche.') }}
     <form method="get" action="{{ url_for('participants.list_participants') }}" class="stack" data-filter-summary="true">
+      {% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
       <div class="inline-actions stretch-input" style="align-items:flex-end; gap:10px; flex-wrap:wrap;">
         <div class="field-stack grow-2" style="min-width:280px;">
           <label for="annuaire-q">Recherche</label>
           <input class="in" type="text" id="annuaire-q" name="q" placeholder="Nom, prénom, e-mail ou téléphone" value="{{ q }}">
         </div>
         <button class="btn ok" type="submit">Rechercher</button>
-        <a class="btn" href="{{ url_for('participants.list_participants') }}">Réinitialiser</a>
+        <a class="btn" href="{{ url_for('participants.list_participants', vue=vue_complete) }}">Réinitialiser</a>
       </div>
 
       <details class="details-card" style="margin-top:10px;">
@@ -93,7 +96,7 @@
             <span class="muted" style="font-size:12px;">Raccourcis</span>
             <a class="btn" href="{{ url_for('participants.list_participants', presence='without', scope=scope, created_secteur=f_created_secteur) }}">Sans présence</a>
             <a class="btn" href="{{ url_for('participants.list_participants', presence='with', scope=scope, created_secteur=f_created_secteur) }}">Avec présence</a>
-            <a class="btn" href="{{ url_for('participants.list_participants', q='@', scope=scope, created_secteur=f_created_secteur) }}">Avec e-mail</a>
+            <a class="btn" href="{{ url_for('participants.list_participants', q='@', vue=vue_complete, scope=scope, created_secteur=f_created_secteur) }}">Avec e-mail</a>
             <a class="btn" href="{{ url_for('participants.list_participants', naissance='sans', scope=scope, created_secteur=f_created_secteur) }}" title="Repérer les fiches où la date de naissance manque, pour les compléter directement dans la liste.">Sans date de naissance</a>
           </div>
           <div class="filters-grid stretch-input">
@@ -232,7 +235,7 @@
           <tr><td colspan="8">{{ ui.empty_state(
             "Aucune personne ne correspond à votre recherche" if has_filters else "Aucune personne enregistrée",
             "Retirez les filtres pour retrouver l’ensemble des participants." if has_filters else "Ajoutez la première personne accueillie ; les informations complémentaires pourront être renseignées plus tard.",
-            url_for('participants.list_participants') if has_filters else url_for('participants.new_participant'),
+            url_for('participants.list_participants', vue=vue_complete) if has_filters else url_for('participants.new_participant'),
             "Réinitialiser les filtres" if has_filters else "Ajouter une personne",
             "🔎" if has_filters else "👤"
           ) }}</td></tr>
@@ -268,7 +271,7 @@
       {{ ui.empty_state(
         "Aucune personne ne correspond à votre recherche" if has_filters else "Aucune personne enregistrée",
         "Retirez les filtres pour retrouver l’ensemble des participants." if has_filters else "Ajoutez la première personne accueillie ; les informations complémentaires pourront être renseignées plus tard.",
-        url_for('participants.list_participants') if has_filters else url_for('participants.new_participant'),
+        url_for('participants.list_participants', vue=vue_complete) if has_filters else url_for('participants.new_participant'),
         "Réinitialiser les filtres" if has_filters else "Ajouter une personne",
         "🔎" if has_filters else "👤"
       ) }}

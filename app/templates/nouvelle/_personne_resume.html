@@ -1,0 +1,13 @@
+{% import "nouvelle/_personne_blocs.html" as bloc %}
+<h2>{{ f.nom }}</h2>
+{% if f.phrase %}<p>{{ f.phrase }}</p>{% endif %}
+{{ bloc.contacts(f) }}
+{% if f.jamais_venue %}<p><strong>Inscription annuelle faite, première venue attendue.</strong></p>{% endif %}
+{% if f.completer.manque %}<p class="ni-manque"><strong>À compléter :</strong> {{ f.completer.manque | join(', ') }}.</p>{% endif %}
+<div><h3>Ses venues</h3><p>{{ f.parcours.phrase }}</p></div>
+{% if f.parcours.ateliers %}<div><h3>Ses ateliers</h3>{{ bloc.ateliers(f, 3) }}</div>{% endif %}
+{% if f.acquis %}<div><h3>Ses acquis</h3>{{ bloc.acquis(f, 3) }}</div>{% endif %}
+<div class="ni-gestes">
+  <a class="ni-bouton ni-bouton--fort" href="{{ f.lien }}">Ouvrir la fiche</a>
+  {% if f.acquis %}<a class="ni-bouton" href="{{ f.acquis.lien }}">Passeport</a>{% endif %}
+</div>

@@ -695,12 +695,25 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   motivée ou avec du matériel saisi à la main (`presence_simple`).
 - **« Absent » n'est pas un statut enregistré** : est absente la personne
   attendue sans présence, comme dans le reste de l'application.
+- **Personnes** : la recherche, la fiche et l'ajout gardent les adresses de
+  l'annuaire, de la synthèse et de la création (`participants.*`), donc leurs
+  droits. L'écran habituel reste ouvert avec `?vue=complete` ; un lien qui porte
+  un filtre (quartier, âge…) y mène d'office.
+- **Une fiche fermée reste fermée** : hors de son secteur, on voit le nom,
+  l'année de naissance, la ville et le secteur, jamais les coordonnées.
+- **« À compléter » ne remplit que les cases vides** (`personnes.completer`) :
+  une information déjà notée se change par « Modifier ».
+- **Une venue** se compte comme dans les statistiques
+  (`presences_comptees.py`) : ni excusé, ni séance annulée. L'ancienne synthèse
+  affiche encore toutes les présences, excusés compris.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
 
 Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_navigateur.py`,
 `tests/test_nouvelle_interface_appel.py`,
-`tests/test_nouvelle_interface_appel_navigateur.py`.
+`tests/test_nouvelle_interface_appel_navigateur.py`,
+`tests/test_nouvelle_interface_personnes.py`,
+`tests/test_nouvelle_interface_personnes_navigateur.py`.
 
 ## 8. Développer et mettre à jour
 

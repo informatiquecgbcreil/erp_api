@@ -11,13 +11,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.models import ORIGINES_A_VALIDER, Participant, PresenceActivite, SessionActivite
 from app.nouvelle_interface import accueil as page_accueil
-from app.nouvelle_interface import active, appel, choisir, menu
+from app.nouvelle_interface import active, appel, choisir, menu, personnes
 from app.nouvelle_interface import seances as page_seances
 from app.rbac import require_perm
 from app.services import pointage
 
 bp = Blueprint("nouvelle", __name__)
 bp.app_url_defaults(appel.garder_la_feuille_complete)
+bp.after_app_request(personnes.garder_la_fiche_complete)
 
 
 @bp.post("/nouvelle-interface")
@@ -211,3 +212,57 @@ def appel_ajouter(session_id: int):
     except SQLAlchemyError:
         return _repondre(s, f"La fiche de {nom} est créée, mais sa présence n'est pas notée. Réessayez.", erreur=True)
     return _repondre(s, f"{nom} : fiche créée, présence notée.", ancre=f"#p-{fiche.id}")
+
+
+# ------------------------------------------------------------- les personnes
+
+def _personne_ou_refus(participant_id: int) -> Participant:
+    """Mêmes portes que la fiche habituelle."""
+    p = db.get_or_404(Participant, participant_id)
+    if not personnes.peut_ouvrir(p):
+        abort(403)
+    return p
+
+
+@bp.get("/personnes/chercher")
+@login_required
+@require_perm("participants:view")
+def personnes_chercher():
+    """La liste seule, à chaque lettre tapée ; ouverte directement, la page entière."""
+    if not request.headers.get("X-Appel"):
+        return redirect(url_for(personnes.LISTE, q=request.args.get("q") or None))
+    return render_template("nouvelle/_personnes_liste.html", r=personnes.chercher(request.args.get("q") or ""))
+
+
+@bp.get("/personnes/<int:participant_id>/resume")
+@login_required
+@require_perm("participants:view")
+def personne_resume(participant_id: int):
+    p = _personne_ou_refus(participant_id)
+    if not request.headers.get("X-Appel"):
+        return redirect(url_for(personnes.FICHE, participant_id=p.id))
+    return render_template("nouvelle/_personne_resume.html", f=personnes.resume(p))
+
+
+@bp.post("/personnes/<int:participant_id>/completer")
+@login_required
+@require_perm("participants:edit")
+def personne_completer(participant_id: int):
+    p = _personne_ou_refus(participant_id)
+    if not personnes.peut_modifier(p):
+        abort(403)
+    probleme = personnes.completer(p, request.form)
+    if probleme:
+        db.session.rollback()
+    flash(probleme or "La fiche est complétée.", "danger" if probleme else "success")
+    return redirect(url_for(personnes.FICHE, participant_id=participant_id))
+
+
+@bp.post("/personnes/<int:participant_id>/inscrire")
+@login_required
+@require_perm("inscriptions:edit")
+def personne_inscrire(participant_id: int):
+    p = _personne_ou_refus(participant_id)
+    message, couleur = personnes.inscrire(p, request.form.get("choix") or "")
+    flash(message, couleur)
+    return redirect(url_for(personnes.FICHE, participant_id=p.id))

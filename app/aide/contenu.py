@@ -75,6 +75,27 @@ AIDE_PAGES: dict[str, dict] = {
         ],
         "astuce": "Si l'application vous montre un nom proche, vérifiez : deux fiches pour une même personne faussent les statistiques.",
     },
+    # Mêmes adresses que l'annuaire et la synthèse : leurs fiches d'aide sont rangées sous un geste.
+    "nouvelle.personnes_chercher": {
+        "titre": "Personnes",
+        "resume": "Retrouvez quelqu'un par son prénom, son nom, son téléphone ou son e-mail. Sans recherche, la page montre les personnes venues récemment.",
+        "etapes": [
+            "Tapez les premières lettres, dans n'importe quel ordre : les accents et les majuscules ne comptent pas.",
+            "Sur un grand écran, un clic affiche l'essentiel à droite ; « Ouvrir la fiche » montre le reste. Sur un téléphone, la fiche s'ouvre directement.",
+            "Personne ne correspond ? « Ajouter » reprend le nom que vous venez de taper.",
+        ],
+        "astuce": "« Suivies par un autre secteur » montre les personnes déjà connues du centre dont la fiche ne vous est pas ouverte : n'en créez pas une deuxième. Les filtres et les exports sont dans la liste complète, en bas de page.",
+    },
+    "nouvelle.personne_resume": {
+        "titre": "La fiche d'une personne",
+        "resume": "Comment la joindre, ses venues, ses inscriptions, ses acquis, et ce qui manque sur sa fiche.",
+        "etapes": [
+            "« À compléter » ne demande que les informations absentes. Pour corriger une information déjà notée, passez par « Modifier ».",
+            "Les barres montrent ses venues mois par mois : un creux se repère d'un coup d'œil.",
+            "« Inscrire à » propose vos ateliers et leurs prochaines séances. Si c'est complet, la personne passe en liste d'attente.",
+        ],
+        "astuce": "Les venues comptées sont celles des statistiques : une absence excusée ou une séance annulée n'en est pas une. Notes, questionnaires, famille et règlements sont dans la fiche complète, en bas de page.",
+    },
     "nouvelle.toutes_les_pages": {
         "titre": "Toutes les pages",
         "resume": "La liste de toutes les pages auxquelles vous avez droit, rangées par thème.",

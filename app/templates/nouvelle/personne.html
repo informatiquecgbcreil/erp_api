@@ -1,0 +1,113 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_personne_blocs.html" as bloc %}
+{% import "_genre.html" as genre_nv with context %}
+{% block title %}{{ f.nom }}{% endblock %}
+{% block body %}
+<div class="ni-page ni-fiche">
+  <header>
+    <a class="ni-lien" href="{{ f.retour }}">Retour aux personnes</a>
+    <h1>{{ f.nom }}</h1>
+    {% if f.phrase %}<p class="ni-sous-titre">{{ f.phrase }}</p>{% endif %}
+    {{ bloc.contacts(f) }}
+    {% if f.adresse %}<p>{{ f.adresse }}</p>{% endif %}
+    {% if f.image_refusee %}<p><strong>{{ f.image }}.</strong></p>{% elif f.image %}<p>{{ f.image }}.</p>{% endif %}
+    {% if f.jamais_venue %}<p><strong>Inscription annuelle faite, première venue attendue.</strong></p>{% endif %}
+    <div class="ni-gestes">
+      {% if f.choix %}<a class="ni-bouton ni-bouton--fort" href="#inscrire">Inscrire à un atelier</a>{% endif %}
+      {% if f.acquis %}<a class="ni-bouton" href="{{ f.acquis.lien }}">Passeport</a>{% endif %}
+      {% if f.modifiable %}<a class="ni-bouton" href="{{ f.modifier }}">Modifier</a>{% endif %}
+    </div>
+    {% if not f.modifiable %}<p>Vous pouvez lire cette fiche, pas la modifier{% if f.secteur %} : elle est suivie par le secteur {{ f.secteur }}{% endif %}.</p>{% endif %}
+  </header>
+
+  {% if f.completer.manque %}
+  {% set m = f.completer.manque %}
+  <section class="ni-suite" aria-labelledby="ni-manque">
+    <h2 id="ni-manque">À compléter</h2>
+    <p>Il manque : {{ m | join(', ') }}.</p>
+    <details class="ni-creer">
+      <summary>Compléter maintenant</summary>
+      <form method="post" action="{{ url_for('nouvelle.personne_completer', participant_id=f.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="ni-champs">
+          {% if 'date de naissance' in m %}<label>Date de naissance<input type="date" name="date_naissance" min="1900-01-01"></label>{% endif %}
+          {% if 'genre' in m %}<label>Genre{{ genre_nv.champ(none) }}</label>{% endif %}
+          {% if 'ville' in m %}<label>Ville<input name="ville" autocomplete="off" maxlength="120" list="ni-villes" data-ville-input></label>
+          <datalist id="ni-villes">{% for v in valeurs_deja_saisies('Participant', 'ville') %}<option value="{{ v }}">{% endfor %}</datalist>{% endif %}
+          {% if 'quartier' in m %}<label>Quartier<select name="quartier_id" data-quartier-select><option value="">Je ne sais pas</option>{% for q in f.completer.quartiers %}<option value="{{ q.id }}" data-ville="{{ q.ville }}">{{ q.nom }}{% if 'ville' in m %} ({{ q.ville }}){% endif %}</option>{% endfor %}</select></label>{% endif %}
+          {% if 'téléphone' in m %}<label>Téléphone<input type="tel" name="telephone" autocomplete="off" maxlength="60"></label>{% endif %}
+          {% if "droit à l'image" in m %}<label>Photos et vidéos<select name="droit_image_statut"><option value="">Pas encore demandé</option><option value="accepte">La personne accepte</option><option value="refuse">La personne refuse</option></select></label>{% endif %}
+        </div>
+        <p>Laissez vide ce que vous ne savez pas.</p>
+        <button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button>
+      </form>
+    </details>
+  </section>
+  {% endif %}
+
+  <div class="ni-deux">
+    <section aria-labelledby="ni-venues">
+      <h2 id="ni-venues">Ses venues</h2>
+      <p>{{ f.parcours.phrase }}</p>
+      {% if f.parcours.mois %}
+      <div class="ni-mois" aria-hidden="true">
+        {% for b in f.parcours.mois.barres %}<div title="{{ b.nom }} : {{ b.nb }} venue{{ 's' if b.nb > 1 }}"><span class="ni-mois__colonne">{% if b.nb %}<span>{{ b.nb }}</span><span class="ni-mois__barre" style="--part:{{ b.part }}"></span>{% endif %}</span><span>{{ b.court }}</span></div>{% endfor %}
+      </div>
+      <p class="ni-mois__phrase">{{ f.parcours.mois.phrase }}</p>
+      {% endif %}
+      {% if f.parcours.ateliers %}<h3>Ses ateliers</h3>{{ bloc.ateliers(f) }}{% endif %}
+      {% if f.parcours.dernieres %}
+      <h3>Ses dernières séances</h3>
+      <ul class="ni-liste">{% for s in f.parcours.dernieres %}<li><div>{{ s.jour }}<br><strong>{{ s.nom }}</strong></div>{% if s.etat %}<span>{{ s.etat }}</span>{% endif %}</li>{% endfor %}</ul>
+      {% if f.parcours.plus %}<p>Et {{ f.parcours.plus }} plus ancienne{{ 's' if f.parcours.plus > 1 }}.</p>{% endif %}
+      {% endif %}
+    </section>
+
+    <div class="ni-colonne">
+      {% if f.inscriptions is not none or f.choix %}
+      <section id="inscrire" aria-labelledby="ni-inscrire" tabindex="-1">
+        <h2 id="ni-inscrire">Ses inscriptions</h2>
+        {% if f.inscriptions %}<ul class="ni-liste">{% for i in f.inscriptions %}<li><div><strong>{{ i.nom }}</strong><br>{{ i.quoi }}</div>{% if i.attente %}<span>Liste d'attente</span>{% endif %}</li>{% endfor %}</ul>
+        {% else %}<p>Aucune inscription à un atelier.</p>{% endif %}
+        {% if f.choix %}
+        <form class="ni-champs ni-inscrire" method="post" action="{{ url_for('nouvelle.personne_inscrire', participant_id=f.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Inscrire à<select name="choix" required>
+            <option value="">Choisir…</option>
+            {% if f.choix.ateliers %}<optgroup label="Un atelier, toutes les séances">{% for c in f.choix.ateliers %}<option value="{{ c.valeur }}">{{ c.nom }}</option>{% endfor %}</optgroup>{% endif %}
+            {% if f.choix.seances %}<optgroup label="Une seule séance">{% for c in f.choix.seances %}<option value="{{ c.valeur }}">{{ c.nom }}</option>{% endfor %}</optgroup>{% endif %}
+          </select></label>
+          <button class="ni-bouton" type="submit">Inscrire</button>
+        </form>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% if f.acquis %}
+      <section aria-labelledby="ni-acquis">
+        <h2 id="ni-acquis">Ses acquis</h2>
+        {{ bloc.acquis(f, 8) }}
+        <p><a class="ni-lien" href="{{ f.acquis.lien }}">Ouvrir le passeport</a></p>
+      </section>
+      {% endif %}
+      {% if f.reglement %}
+      <section id="adhesion-participation" aria-labelledby="ni-reglement">
+        <h2 id="ni-reglement">Adhésion et participation</h2>
+        <p>{{ f.reglement.annee }} : {{ f.reglement.libelle | lower }}{% if f.reglement.a_payer %}, <strong>reste {{ f.reglement.reste }} €</strong>{% endif %}.</p>
+        <p><a class="{{ 'ni-bouton' if f.reglement.a_payer else 'ni-lien' }}" href="{{ f.reglement.lien }}">{{ 'Noter un règlement' if f.reglement.a_payer else 'Voir le détail' }}</a></p>
+      </section>
+      {% endif %}
+      {% if f.famille %}
+      <section id="famille" aria-labelledby="ni-famille">
+        <h2 id="ni-famille">Sa famille</h2>
+        <ul class="ni-suites">{% for m in f.famille %}<li>{% if m.lien %}<a class="ni-lien" href="{{ m.lien }}">{{ m.nom }}</a>{% else %}{{ m.nom }}{% endif %}</li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+
+  <section>
+    <h2>Pour cette personne</h2>
+    <ul class="ni-suites">{% for nom, lien in f.suites %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

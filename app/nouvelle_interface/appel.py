@@ -187,12 +187,12 @@ def page(s) -> dict:
 
 def chercher(s, texte: str) -> dict:
     """Les personnes trouvées, et de quoi créer une fiche au même endroit."""
-    from app.services.recherche_texte import filtre_mots
+    from app.services.recherche_texte import filtre_personnes
 
     texte = " ".join((texte or "").split())[:80]
     if len(texte) < 2:
         return {"q": texte, "trouves": [], "encore": False, "saisie": {}}
-    trouves = (filtre_mots(Participant.query, texte, [Participant.nom, Participant.prenom, Participant.telephone])
+    trouves = (filtre_personnes(Participant.query, texte)
                .filter(~Participant.nom.like("ANONYME%"))
                .order_by(func.lower(Participant.prenom), func.lower(Participant.nom)).limit(MAX_TROUVES + 1).all())
     prenom, _, nom = texte.partition(" ")

@@ -193,7 +193,7 @@ ENTREES: dict[str, Entree] = {
     "seances": Entree("Séances", "seance", ("nouvelle.seances", "activite.index"), ("nouvelle.seances", "nouvelle.appel", "activite.")),
     "activite": Entree("Activité", "seance", ("main.hub_activites",), ("main.hub_activites", "nouvelle.seances", "nouvelle.appel", "activite.", "pedagogie.")),
     "personnes": Entree("Personnes", "gens", ("participants.list_participants",),
-                        ("participants.", "main.hub_publics", "insertion.", "quartiers.")),
+                        ("participants.", "nouvelle.personne", "main.hub_publics", "insertion.", "quartiers.")),
     "inscriptions": Entree("Inscriptions", "inscription", ("inscriptions_annuelles.index",),
                            ("inscriptions_annuelles.",)),
     "apprentissages": Entree("Apprentissages", "livre", ("pedagogie.index",), ("pedagogie.",)),

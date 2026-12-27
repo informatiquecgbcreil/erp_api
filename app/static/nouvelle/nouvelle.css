@@ -289,6 +289,47 @@ html[data-interface="nouvelle"] .ni-champs{ margin-bottom:12px; display:grid; gr
 html[data-interface="nouvelle"] .ni-champs label{ display:flex; flex-direction:column; align-items:stretch; text-align:left; gap:4px; font-size:17px; font-weight:600; }
 html[data-interface="nouvelle"] .ni-champs :where(input,html[data-interface="nouvelle"] select){ min-height:52px; box-sizing:border-box; width:100%; padding:0 14px; border:2px solid var(--ni-encre) !important; border-radius:6px !important; font-size:18px; }
 
+/* ---------- Personnes ---------- */
+/* Comme pour l'appel : sans quoi l'aperçu ne resterait pas à côté de la liste. */
+html[data-interface="nouvelle"] main:has(.ni-personnes){ overflow:visible; }
+html[data-interface="nouvelle"] .ni-cote{ display:grid; gap:28px 40px; align-items:start; }
+html[data-interface="nouvelle"] .ni-cote:has(> .ni-apercu:not([hidden])){ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+html[data-interface="nouvelle"] .ni-trouvees{ list-style:none; margin:12px 0 0; padding:0; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-trouvees a{ min-height:64px; box-sizing:border-box; padding:8px 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 20px; border-bottom:1px solid var(--ni-ligne); color:var(--ni-encre); text-decoration:none; }
+html[data-interface="nouvelle"] .ni-trouvees a > span{ min-width:0; display:flex; flex-direction:column; overflow-wrap:anywhere; color:var(--ni-gris); }
+html[data-interface="nouvelle"] .ni-trouvees strong{ font-size:20px; line-height:1.25; color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-trouvees a:hover strong{ text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-trouvees a[aria-current]{ background:var(--ni-zone); box-shadow:inset 6px 0 0 var(--ni-accent); padding-left:20px; }
+html[data-interface="nouvelle"] .ni-apercu{ position:sticky; top:16px; max-height:calc(100vh / var(--ni-zoom) - 32px); overflow-y:auto; box-sizing:border-box; padding:26px; display:flex; flex-direction:column; gap:16px; background:var(--ni-zone); outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-page .ni-apercu p{ margin:0; }
+html[data-interface="nouvelle"] .ni-apercu h2{ font-size:32px !important; line-height:1.1; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-page .ni-apercu h3{ margin:0 0 4px; }
+html[data-interface="nouvelle"] .ni-page .ni-manque{ padding:10px 14px; background:var(--ni-vif); color:var(--ni-vif-encre) !important; outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-contacts{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:0 28px; align-items:center; font-size:19px; }
+html[data-interface="nouvelle"] .ni-contacts a{ overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-fiche h1,html[data-interface="nouvelle"] .ni-fiche h2{ overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-fiche > header{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+html[data-interface="nouvelle"] .ni-fiche > header p{ margin:0; }
+html[data-interface="nouvelle"] .ni-fiche > header .ni-gestes{ margin-top:10px; }
+html[data-interface="nouvelle"] .ni-fiche .ni-gestes .ni-bouton--fort{ min-height:50px; font-size:17px; }
+html[data-interface="nouvelle"] .ni-colonne{ display:flex; flex-direction:column; gap:32px; }
+html[data-interface="nouvelle"] :where(.ni-fiche,.ni-ajouter) .ni-suite :where(summary,.ni-bouton:not(.ni-bouton--fort)){ color:inherit !important; border-color:currentColor !important; }
+html[data-interface="nouvelle"] :where(.ni-fiche,.ni-ajouter) .ni-suite{ gap:8px; }
+html[data-interface="nouvelle"] :where(.ni-fiche,.ni-ajouter) .ni-suite h2{ font-size:24px !important; }
+html[data-interface="nouvelle"] :where(.ni-fiche,.ni-ajouter) .ni-suite :where(.ni-liste,.ni-liste li){ border-color:currentColor; }
+html[data-interface="nouvelle"] .ni-fiche .ni-suite form > :where(p,button){ margin-top:14px; }
+html[data-interface="nouvelle"] .ni-inscrire{ margin-top:16px; grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+html[data-interface="nouvelle"] .ni-acquis{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+html[data-interface="nouvelle"] .ni-acquis li{ position:relative; padding-left:30px; }
+html[data-interface="nouvelle"] .ni-acquis li::before{ content:""; position:absolute; left:6px; top:.25em; width:7px; height:14px; border:solid var(--ni-accent); border-width:0 3px 3px 0; transform:rotate(45deg); }
+html[data-interface="nouvelle"] .ni-mois{ margin-top:16px; display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); max-width:560px; font-size:15px; text-align:center; font-variant-numeric:tabular-nums; letter-spacing:0; word-spacing:0; }
+html[data-interface="nouvelle"] .ni-mois__colonne{ height:7.5em; display:flex; flex-direction:column; justify-content:flex-end; border-bottom:2px solid var(--ni-encre); }
+/* La place du chiffre est retirée avant le calcul : sinon la plus haute barre est rabotée, et les proportions sont fausses. */
+html[data-interface="nouvelle"] .ni-mois__barre{ flex:none; height:calc((100% - 1.7em) * var(--part)); min-height:5px; margin:0 14%; border-radius:4px 4px 0 0; background:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-page .ni-mois__phrase{ margin:8px 0 0; }
+html[data-interface="nouvelle"] .ni-formulaire{ display:flex; flex-direction:column; gap:16px; max-width:860px; }
+html[data-interface="nouvelle"] .ni-page .ni-formulaire p{ margin:0; }
+
 /* ---------- Toutes les pages ---------- */
 html[data-interface="nouvelle"] .ni-quoi{ display:flex; flex-direction:column; gap:8px; }
 html[data-interface="nouvelle"] .ni-quoi label{ font-size:19px; }
