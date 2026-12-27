@@ -160,106 +160,17 @@ def hub_activites():
 @bp.route("/bilans-hub")
 @login_required
 def hub_bilans():
-    cards = []
+    """« Pour qui est ce bilan ? » : l'entrée unique vers les bilans."""
+    from app.services.bilans_destinataires import portes
 
-    if can("dashboard:view"):
-        cards.append({
-            "title": "Pilotage direction",
-            "subtitle": "Vue annuelle centre social : publics, présences, budget, bénévolat, alertes et support comité/CA.",
-            "primary_label": "Ouvrir le pilotage",
-            "primary_url": url_for("main.direction_pilotage"),
-            "secondary": [
-                {"label": "Support comité / CA", "url": url_for("main.comite_pilotage")},
-                {"label": "Journal métier", "url": url_for("main.journal_metier")} if (can("admin:rbac") or can("controle:view") or can("scope:all_secteurs")) else None,
-            ],
-            "tag": "Direction",
-        })
-
-    if can("dashboard:view"):
-        cards.append({
-            "title": "Documents prêts",
-            "subtitle": "Retrouver les exports, fiches imprimables et rapports à transmettre.",
-            "primary_label": "Ouvrir les documents",
-            "primary_url": url_for("main.documents_exports"),
-            "secondary": [
-                {"label": "Qualité bilan", "url": url_for("main.qualite_bilans")},
-                {"label": "Assistant bilan financeur", "url": url_for("main.assistant_bilan_financeur")},
-                {"label": "Qualité transverse", "url": url_for("main.qualite_donnees_transverse")},
-            ],
-            "tag": "Sorties",
-        })
-
-    if can("stats:view"):
-        cards.append({
-            "title": "Résultats & bilans",
-            "subtitle": "Consulter les chiffres clés et les indicateurs de pilotage.",
-            "primary_label": "Ouvrir les résultats & bilans",
-            "primary_url": url_for("statsimpact.dashboard"),
-            "secondary": [
-                {"label": "Bilan SENACS", "url": url_for("bilans.bilan_senacs")},
-                {"label": "Bilan global", "url": url_for("main.bilan_global")},
-                {"label": "Export bilan XLSX", "url": url_for("main.bilan_global_export_xlsx")},
-                {"label": "Qualité transverse", "url": url_for("main.qualite_donnees_transverse")},
-            ],
-            "tag": "Pilotage",
-        })
-
-    if can("bilans:view"):
-        cards.append({
-            "title": "Bilans complets",
-            "subtitle": "Préparer les bilans annuels, narratifs et exports complets.",
-            "primary_label": "Ouvrir les bilans complets",
-            "primary_url": url_for("bilans.bilans_lourds", year=date.today().year),
-            "secondary": [
-                {"label": "Bilans financeurs", "url": url_for("bilans.bilans_financeurs")},
-                {"label": "Bilan secteur", "url": url_for("bilans.bilan_secteur")},
-                {"label": "Bilan subvention", "url": url_for("bilans.bilan_subvention")},
-                {"label": "Qualité des données", "url": url_for("bilans.qualite")},
-            ],
-            "tag": "Annuel",
-        })
-
-    if can("dashboard:view"):
-        cards.append({
-            "title": "Qualité des données",
-            "subtitle": "Repérer les fiches, suivis et saisies à corriger dans les modules.",
-            "primary_label": "Ouvrir qualité",
-            "primary_url": url_for("main.qualite_donnees_transverse"),
-            "secondary": [
-                {"label": "Centre de suivi", "url": url_for("main.suivi_rappels")},
-            ],
-            "tag": "Contrôle",
-        })
-
-    if can("transitions:view"):
-        cards.append({
-            "title": "Transitions",
-            "subtitle": "Suivi des actions de transition : thématiques, défis des habitants, mesures, éco-consommation — et bilan annuel prêt pour CSAT.",
-            "primary_label": "Ouvrir le tableau de bord",
-            "primary_url": url_for("transitions.dashboard"),
-            "secondary": [
-                {"label": "Étiqueter les ateliers", "url": url_for("transitions.ateliers")} if can("transitions:edit") else None,
-                {"label": "Bilan annuel XLSX", "url": url_for("transitions.export_xlsx")},
-            ],
-            "tag": "Transitions",
-        })
-
-    if can("questionnaires:view"):
-        cards.append({
-            "title": "Questionnaires d’impact",
-            "subtitle": "Consulter les questionnaires et retours qualitatifs.",
-            "primary_label": "Ouvrir questionnaires",
-            "primary_url": url_for("questionnaires.index"),
-            "secondary": [],
-            "tag": "Impact",
-        })
-
-    _hub_forbidden_if_empty(cards)
+    annee = _documents_selected_year()
+    contenu = portes(annee)
+    if not any(contenu.values()):
+        abort(403)
+    courante = date.today().year
     return render_template(
-        "hub_bilans.html",
-        title="Bilans & exports",
-        intro="La zone pour préparer les bilans, vérifier les données et sortir les exports utiles.",
-        cards=cards,
+        "hub_bilans.html", annee=annee, **contenu,
+        annees=sorted({annee, *range(courante - 5, courante + 1)}, reverse=True),
     )
 
 

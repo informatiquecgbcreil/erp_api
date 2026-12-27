@@ -611,9 +611,8 @@
               {% if can('projets:view') or can('subventions:view') or can('depenses:view') %}
                 <a class="pill {% if is_finance %}active{% endif %}" href="{{ url_for('projets.finance_home') }}">Finances</a>
               {% endif %}
-              {% if can('stats:view') %}
-                <a class="pill {% if is_bilans %}active{% endif %}" href="{{ url_for('main.hub_bilans') }}">Bilans</a>
-              {% elif can('bilans:view') %}
+              {# Un animateur a des bilans (acquis, activités) sans avoir « stats:view ». #}
+              {% if can('stats:view') or can('bilans:view') or can('statsimpact:view') or can('pedagogie:view') %}
                 <a class="pill {% if is_bilans %}active{% endif %}" href="{{ url_for('main.hub_bilans') }}">Bilans</a>
               {% endif %}
               <details class="nav-more">
@@ -754,13 +753,13 @@
               <details class="nav-more">
                 <summary class="pill {% if is_bilans %}active{% endif %}">Bilans</summary>
                 <div class="nav-more-panel">
-                  <a class="pill {% if ep == 'main.hub_bilans' %}active{% endif %}" href="{{ url_for('main.hub_bilans') }}">Accueil bilans</a>
+                  <a class="pill {% if ep == 'main.hub_bilans' %}active{% endif %}" href="{{ url_for('main.hub_bilans') }}">Préparer un bilan</a>
                   <a class="pill {% if ep == 'main.documents_exports' %}active{% endif %}" href="{{ url_for('main.documents_exports') }}">Documents prêts</a>
                   {% if can('stats:view') %}
                     <a class="pill {% if ep.startswith('main.stats_bilans') or ep.startswith('main.bilan_global') or ep.startswith('main.stats') %}active{% endif %}" href="{{ url_for('statsimpact.dashboard') }}">Résultats &amp; bilans</a>
                   {% endif %}
                   {% if can('bilans:view') %}
-                    <a class="pill {% if ep.startswith('bilans.') %}active{% endif %}" href="{{ url_for('bilans.bilans_lourds', year=2026) }}">Bilans complets</a>
+                    <a class="pill {% if ep.startswith('bilans.') %}active{% endif %}" href="{{ url_for('bilans.bilans_lourds') }}">Bilans complets</a>
                   {% endif %}
                   {% if can('questionnaires:view') %}
                     <a class="pill {% if ep.startswith('questionnaires.') %}active{% endif %}" href="{{ url_for('questionnaires.index') }}">Questionnaires d’impact</a>

@@ -57,7 +57,7 @@ def parcours_metier():
         [
             {"label": "À traiter", "url": url_for("main.suivi_rappels"), "primary": True},
             {"label": "Qualité bilan", "url": url_for("main.qualite_bilans")},
-            {"label": "Résultats & bilans", "url": url_for("main.stats_bilans")} if can("stats:view") else None,
+            {"label": "Préparer un bilan", "url": url_for("main.hub_bilans")} if (can("stats:view") or can("bilans:view")) else None,
             {"label": "Projets", "url": url_for("projets.projets_list")} if can("projets:view") else None,
         ],
     )
