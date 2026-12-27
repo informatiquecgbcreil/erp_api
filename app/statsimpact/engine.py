@@ -424,6 +424,30 @@ def _continuity_group_id(atelier: AtelierActivite) -> int:
     return int(getattr(atelier, "continuity_parent_id", None) or atelier.id)
 
 
+def premieres_venues(date_from: Optional[date], date_to: Optional[date]) -> Set[int]:
+    """Personnes dont la toute première venue au centre tombe dans la période.
+
+    La première venue se cherche dans tout le centre et depuis toujours : à
+    l'appelant de ne garder que les personnes de son périmètre. Chercher dans
+    la période seule rendrait tout le monde nouveau ; oublier le périmètre
+    annoncerait à un secteur les nouveaux de tout le centre.
+    """
+    if not (date_from or date_to):
+        return set()
+    premiere = func.min(_session_date_expr())
+    q = (
+        db.session.query(PresenceActivite.participant_id)
+        .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
+        .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue())
+        .group_by(PresenceActivite.participant_id)
+    )
+    if date_from:
+        q = q.having(premiere >= date_from)
+    if date_to:
+        q = q.having(premiere <= date_to)
+    return {pid for (pid,) in q}
+
+
 def compute_volume_activity_stats(flt: StatsFilters) -> Dict[str, Any]:
     sessions_rows: List[Tuple[SessionActivite, AtelierActivite]] = _query_sessions_for_period(
         flt, flt.date_from, flt.date_to
@@ -462,27 +486,9 @@ def compute_volume_activity_stats(flt: StatsFilters) -> Dict[str, Any]:
     presences_total = len(presences_real)
     uniques = len({p.participant_id for p in presences_real})
 
-    # New participants in period (first time in whole system within range)
-    new_participants = 0
-    if flt.date_from or flt.date_to:
-        first_seen_sub = (
-            db.session.query(
-                PresenceActivite.participant_id.label("pid"),
-                func.min(_session_date_expr()).label("first_date"),
-            )
-            .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
-            .filter(SessionActivite.is_deleted.is_(False))
-            .filter(venue_reelle())
-            .filter(seance_tenue())
-            .group_by(PresenceActivite.participant_id)
-            .subquery()
-        )
-        q_new = db.session.query(func.count()).select_from(first_seen_sub)
-        if flt.date_from:
-            q_new = q_new.filter(first_seen_sub.c.first_date >= flt.date_from)
-        if flt.date_to:
-            q_new = q_new.filter(first_seen_sub.c.first_date <= flt.date_to)
-        new_participants = int(q_new.scalar() or 0)
+    new_participants = len(
+        {p.participant_id for p in presences_real} & premieres_venues(flt.date_from, flt.date_to)
+    )
 
     pres_by_session: Dict[int, int] = {}
     for p in presences_real:
@@ -1316,13 +1322,9 @@ def compute_magatomatique(
         sum_pres = sum(int(p.get("nb_presences", 0)) for p in participants)
         returning = sum(1 for p in participants if int(p.get("nb_presences", 0)) >= 2)
         heavy_3 = sum(1 for p in participants if int(p.get("nb_presences", 0)) >= 3)
-        # nouveaux = première venue dans la période filtrée
-        new_count = 0
-        if flt.date_from and flt.date_to:
-            for p in participants:
-                fd = p.get("first_date")
-                if fd and flt.date_from <= fd <= flt.date_to:
-                    new_count += 1
+        # « first_date » est la première venue DANS la période : elle ne dit pas
+        # si la personne venait déjà avant.
+        new_count = len({p["id"] for p in participants} & premieres_venues(flt.date_from, flt.date_to))
 
         macro["kpis"].update(
             {
