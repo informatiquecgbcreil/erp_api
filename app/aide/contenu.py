@@ -19,6 +19,19 @@ Règles d'écriture (public : débutant complet) :
 - une astuce concrète quand c'est utile.
 """
 
+#: La page « Statistiques » de la nouvelle interface a la même adresse que
+#: l'analyse détaillée (« statsimpact.dashboard »), qui garde sa propre fiche.
+AIDE_STATISTIQUES = {
+    "titre": "Statistiques",
+    "resume": "La fréquentation en un coup d'œil : combien de personnes, à quel rythme, dans quels ateliers, et qui vient.",
+    "etapes": [
+        "Choisissez la période en haut de page. Chaque chiffre est comparé à la même période, un an plus tôt.",
+        "Cliquez sur un secteur ou sur un atelier : toute la page se recalcule pour lui seul.",
+        "« Voir les nombres » donne le tableau derrière le graphique.",
+    ],
+    "astuce": "Une présence, c'est une venue ; une personne venue dix fois compte pour dix présences et une seule personne. Les excusés et les séances annulées ne comptent pas. Les tableaux, les horaires et les comparaisons plus fines sont dans l'analyse détaillée, en bas de page.",
+}
+
 AIDE_PAGES: dict[str, dict] = {
     # ------------------------------------------------------------------
     # Accueil et navigation

@@ -295,44 +295,69 @@ def _un_an_avant(jour: date) -> date:
         jour.replace(year=jour.year - 1)
 
 
-def _mesurer(debut: date, fin: date) -> dict:
-    flt = normalize_filters(date_from=debut.isoformat(), date_to=fin.isoformat())
+def seances_comptees(flt, *colonnes):
+    """Les séances tenues du périmètre : même filtre que les statistiques."""
+    q = (db.session.query(*colonnes).select_from(SessionActivite)
+         .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id))
+    return _apply_common_filters(q, flt).filter(seance_tenue())
 
-    def base(*colonnes):
-        q = (db.session.query(*colonnes).select_from(SessionActivite)
-             .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id))
-        return _apply_common_filters(q, flt).filter(seance_tenue())
 
-    def venues(*colonnes):
-        return base(*colonnes).join(PresenceActivite, PresenceActivite.session_id == SessionActivite.id).filter(
-            venue_reelle())
+def venues_comptees(flt, *colonnes):
+    return (seances_comptees(flt, *colonnes)
+            .join(PresenceActivite, PresenceActivite.session_id == SessionActivite.id).filter(venue_reelle()))
 
-    presences, personnes = venues(func.count(PresenceActivite.id),
-                                  func.count(func.distinct(PresenceActivite.participant_id))).one()
+
+#: Places : seulement les séances collectives dont le nombre de places est connu.
+PLACES = func.coalesce(SessionActivite.capacite, AtelierActivite.capacite_defaut)
+JAUGE = (PLACES > 0, SessionActivite.session_type == "COLLECTIF")
+
+
+def mesurer(flt) -> dict:
+    presences, personnes = venues_comptees(
+        flt, func.count(PresenceActivite.id), func.count(func.distinct(PresenceActivite.participant_id))).one()
     # Première venue au centre, toutes activités confondues, puis on ne garde
     # que les personnes comptées ici.
     premieres = (db.session.query(PresenceActivite.participant_id.label("pid"), func.min(date_seance()).label("jour"))
                  .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
                  .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue())
                  .group_by(PresenceActivite.participant_id).subquery())
-    nouvelles = venues(func.count(func.distinct(PresenceActivite.participant_id))).join(
-        premieres, premieres.c.pid == PresenceActivite.participant_id).filter(premieres.c.jour >= debut).scalar()
-    # Places : seulement les séances collectives dont le nombre de places est connu.
-    places = func.coalesce(SessionActivite.capacite, AtelierActivite.capacite_defaut)
-    jauge = (places > 0, SessionActivite.session_type == "COLLECTIF")
-    offertes = base(func.sum(places)).filter(*jauge).scalar() or 0
-    prises = venues(func.count(PresenceActivite.id)).filter(*jauge).scalar() or 0
+    nouvelles = venues_comptees(flt, func.count(func.distinct(PresenceActivite.participant_id))).join(
+        premieres, premieres.c.pid == PresenceActivite.participant_id).filter(
+        premieres.c.jour >= flt.date_from).scalar()
+    offertes = seances_comptees(flt, func.sum(PLACES)).filter(*JAUGE).scalar() or 0
+    prises = venues_comptees(flt, func.count(PresenceActivite.id)).filter(*JAUGE).scalar() or 0
     return {"presences": presences, "personnes": personnes, "nouvelles": nouvelles or 0,
             "places": round(prises / offertes * 100) if offertes else None}
 
 
-def _comparer(valeur: int, avant: int, unite: str = "") -> dict:
+def nouveaux_comparables(avant: date) -> bool:
+    """A-t-on un an d'historique avant la période de comparaison ?
+
+    La première année du logiciel, chaque habitué y paraît « nouveau » : s'y
+    comparer annoncerait une chute des nouvelles personnes qui n'a pas eu lieu.
+    """
+    premiere = (db.session.query(func.min(date_seance())).join(PresenceActivite, PresenceActivite.session_id == SessionActivite.id)
+                .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue()).scalar())
+    if isinstance(premiere, str):  # SQLite rend parfois le minimum sous forme de texte
+        premiere = date.fromisoformat(premiere[:10])
+    return premiere is not None and premiere <= _un_an_avant(avant)
+
+
+TROP_COURT = "Historique trop court pour comparer"
+
+
+def _mesurer(debut: date, fin: date) -> dict:
+    return mesurer(normalize_filters(date_from=debut.isoformat(), date_to=fin.isoformat()))
+
+
+def _comparer(valeur: int, avant: int, unite: str = "", repere: str = "l'an dernier") -> dict:
     ecart = valeur - avant
     if not ecart:
-        return {"sens": "egal", "texte": "Comme l'an dernier"}
+        return {"sens": "egal", "texte": f"Comme {repere}"}
     points = f" point{'s' if abs(ecart) > 1 else ''}" if unite else ""
     return {"sens": "plus" if ecart > 0 else "moins",
-            "texte": f"{abs(ecart)}{points} de {'plus' if ecart > 0 else 'moins'} que l'an dernier"}
+            "texte": f"{abs(ecart):,}".replace(",", "\u202f") + f"{points} de {'plus' if ecart > 0 else 'moins'} "
+                     + (f"qu'{repere}" if repere.startswith("un") else f"que {repere}")}
 
 
 def chiffres(aujourd_hui: date) -> dict | None:
@@ -354,8 +379,10 @@ def chiffres(aujourd_hui: date) -> dict | None:
         # Sans activité l'an dernier (logiciel installé depuis peu), « 234 de
         # plus » serait un faux progrès.
         comparable = avant["presences"] > 0 and avant[cle] is not None
+        trop_court = comparable and cle == "nouvelles" and not nouveaux_comparables(_un_an_avant(debut))
         cartes.append({"nom": nom, "valeur": f"{ici[cle]:,}".replace(",", "\u202f") + unite,
-                       **(_comparer(ici[cle], avant[cle], unite) if comparable else
+                       **({"sens": "", "texte": TROP_COURT} if trop_court else
+                          _comparer(ici[cle], avant[cle], unite) if comparable else
                           {"sens": "", "texte": "Pas de chiffre l'an dernier"})})
     return {"titre": f"{'Le centre' if partout else secteur} depuis la rentrée", "cartes": cartes,
             "lien": url_for("statsimpact.dashboard", date_from=debut.isoformat(), date_to=aujourd_hui.isoformat())}

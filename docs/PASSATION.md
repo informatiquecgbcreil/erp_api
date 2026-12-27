@@ -706,6 +706,16 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
 - **Une venue** se compte comme dans les statistiques
   (`presences_comptees.py`) : ni excusé, ni séance annulée. L'ancienne synthèse
   affiche encore toutes les présences, excusés compris.
+- **Statistiques** : même adresse que l'analyse détaillée
+  (`statsimpact.dashboard`), qui reste ouverte avec `?vue=complete` ; un lien
+  qui porte un onglet ou un regroupement y mène d'office. Le périmètre vient
+  du moteur (`_apply_common_filters`) et les tests comparent chaque chiffre au
+  sien. La comparaison s'arrête au même jour un an plus tôt ; les nouvelles
+  personnes ne se comparent qu'avec un an d'historique avant.
+- **Taux de remplissage** : seulement si le nombre de places est renseigné.
+  L'analyse détaillée suppose 12 places par défaut, pas cet écran.
+- **Ateliers arrêtés** : le moteur les écarte, y compris du passé. L'écran les
+  nomme et propose de les compter.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
 
 Tests : `tests/test_nouvelle_interface.py`,
@@ -713,7 +723,9 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_appel.py`,
 `tests/test_nouvelle_interface_appel_navigateur.py`,
 `tests/test_nouvelle_interface_personnes.py`,
-`tests/test_nouvelle_interface_personnes_navigateur.py`.
+`tests/test_nouvelle_interface_personnes_navigateur.py`,
+`tests/test_nouvelle_interface_statistiques.py`,
+`tests/test_nouvelle_interface_statistiques_navigateur.py`.
 
 ## 8. Développer et mettre à jour
 

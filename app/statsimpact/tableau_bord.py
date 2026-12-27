@@ -200,6 +200,12 @@ def dashboard():
     if not _can_view():
         abort(403)
 
+    from app.nouvelle_interface import statistiques as nouvelle_vue
+    if nouvelle_vue.demandee():
+        from app.aide.contenu import AIDE_STATISTIQUES
+        return render_template("nouvelle/statistiques.html", page=nouvelle_vue.construire(),
+                               AIDE_PAGE=AIDE_STATISTIQUES)
+
     args = request.args
 
     # Robust: normalize_filters supports MultiDict (checklistes) and kwargs-style.

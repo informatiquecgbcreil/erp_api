@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+{% block title %}Statistiques{% endblock %}
+{% macro barres(lignes) %}
+<ul class="ni-barres">
+  {% for x in lignes %}
+  <li{% if x.inconnu %} class="ni-barres__inconnu"{% endif %}>
+    <span>{{ x.nom }}{% if x.marque %} <strong class="ni-marque">{{ x.marque }}</strong>{% endif %}</span>
+    <span class="ni-barres__piste" aria-hidden="true"><span style="--part:{{ x.part }}"></span></span>
+    <span class="ni-barres__nb"><strong>{{ page.nombre(x.nb) }}</strong> {{ x.pc }} %</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% macro ligne_atelier(a, secteurs) %}
+<li>
+  <span><a class="ni-lien" href="{{ a.lien }}">{{ a.nom }}</a>{% if secteurs and a.secteur %} <span class="ni-discret">{{ a.secteur }}</span>{% endif %}</span>
+  <span class="ni-barres__nb"><strong>{{ page.nombre(a.nb) }}</strong> présence{{ 's' if a.nb > 1 }}</span>
+  <span class="ni-barres__piste" aria-hidden="true"><span style="--part:{{ a.part }}"></span></span>
+  <span class="ni-barres__detail">{{ a.details }}.{% if a.compare %} {{ a.compare.texte }}.{% endif %}</span>
+</li>
+{% endmacro %}
+{% block body %}
+{% set f = page.filtre %}
+<div class="ni-page ni-bilan">
+  <header>
+    <h1>Statistiques</h1>
+    <p class="ni-sous-titre"><strong>{{ page.titre }}</strong><br>{{ page.phrase }}</p>
+    {% if page.tout %}<p><a class="ni-lien" href="{{ page.tout }}">Revenir à tous les ateliers</a></p>{% endif %}
+  </header>
+  {% if page.sans_secteur %}<p>Votre compte n'a pas encore de secteur : il n'y a rien à compter. Demandez à la direction de l'indiquer.</p>{% else %}
+  <nav class="ni-periodes" aria-label="Période">
+    <ul>{% for p in page.periodes %}<li><a href="{{ p.lien }}"{% if p.ici %} aria-current="true"{% endif %}>{{ p.nom }}</a></li>{% endfor %}</ul>
+    <details class="ni-creer">
+      <summary>Autres dates{% if f.secteurs | length > 1 %}, secteur{% endif %}, atelier</summary>
+      <form method="get" action="{{ url_for('statsimpact.dashboard') }}">
+        <div class="ni-champs">
+          <label>Du<input type="date" name="date_from" value="{{ f.de }}"></label>
+          <label>Au<input type="date" name="date_to" value="{{ f.a }}"></label>
+          {% if f.secteurs | length > 1 %}<label>Secteur<select name="secteur"><option value="">Tous les secteurs</option>{% for s in f.secteurs %}<option value="{{ s }}"{% if s == f.secteur %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endif %}
+          <label>Atelier<select name="atelier_ids"><option value="">Tous les ateliers</option>
+            {% if f.choisis | length > 1 %}<option value="{{ f.choisis | join(',') }}" selected>Les {{ f.choisis | length }} ateliers choisis</option>{% endif %}
+            {% for a in f.ateliers %}<option value="{{ a.id }}"{% if f.choisis == [a.id] %} selected{% endif %}>{{ a.nom }}{% if f.plusieurs_secteurs and a.secteur %} ({{ a.secteur }}){% endif %}{% if not a.is_active %}, arrêté{% endif %}</option>{% endfor %}</select></label>
+        </div>
+        <button class="ni-bouton ni-bouton--fort" type="submit">Afficher</button>
+      </form>
+    </details>
+  {% if page.arretes_compris %}<p>Les ateliers arrêtés sont comptés. <a class="ni-lien" href="{{ page.sans_arretes }}">Ne plus les compter</a></p>
+  {% elif page.arretes %}<p>{% if page.arretes | length == 1 %}Un atelier arrêté n'est pas compté ici : {{ page.arretes[0] }}.{% else %}{{ page.arretes | length }} ateliers arrêtés ne sont pas comptés ici : {{ page.arretes[:4] | join(', ') }}{{ '…' if page.arretes | length > 4 else '.' }}{% endif %} <a class="ni-lien" href="{{ page.avec_arretes }}">{{ 'Le compter aussi' if page.arretes | length == 1 else 'Les compter aussi' }}</a></p>{% endif %}
+  </nav>
+
+  {% if page.vide %}
+  <section><h2>Aucune présence sur cette période</h2><p>Choisissez une autre période, ou vérifiez que les appels sont faits.</p></section>
+  {% else %}
+  <section aria-label="Chiffres principaux">
+    <dl class="ni-chiffres">
+      {% for c in page.cartes %}
+      <div>
+        <dt>{{ c.nom }}</dt>
+        <dd class="ni-chiffres__valeur">{{ c.valeur }}</dd>
+        {% if c.texte %}<dd>{% if c.sens %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="{{ {'plus': 'M8 13V3M3.5 7.5L8 3l4.5 4.5', 'moins': 'M8 3v10M3.5 8.5L8 13l4.5-4.5', 'egal': 'M3 6h10M3 10h10'}[c.sens] }}"/></svg>{% endif %}{{ c.texte }}</dd>{% endif %}
+        {% if c.detail %}<dd class="ni-discret">{{ c.detail }}</dd>{% endif %}
+      </div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  {% set r = page.rythme %}
+  <section aria-labelledby="ni-rythme">
+    <div class="ni-tete">
+      <h2 id="ni-rythme">Présences par {{ r.pas }}</h2>
+      {% if r.compare %}<p class="ni-legende" aria-hidden="true"><span class="ni-legende__ici">Cette période</span><span class="ni-legende__avant">Un an plus tôt</span></p>{% endif %}
+    </div>
+    <p data-ni-lecture>{{ r.phrase }}</p>
+    <div class="ni-rythme{{ ' ni-rythme--serre' if r.serre }}{{ ' ni-rythme--dense' if r.dense }}{{ ' ni-rythme--longue' if r.longue }}" aria-hidden="true" data-ni-rythme>
+      {% for c in r.colonnes %}
+      <div class="{{ 'ni-repere' if c.repere }}{{ ' ni-jalon' if c.jalon }}" data-phrase="{{ c.phrase }}" title="{{ c.phrase }}">
+        <span class="ni-rythme__colonne">
+          {% if c.nb %}<span class="ni-rythme__barre" style="--part:{{ c.part }}"></span><span class="ni-rythme__nb{{ ' ni-rythme__nb--leve' if c.leve }}" style="--part:{{ c.part_nb }}">{{ page.nombre(c.nb) }}</span>{% endif %}
+          {% if c.avant %}<span class="ni-rythme__avant" style="--part:{{ c.part_avant }}"></span>{% endif %}
+        </span>
+        <span class="ni-rythme__nom">{{ c.court }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <details class="ni-creer">
+      <summary>Voir les nombres</summary>
+      <div class="ni-tableau"><table>
+        <thead><tr><th scope="col">{{ r.pas | capitalize }}</th><th scope="col">Présences</th>{% if r.compare %}<th scope="col">Un an plus tôt</th>{% endif %}</tr></thead>
+        <tbody>{% for c in r.colonnes %}<tr><th scope="row">{{ c.nom }}</th><td>{{ page.nombre(c.nb) }}</td>{% if r.compare %}<td>{{ page.nombre(c.avant) }}</td>{% endif %}</tr>{% endfor %}</tbody>
+      </table></div>
+    </details>
+  </section>
+
+  {% if page.secteurs | length > 1 %}
+  <section aria-labelledby="ni-secteurs">
+    <h2 id="ni-secteurs">Par secteur</h2>
+    <ul class="ni-barres ni-barres--large">
+      {% for x in page.secteurs %}<li>
+        <span>{% if x.lien %}<a class="ni-lien" href="{{ x.lien }}">{{ x.nom }}</a>{% else %}{{ x.nom }}{% endif %}</span>
+        <span class="ni-barres__nb"><strong>{{ page.nombre(x.nb) }}</strong> présence{{ 's' if x.nb > 1 }}</span>
+        <span class="ni-barres__piste" aria-hidden="true"><span style="--part:{{ x.part }}"></span></span>
+        <span class="ni-barres__detail">{{ x.detail }}.</span>
+      </li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% set p = page.publics %}
+  <section aria-labelledby="ni-ateliers">
+    <h2 id="ni-ateliers">{{ 'Dans cet atelier' if page.un_atelier else 'Par atelier' }}</h2>
+    {% if page.ateliers | length > 1 %}<p>Une personne qui fréquente deux ateliers est comptée dans les deux.</p>{% endif %}
+    <ul class="ni-barres ni-barres--large">{% for a in page.ateliers[:page.max_ateliers] %}{{ ligne_atelier(a, f.plusieurs_secteurs) }}{% endfor %}</ul>
+    {% if page.ateliers | length > page.max_ateliers %}
+    <details class="ni-creer"><summary>Voir les {{ page.ateliers | length - page.max_ateliers }} suivants</summary>
+      <ul class="ni-barres ni-barres--large">{% for a in page.ateliers[page.max_ateliers:] %}{{ ligne_atelier(a, f.plusieurs_secteurs) }}{% endfor %}</ul></details>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="ni-publics">
+    <h2 id="ni-publics">Qui vient ?</h2>
+    <p>{{ page.nombre(p.total) }} personne{{ 's' if p.total > 1 }}, chacune comptée une seule fois. <a class="ni-lien" href="{{ page.completer }}">Compléter les informations manquantes</a></p>
+    <div class="ni-publics">
+      <div><h3>Quartiers</h3>{{ barres(p.quartiers) }}</div>
+      <div><h3>Âges</h3>{{ barres(p.ages) }}</div>
+      <div><h3>Femmes et hommes</h3>{{ barres(p.genres) }}</div>
+      <div><h3>Combien de fois sur la période</h3>{{ barres(p.assiduite) }}</div>
+      {% if p.villes | length > 1 %}<div><h3>Villes</h3>{{ barres(p.villes) }}</div>{% endif %}
+      {% if p.types | length > 1 %}<div><h3>Habitants, bénévoles, partenaires</h3>{{ barres(p.types) }}</div>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <section>
+    <h2>Aller plus loin</h2>
+    <ul class="ni-suites">{% for nom, lien in page.suites %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='nouvelle/statistiques.js', v='20261230') }}" defer></script>
+{% endblock %}
