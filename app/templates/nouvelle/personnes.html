@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% block title %}Personnes{% endblock %}
+{% block body %}
+<div class="ni-page ni-personnes">
+  <header class="ni-tete">
+    <h1>Personnes</h1>
+    {% if page.peut_ajouter %}<a class="ni-bouton" href="{{ url_for('participants.new_participant') }}">Ajouter une personne</a>{% endif %}
+  </header>
+  {% if page.sans_secteur %}<p>Votre compte n'a pas encore de secteur : aucune fiche ne peut s'ouvrir. Demandez à la direction de l'indiquer.</p>{% endif %}
+  <form class="ni-quoi" method="get" action="{{ url_for('participants.list_participants') }}" role="search" data-ni-qui="{{ url_for('nouvelle.personnes_chercher') }}">
+    <label for="ni-qui">Prénom, nom, téléphone ou e-mail</label>
+    <input id="ni-qui" name="q" type="search" autocomplete="off" value="{{ page.recherche.q }}">
+    <button class="ni-bouton" type="submit" data-ni-sans-js>Chercher</button>
+  </form>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-cote">
+    <div data-ni-gens>{% with r = page.recherche %}{% include "nouvelle/_personnes_liste.html" %}{% endwith %}</div>
+    <aside class="ni-apercu" aria-label="L'essentiel de la fiche" data-ni-apercu hidden><p>Choisissez une personne : l'essentiel de sa fiche s'affiche ici.</p></aside>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  <section>
+    <h2>Toute la liste</h2>
+    <ul class="ni-suites">
+      <li><a class="ni-lien" href="{{ url_for('participants.list_participants', vue='complete') }}">Liste complète : filtres, exports, familles</a></li>
+      <li><a class="ni-lien" href="{{ url_for('participants.list_participants', naissance='sans') }}">Fiches sans date de naissance</a></li>
+      <li><a class="ni-lien" href="{{ url_for('participants.duplicates') }}">Fiches en double</a></li>
+      {% if not page.sans_secteur %}<li><a class="ni-lien" href="{{ url_for('activite.attestations') }}">Attestations de présence</a></li>{% endif %}
+    </ul>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='nouvelle/personnes.js', v='20261229') }}" defer></script>
+{% endblock %}

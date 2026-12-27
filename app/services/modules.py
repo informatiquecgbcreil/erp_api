@@ -130,6 +130,12 @@ def endpoint_module(endpoint):
         "bilans.inventaire": "ressources",
         "bilans.bilan_senacs_emploi_create": "rh", "bilans.bilan_senacs_emploi_supprimer": "rh",
         "main.assistant_bilan_financeur": "finances",
+        # Nouvelle interface : l'appel et les séances suivent l'outil Présences.
+        "nouvelle.seances": "presences", "nouvelle.appel_noter": "presences",
+        "nouvelle.appel_tous": "presences", "nouvelle.appel_signer": "presences",
+        "nouvelle.appel_chercher": "presences", "nouvelle.appel_ajouter": "presences",
+        "nouvelle.personnes_chercher": "presences", "nouvelle.personne_resume": "presences",
+        "nouvelle.personne_completer": "presences", "nouvelle.personne_inscrire": "presences",
     }
     if endpoint in overrides:
         return overrides[endpoint]

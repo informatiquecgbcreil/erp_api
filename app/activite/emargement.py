@@ -1,7 +1,7 @@
 import os
 import base64
 import secrets
-from datetime import datetime, date
+from datetime import date
 
 from app.utils.dates import utcnow
 
@@ -33,10 +33,6 @@ from app.models import (
 
 from ..rbac import require_perm
 from . import bp
-from .services.docx_utils import (
-    generate_individuel_mensuel_docx,
-)
-from app.services.quartiers import normalize_quartier_for_ville
 from app.services.public_urls import kiosk_public_base_url
 from app.services.consumption import (
     list_materiels_actifs,
@@ -45,7 +41,6 @@ from app.services.consumption import (
     calculate_session_consumption,
     default_individual_materiel_id,
     replace_presence_consumptions,
-    ensure_presence_consumption_from_session_default,
     regenerate_presence_consumptions_for_session,
     clear_presence_consumptions_for_session,
     build_presence_consumption_maps,
@@ -60,7 +55,6 @@ from app.activite.helpers import (
     _collect_session_competences,
     _consumption_period_request_args,
     _deny_activity_access,
-    _ensure_month_capacity,
     _materiel_ids_from_request_form,
     _normalize_note_category,
     _redirect_emargement_with_period,
@@ -209,19 +203,6 @@ def emargement(session_id: int):
         if action == "add_participant":
             nom = (request.form.get("nom") or "").strip()
             prenom = (request.form.get("prenom") or "").strip()
-            from app.services.villes import normaliser as normaliser_ville
-
-            ville = normaliser_ville(request.form.get("ville"))
-            adresse = (request.form.get("adresse") or "").strip() or None
-            email = (request.form.get("email") or "").strip() or None
-            telephone = (request.form.get("telephone") or "").strip() or None
-            from app.services.genre import normaliser as normaliser_genre
-
-            genre = normaliser_genre(request.form.get("genre"))
-            date_naissance = request.form.get("date_naissance") or None
-            type_public = (request.form.get("type_public") or "H").strip().upper() or "H"
-            quartier_id = request.form.get("quartier_id") or None
-
             if not nom or not prenom:
                 flash("Nom et prénom obligatoires.", "danger")
                 return _redirect_emargement_with_period(session_id)
@@ -243,52 +224,25 @@ def emargement(session_id: int):
                     flash("Des fiches proches existent déjà : vérifiez avant de créer un doublon.", "warning")
                     return _redirect_emargement_with_period(session_id)
 
-            dn = None
-            if date_naissance:
-                try:
-                    dn = datetime.strptime(date_naissance, "%Y-%m-%d").date()
-                except Exception:
-                    dn = None
-
-            qid = normalize_quartier_for_ville(ville, quartier_id)
-
-            p = Participant(
-                nom=nom,
-                prenom=prenom,
-                ville=ville,
-                adresse=adresse,
-                email=email,
-                telephone=telephone,
-                genre=genre,
-                date_naissance=dn,
-                quartier_id=qid,
-                type_public=type_public,
-                created_secteur=s.secteur,
-            )
-            db.session.add(p)
-            db.session.commit()
+            from app.services.pointage import creer_fiche
+            p = creer_fiche(s, request.form)
             flash("Le participant a bien été créé.", "success")
             return redirect(url_for("activite.emargement", session_id=session_id, highlight=p.id))
 
         if action == "delete_presence":
-            from app.services.audit import journaliser
-
             presence_id = request.form.get("presence_id", type=int)
             pr = PresenceActivite.query.filter_by(id=presence_id, session_id=session_id).first() if presence_id else None
             if not pr:
                 flash("Présence introuvable pour cette séance.", "danger")
                 return _redirect_emargement_with_period(session_id)
-            cible = f"participant #{pr.participant_id}"
-            db.session.delete(pr)
-            db.session.commit()
-            journaliser("presence.delete", cible=f"session #{session_id} · {cible}")
+            from app.services.pointage import retirer_presence
+            retirer_presence(pr)
             flash("Présence retirée.", "success")
             return _redirect_emargement_with_period(session_id)
 
         if action in {"valider_presence", "valider_toutes"}:
-            from app.models import ORIGINE_PERSONNEL, ORIGINES_A_VALIDER
-            from app.services.audit import journaliser
-            from app.utils.dates import utcnow
+            from app.models import ORIGINES_A_VALIDER
+            from app.services.pointage import valider_presences
             if action == "valider_presence":
                 presence_id = request.form.get("presence_id", type=int)
                 cibles = PresenceActivite.query.filter_by(id=presence_id, session_id=session_id).all() if presence_id else []
@@ -298,19 +252,8 @@ def emargement(session_id: int):
             else:
                 cibles = (PresenceActivite.query.filter_by(session_id=session_id)
                           .filter(PresenceActivite.origine.in_(ORIGINES_A_VALIDER)).all())
-            validees = []
-            for pr in cibles:
-                if pr.origine in ORIGINES_A_VALIDER:
-                    validees.append((pr.participant_id, pr.origine))
-                    pr.origine = ORIGINE_PERSONNEL
-                    pr.validee_par_user_id = current_user.id
-                    pr.validee_le = utcnow()
-            db.session.commit()
-            for participant_id, origine in validees:
-                # Valider ouvre la modification de la fiche au secteur : tracé.
-                journaliser("presence.valider", cible=f"session #{session_id} · participant #{participant_id}",
-                            details={"origine": origine})
-            flash(f"{len(validees)} présence(s) validée(s).", "success")
+            nb = valider_presences(s, cibles)
+            flash(f"{nb} présence(s) validée(s).", "success")
             return _redirect_emargement_with_period(session_id)
 
         if action == "update_presence_type":
@@ -355,63 +298,14 @@ def emargement(session_id: int):
                 flash(str(error), "danger")
                 return _redirect_emargement_with_period(session_id)
 
-            # Pointer quelqu'un que le secteur ne suivait pas encore lui ouvre la
-            # fiche : c'est voulu (l'animateur l'accueille), mais c'est tracé.
-            from app.services.access_scope import participant_allowed
-            hors_secteur = not participant_allowed(participant, valide=True)
-
+            from app.services.pointage import enregistrer_presence
             try:
-                pr = PresenceActivite.query.filter_by(session_id=session_id, participant_id=participant.id).first()
-                if pr:
-                    # Re-pointée par le personnel : une présence de kiosque ou
-                    # d'origine indéterminée devient validée (et tracée).
-                    from app.models import ORIGINE_PERSONNEL, ORIGINES_A_VALIDER
-                    if pr.origine in ORIGINES_A_VALIDER:
-                        from app.utils.dates import utcnow
-                        pr.validee_par_user_id = current_user.id
-                        pr.validee_le = utcnow()
-                        hors_secteur = True  # la validation ouvre l'accès : journalisée
-                    pr.origine = ORIGINE_PERSONNEL
-                    pr.motif = motif
-                    pr.motif_autre = motif_autre
-                    pr.presence_type = presence_type
-                    if sig_path:
-                        pr.signature_path = sig_path
-                else:
-                    pr = PresenceActivite(
-                        session_id=session_id,
-                        participant_id=participant.id,
-                        motif=motif,
-                        motif_autre=motif_autre,
-                        presence_type=presence_type,
-                        signature_path=sig_path,
-                    )
-                    db.session.add(pr)
-                db.session.flush()
-                if materiel_individuel_ids:
-                    replace_presence_consumptions(
-                        pr,
-                        materiel_ids=materiel_individuel_ids,
-                        quantite=quantite_individuelle or 1,
-                        mode_calcul="manuel_emargement",
-                    )
-                elif default_individual_materiel_id(s):
-                    ensure_presence_consumption_from_session_default(pr)
-                db.session.commit()
-            except Exception:
-                db.session.rollback()
+                enregistrer_presence(
+                    s, participant, presence_type=presence_type, motif=motif, motif_autre=motif_autre,
+                    signature_path=sig_path, materiel_ids=materiel_individuel_ids, quantite=quantite_individuelle)
+            except SQLAlchemyError:
                 flash("Impossible d'enregistrer l'émargement (conflit ou erreur).", "danger")
                 return _redirect_emargement_with_period(session_id)
-
-            if s.session_type == "INDIVIDUEL_MENSUEL" and s.rdv_date:
-                _ensure_month_capacity(atelier, s)
-                generate_individuel_mensuel_docx(app=current_app, atelier=atelier, annee=s.rdv_date.year, mois=s.rdv_date.month)
-
-            if hors_secteur:
-                from app.services.audit import journaliser
-                journaliser("presence.hors_secteur",
-                            cible=f"session #{session_id} · participant #{participant.id}",
-                            details={"secteur_seance": s.secteur, "secteur_fiche": participant.created_secteur})
             flash("Émargement enregistré.", "success")
             return _redirect_emargement_with_period(session_id)
 
@@ -513,6 +407,12 @@ def emargement(session_id: int):
             db.session.commit()
             flash("Note ajoutée au passeport.", "success")
             return _redirect_emargement_with_period(session_id, highlight=participant.id)
+
+    from app.nouvelle_interface import appel as nouvel_appel
+    if nouvel_appel.demande():
+        from app.aide.contenu import AIDE_PAGES
+        return render_template("nouvelle/appel.html", seance=nouvel_appel.page(s), feuille=nouvel_appel.feuille(s),
+                               AIDE_PAGE=AIDE_PAGES["nouvelle.appel_noter"])
 
     # ---- GET context ----
     participants = Participant.query.order_by(Participant.nom.asc(), Participant.prenom.asc()).limit(500).all()

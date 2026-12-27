@@ -118,7 +118,8 @@
 
   document.querySelectorAll('[data-ni-filtre]').forEach(function (champ) {
     var zone = parId(champ.getAttribute('data-ni-filtre')), compte = document.querySelector('[data-ni-compte]');
-    var depart = compte ? compte.textContent : '';
+    var depart = compte ? compte.textContent : '', atelier = champ.getAttribute('data-ni-mot') === 'atelier';
+    var un = atelier ? ' atelier trouvé' : ' page trouvée', plusieurs = atelier ? ' ateliers trouvés' : ' pages trouvées';
     champ.addEventListener('input', function () {
       var mots = decouper(champ.value), total = 0;
       zone.querySelectorAll('section').forEach(function (theme) {
@@ -131,7 +132,7 @@
         total += ici;
       });
       if (compte) {
-        compte.textContent = !mots.length ? depart : total ? total + (total > 1 ? ' pages trouvées' : ' page trouvée') : 'Aucune page trouvée. Essayez un autre mot.';
+        compte.textContent = !mots.length ? depart : total ? total + (total > 1 ? plusieurs : un) : 'Aucun' + (atelier ? '' : 'e') + un + '. Essayez un autre mot.';
       }
     });
   });

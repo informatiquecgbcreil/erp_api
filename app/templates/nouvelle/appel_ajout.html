@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% block title %}Quelqu'un en plus{% endblock %}
+{% block body %}
+<div class="ni-page ni-ajout">
+  <header>
+    <a class="ni-lien" href="{{ url_for('activite.emargement', session_id=seance.id) }}">Retour à l'appel</a>
+    <h1>Quelqu'un en plus</h1>
+    <p class="ni-sous-titre">{{ seance.nom }}{% if seance.phrase %}, {{ seance.phrase }}{% endif %}</p>
+  </header>
+  {% include "nouvelle/_appel_ajout.html" %}
+</div>
+{% endblock %}

@@ -43,6 +43,59 @@ AIDE_PAGES: dict[str, dict] = {
         ],
         "astuce": "Le bouton « Ancienne interface », en bas du menu, vous ramène à la présentation habituelle à tout moment.",
     },
+    "nouvelle.seances": {
+        "titre": "Séances",
+        "resume": "Vos séances d'aujourd'hui, les appels oubliés, les deux semaines à venir et la liste de vos ateliers.",
+        "etapes": [
+            "Touchez une séance du jour pour faire l'appel. En couleur foncée : l'appel n'est pas commencé.",
+            "« Appels oubliés » liste les séances passées des douze derniers mois sans aucune présence : elles manquent dans vos chiffres.",
+            "« Recopier une feuille papier » ouvre la saisie en grille : un mois entier d'un atelier sur un seul écran.",
+            "Un atelier ouvre toutes ses séances : c'est là qu'on en ajoute.",
+        ],
+        "astuce": "Une séance qui n'a pas eu lieu ? Annulez-la depuis son atelier : elle quittera les appels oubliés sans fausser les chiffres.",
+    },
+    # L'appel partage l'adresse de l'émargement : sa fiche est rangée sous son geste principal.
+    "nouvelle.appel_noter": {
+        "titre": "L'appel",
+        "resume": "Un appui sur un nom pour noter une personne présente, un second pour annuler. Tout s'enregistre aussitôt.",
+        "etapes": [
+            "Les personnes inscrites sont en haut ; en dessous, celles qui sont venues récemment sans inscription.",
+            "« Autre cas » : en retard, excusé, faire signer, ou retirer de l'appel. C'est aussi là que se lisent l'inscription et le règlement.",
+            "« Quelqu'un en plus » cherche une personne dans tout le centre, ou crée sa fiche : elle est aussitôt notée présente.",
+            "« Terminer l'appel » vous ramène à votre journée. Rien d'autre à valider.",
+        ],
+        "astuce": "Une présence signée ou précisée par un motif ne s'efface pas d'un simple appui : il faut passer par « Autre cas ». Matériel, modules et bilan sont dans la feuille complète, en bas de page.",
+    },
+    "nouvelle.appel_chercher": {
+        "titre": "Quelqu'un en plus",
+        "resume": "Ajoutez à l'appel une personne qui n'était pas attendue, connue du centre ou non.",
+        "etapes": [
+            "Tapez son prénom, son nom ou son téléphone, puis touchez « Présent » à côté de la bonne personne.",
+            "Personne ne correspond ? « Créer sa fiche » demande seulement un prénom et un nom.",
+        ],
+        "astuce": "Si l'application vous montre un nom proche, vérifiez : deux fiches pour une même personne faussent les statistiques.",
+    },
+    # Mêmes adresses que l'annuaire et la synthèse : leurs fiches d'aide sont rangées sous un geste.
+    "nouvelle.personnes_chercher": {
+        "titre": "Personnes",
+        "resume": "Retrouvez quelqu'un par son prénom, son nom, son téléphone ou son e-mail. Sans recherche, la page montre les personnes venues récemment.",
+        "etapes": [
+            "Tapez les premières lettres, dans n'importe quel ordre : les accents et les majuscules ne comptent pas.",
+            "Sur un grand écran, un clic affiche l'essentiel à droite ; « Ouvrir la fiche » montre le reste. Sur un téléphone, la fiche s'ouvre directement.",
+            "Personne ne correspond ? « Ajouter » reprend le nom que vous venez de taper.",
+        ],
+        "astuce": "« Suivies par un autre secteur » montre les personnes déjà connues du centre dont la fiche ne vous est pas ouverte : n'en créez pas une deuxième. Les filtres et les exports sont dans la liste complète, en bas de page.",
+    },
+    "nouvelle.personne_resume": {
+        "titre": "La fiche d'une personne",
+        "resume": "Comment la joindre, ses venues, ses inscriptions, ses acquis, et ce qui manque sur sa fiche.",
+        "etapes": [
+            "« À compléter » ne demande que les informations absentes. Pour corriger une information déjà notée, passez par « Modifier ».",
+            "Les barres montrent ses venues mois par mois : un creux se repère d'un coup d'œil.",
+            "« Inscrire à » propose vos ateliers et leurs prochaines séances. Si c'est complet, la personne passe en liste d'attente.",
+        ],
+        "astuce": "Les venues comptées sont celles des statistiques : une absence excusée ou une séance annulée n'en est pas une. Notes, questionnaires, famille et règlements sont dans la fiche complète, en bas de page.",
+    },
     "nouvelle.toutes_les_pages": {
         "titre": "Toutes les pages",
         "resume": "La liste de toutes les pages auxquelles vous avez droit, rangées par thème.",

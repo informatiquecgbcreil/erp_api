@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+{% import "_genre.html" as genre_nv with context %}
+{% block title %}Ajouter une personne{% endblock %}
+{% block body %}
+{% set sa = page.saisie %}
+<div class="ni-page ni-ajouter">
+  <header>
+    <a class="ni-lien" href="{{ url_for('participants.list_participants') }}">Retour aux personnes</a>
+    <h1>Ajouter une personne</h1>
+    <p class="ni-sous-titre">Un prénom et un nom suffisent. Le reste peut attendre.</p>
+  </header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur" role="alert">{{ page.probleme }}</p>{% endif %}
+  {% if page.proches %}
+  <section class="ni-suite" aria-labelledby="ni-proches" role="alert">
+    <h2 id="ni-proches">Cette personne a peut-être déjà une fiche</h2>
+    <p>Deux fiches pour une même personne faussent les statistiques. Vérifiez avant de créer.</p>
+    <ul class="ni-liste">
+      {% for g in page.proches %}
+      <li><div><strong>{{ g.nom }}</strong>{% if g.detail %}<br>{{ g.detail }}{% endif %}{% if g.secteur %}<br>Secteur {{ g.secteur }}{% endif %}</div>
+        {% if g.lien %}<a class="ni-bouton" href="{{ g.lien }}">C'est cette personne</a>{% else %}<span>Si c'est elle, notez-la présente depuis l'appel : sa fiche s'ouvrira à vous.</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <form method="post" class="ni-formulaire">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if page.proches %}<input type="hidden" name="force_creation" value="1">{% endif %}
+    <div class="ni-champs">
+      <label>Prénom<input name="prenom" required autocomplete="off" maxlength="120" value="{{ sa.prenom or '' }}"></label>
+      <label>Nom<input name="nom" required autocomplete="off" maxlength="120" value="{{ sa.nom or '' }}"></label>
+      <label>Téléphone<input type="tel" name="telephone" autocomplete="off" maxlength="60" value="{{ sa.telephone or '' }}"></label>
+      <label>E-mail<input type="email" name="email" autocomplete="off" maxlength="180" value="{{ sa.email or '' }}"></label>
+    </div>
+    <h2>Pour les bilans</h2>
+    <div class="ni-champs">
+      <label>Date de naissance<input type="date" name="date_naissance" min="1900-01-01" value="{{ sa.date_naissance or '' }}"></label>
+      <label>Genre{{ genre_nv.champ(sa.genre or none) }}</label>
+      <label>Ville<input name="ville" autocomplete="off" maxlength="120" list="ni-villes" value="{{ sa.ville or '' }}" data-ville-input></label>
+      <datalist id="ni-villes">{% for v in valeurs_deja_saisies('Participant', 'ville') %}<option value="{{ v }}">{% endfor %}</datalist>
+      <label>Quartier<select name="quartier_id" data-quartier-select><option value="">Je ne sais pas</option>{% for q in page.quartiers %}<option value="{{ q.id }}" data-ville="{{ q.ville }}"{% if sa.quartier_id == q.id | string %} selected{% endif %}>{{ q.nom }} ({{ q.ville }})</option>{% endfor %}</select></label>
+      <label>Adresse<input name="adresse" autocomplete="off" maxlength="255" value="{{ sa.adresse or '' }}"></label>
+      {% if page.secteurs %}<label>Secteur qui suit la personne<select name="created_secteur"><option value="">À préciser</option>{% for s in page.secteurs %}<option value="{{ s }}"{% if sa.created_secteur == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endif %}
+      <label>La personne est<select name="type_public">{% for code, nom in [('H', 'Habitant'), ('B', 'Bénévole'), ('S', 'Salarié'), ('P', 'Partenaire'), ('A', 'Autre')] %}<option value="{{ code }}"{% if (sa.type_public or 'H') == code %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label>
+    </div>
+    <h2>Photos et vidéos</h2>
+    <div class="ni-champs">
+      <label>Demandez-lui si elle accepte d'y figurer<select name="droit_image_statut">{% for code, nom in [('non_renseigne', 'Pas encore demandé'), ('accepte', 'La personne accepte'), ('refuse', 'La personne refuse')] %}<option value="{{ code }}"{% if (sa.droit_image_statut or 'non_renseigne') == code %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label>
+    </div>
+    <p>La date et votre nom sont enregistrés avec sa réponse : c'est la preuve qu'on lui a posé la question.</p>
+    <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">{{ 'Ce n’est aucune de ces personnes : créer la fiche' if page.proches else 'Créer la fiche' }}</button></div>
+  </form>
+  <p><a class="ni-lien" href="{{ page.complete }}">Formulaire complet</a></p>
+</div>
+{% endblock %}

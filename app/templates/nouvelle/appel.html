@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block title %}Appel : {{ seance.nom }}{% endblock %}
+{% block body %}
+<div class="ni-page ni-appel" data-complete="{{ seance.complete }}">
+  <header>
+    <a class="ni-lien" href="{{ seance.retour }}">{{ seance.retour_nom }}</a>
+    <h1>{{ seance.nom }}</h1>
+    {% if seance.phrase %}<p class="ni-sous-titre">{{ seance.phrase }}</p>{% endif %}
+    {% if seance.annulee %}<p><strong>Cette séance est annulée :</strong> elle ne compte pas dans les statistiques, même si vous notez des présences.</p>
+    {% elif seance.a_venir %}<p><strong>Cette séance n'a pas encore eu lieu.</strong> Les présences notées compteront à partir de sa date.</p>{% endif %}
+    {% if not seance.peut_noter %}<p>Vous pouvez lire cette feuille, pas la modifier.</p>{% endif %}
+  </header>
+  <p class="ni-message" role="status" data-ni-message hidden></p>
+  <div id="ni-appel" class="ni-appel__liste">{% include "nouvelle/_appel_liste.html" %}</div>
+  <section class="ni-fin">
+    {% if seance.peut_noter %}
+    <div class="ni-fin__geste">
+      <p>Tout est enregistré au fur et à mesure. Une personne que vous ne notez pas compte comme non venue.</p>
+      <a class="ni-bouton ni-bouton--fort" href="{{ seance.retour }}">Terminer l'appel</a>
+    </div>
+    {% endif %}
+    <h2>Pour cette séance</h2>
+    <ul class="ni-suites">{% for nom, lien in seance.suites %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul>
+  </section>
+</div>
+
+{% if seance.peut_noter %}
+<dialog class="ni-fenetre ni-ajout" id="ni-ajout" aria-labelledby="ni-ajout-titre">
+  <div class="ni-fenetre__tete"><h2 id="ni-ajout-titre">Quelqu'un en plus</h2><button type="button" class="ni-bouton" data-ni-fermer>Fermer</button></div>
+  <p class="ni-message" role="status" data-ni-message hidden></p>
+  <div data-ni-ajout>{% include "nouvelle/_appel_ajout.html" %}</div>
+</dialog>
+<dialog class="ni-fenetre ni-signer" id="ni-signer" aria-labelledby="ni-signer-titre">
+  <div class="ni-fenetre__tete"><h2 id="ni-signer-titre">Signature</h2><button type="button" class="ni-bouton" data-ni-fermer>Fermer</button></div>
+  <p class="ni-message" role="status" data-ni-message hidden></p>
+  <form method="post" action="{{ url_for('nouvelle.appel_signer', session_id=seance.id) }}" data-ni-signature>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="participant_id">
+    <input type="hidden" name="signature_data">
+    <p>Signez dans le cadre, au doigt, au stylet ou à la souris.</p>
+    <canvas width="900" height="300" aria-label="Cadre de signature"></canvas>
+    <div class="ni-gestes"><button class="ni-bouton" type="button" data-ni-effacer>Effacer</button><button class="ni-bouton ni-bouton--fort" type="submit">Valider la signature</button></div>
+  </form>
+</dialog>
+{% endif %}
+<script src="{{ url_for('static', filename='nouvelle/appel.js', v='20261229') }}" defer></script>
+{% endblock %}

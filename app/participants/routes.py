@@ -330,6 +330,11 @@ def _quality_flags_for_participant(p: Participant) -> list[str]:
 @login_required
 @require_perm("participants:view")
 def list_participants():
+    from app.nouvelle_interface import personnes as nouvelle_vue
+    if nouvelle_vue.liste_demandee():
+        from app.aide.contenu import AIDE_PAGES
+        return render_template("nouvelle/personnes.html", page=nouvelle_vue.page_liste(),
+                               AIDE_PAGE=AIDE_PAGES["nouvelle.personnes_chercher"])
 
     q = (request.args.get("q") or "").strip()
     scope = (request.args.get("scope") or "").strip()
@@ -888,6 +893,12 @@ def synthese_participant(participant_id: int):
     if not _can_read_participant(participant) or not _can_see_participant(participant):
         abort(403)
 
+    from app.nouvelle_interface import personnes as nouvelle_vue
+    if nouvelle_vue.fiche_demandee():
+        from app.aide.contenu import AIDE_PAGES
+        return render_template("nouvelle/personne.html", f=nouvelle_vue.fiche(participant),
+                               AIDE_PAGE=AIDE_PAGES["nouvelle.personne_resume"])
+
     session_date = db.func.coalesce(SessionActivite.rdv_date, SessionActivite.date_session)
 
     presences_base = (
@@ -1247,24 +1258,33 @@ def synthese_participant(participant_id: int):
 @login_required
 @require_perm("participants:edit")
 def new_participant():
+    from app.nouvelle_interface import personnes as nouvelle_vue
+    nouvelle = nouvelle_vue.ajout_demande()
+
+    def refuser(message):
+        if nouvelle:  # la saisie reste à l'écran
+            return render_template("nouvelle/personne_ajouter.html", page=nouvelle_vue.page_ajout(request.form, probleme=message))
+        flash(message, "err")
+        return redirect(url_for("participants.new_participant"))
 
     if request.method == "POST":
         nom = (request.form.get("nom") or "").strip()
         prenom = (request.form.get("prenom") or "").strip()
         if not nom or not prenom:
-            flash("Le nom et le prénom sont obligatoires.", "err")
-            return redirect(url_for("participants.new_participant"))
+            return refuser("Le nom et le prénom sont obligatoires.")
 
         email = (request.form.get("email") or "").strip() or None
         if email and ("@" not in email or "." not in email.rsplit("@", 1)[-1]):
-            flash("Adresse e-mail invalide (ex. nom@domaine.fr).", "err")
-            return redirect(url_for("participants.new_participant"))
+            return refuser("Adresse e-mail invalide (ex. nom@domaine.fr).")
 
         # Anti-doublon : avant de créer, on propose les fiches ressemblantes.
         # « force_creation=1 » (bouton « Créer quand même ») passe outre.
         if (request.form.get("force_creation") or "") != "1":
             from app.services.doublons import candidats_doublons
             candidats = candidats_doublons(nom, prenom)
+            if candidats and nouvelle:
+                return render_template("nouvelle/personne_ajouter.html",
+                                       page=nouvelle_vue.page_ajout(request.form, proches=candidats))
             if candidats:
                 quartiers = Quartier.query.order_by(Quartier.ville.asc(), Quartier.nom.asc()).all()
                 return render_template(
@@ -1323,8 +1343,16 @@ def new_participant():
         db.session.commit()
         from app.services.audit import journaliser
         journaliser("participant.create", cible=f"participant #{p.id}")
+        if nouvelle:
+            flash(f"La fiche de {p.prenom} {p.nom} est créée.", "ok")
+            # Un compte sans secteur peut créer une fiche sans pouvoir l'ouvrir ensuite.
+            return redirect(url_for("participants.synthese_participant", participant_id=p.id)
+                            if nouvelle_vue.peut_ouvrir(p) else url_for("participants.list_participants"))
         flash("Le participant a bien été créé.", "ok")
         return redirect(url_for("participants.edit_participant", participant_id=p.id))
+
+    if nouvelle:
+        return render_template("nouvelle/personne_ajouter.html", page=nouvelle_vue.page_ajout())
 
     quartiers = Quartier.query.order_by(Quartier.ville.asc(), Quartier.nom.asc()).all()
     titre_sejour_options = _active_reference_options(InsertionTitreSejourTypeRef, legacy_column="titre_sejour_type")

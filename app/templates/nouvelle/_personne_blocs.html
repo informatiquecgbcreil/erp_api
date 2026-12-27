@@ -1,0 +1,20 @@
+{#- Les morceaux communs à l'aperçu et à la fiche. -#}
+{% macro contacts(f) %}
+<ul class="ni-contacts">
+  {% if f.telephone %}<li>{% if f.appeler %}<a class="ni-lien" href="tel:{{ f.appeler }}">{{ f.telephone }}</a>{% else %}{{ f.telephone }}{% endif %}</li>{% endif %}
+  {% if f.email %}<li><a class="ni-lien" href="mailto:{{ f.email }}">{{ f.email }}</a></li>{% endif %}
+  {% if not f.telephone and not f.email %}<li>Ni téléphone ni e-mail</li>{% endif %}
+</ul>
+{% endmacro %}
+{% macro ateliers(f, max=99) %}
+<ul class="ni-liste">
+  {% for a in f.parcours.ateliers[:max] %}<li><div><strong>{{ a.nom }}</strong><br>{{ a.nb }} venue{{ 's' if a.nb > 1 }}, la dernière {{ a.derniere if a.derniere in ("aujourd'hui", 'hier') else 'le ' ~ a.derniere }}</div></li>{% endfor %}
+</ul>
+{% if f.parcours.ateliers | length > max %}<p>Et {{ f.parcours.ateliers | length - max }} autre{{ 's' if f.parcours.ateliers | length - max > 1 }}.</p>{% endif %}
+{% endmacro %}
+{% macro acquis(f, max=99) %}
+{% if f.acquis.sait %}<ul class="ni-acquis">{% for c in f.acquis.sait[:max] %}<li>{{ c }}</li>{% endfor %}</ul>
+{% if f.acquis.sait | length > max %}<p>Et {{ f.acquis.sait | length - max }} autre{{ 's' if f.acquis.sait | length - max > 1 }}.</p>{% endif %}
+{% elif not f.acquis.en_cours %}<p>Aucun acquis évalué pour le moment.</p>{% endif %}
+{% if f.acquis.en_cours %}<p>{{ 'En cours' if f.acquis.sait else 'Rien d’acquis encore, mais en cours' }} : {{ f.acquis.en_cours[:max] | join(', ') }}{{ '…' if f.acquis.en_cours | length > max }}.</p>{% endif %}
+{% endmacro %}

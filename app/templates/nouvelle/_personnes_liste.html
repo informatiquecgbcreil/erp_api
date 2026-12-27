@@ -1,0 +1,25 @@
+{#- Ce qui change à chaque lettre tapée : renvoyé seul par « personnes_chercher ». -#}
+{% set n = r.gens | length %}
+<h2>{% if r.recentes %}Personnes venues récemment{% elif n %}{{ n }}{{ ' premières' if r.encore }} personne{{ 's' if n > 1 }}{{ ' trouvées' if n > 1 else ' trouvée' }}{% else %}Personne à ce nom{% endif %}</h2>
+{% if n %}
+<ul class="ni-trouvees">
+  {% for g in r.gens %}
+  <li><a href="{{ g.lien }}" data-ni-personne="{{ url_for('nouvelle.personne_resume', participant_id=g.id) }}">
+    <span><strong>{{ g.nom }}</strong>{% if g.detail %}<span>{{ g.detail }}</span>{% endif %}</span>
+    <span>{{ g.venue }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% if r.encore %}<p>D'autres personnes correspondent : ajoutez une lettre ou le nom de famille.</p>{% endif %}
+{% elif r.recentes %}<p>Aucune venue notée pour le moment. Tapez un nom pour chercher une fiche.</p>
+{% else %}<p>Aucune fiche {{ 'à ouvrir ' if r.ailleurs }}pour « {{ r.q }} ». Vérifiez l'orthographe{% if r.peut_ajouter and not r.ailleurs %}, ou ajoutez cette personne{% endif %}.</p>{% endif %}
+{% if r.ailleurs %}
+<h3>Suivies par un autre secteur</h3>
+<p>Ces fiches existent déjà : n'en créez pas une deuxième. Elles s'ouvriront à vous dès que la personne sera notée présente à une séance de votre secteur.</p>
+<ul class="ni-liste">
+  {% for g in r.ailleurs %}<li><div><strong>{{ g.nom }}</strong>{% if g.detail %}<br>{{ g.detail }}{% endif %}</div>{% if g.secteur %}<span>{{ g.secteur }}</span>{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% if r.peut_ajouter and not r.recentes %}
+<p><a class="ni-bouton" href="{{ url_for('participants.new_participant', **r.ajout) }}">{{ 'Ajouter ' ~ r.ajout.prenom ~ ' ' ~ r.ajout.nom if r.ajout.nom and not n else 'Ajouter une autre personne' if n or r.ailleurs else 'Ajouter cette personne' }}</a></p>
+{% endif %}

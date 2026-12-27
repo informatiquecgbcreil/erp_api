@@ -41,6 +41,7 @@ et la comparaison échouerait de nouveau, exactement comme sur SQLite.
 """
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from sqlalchemy import event
@@ -253,3 +254,35 @@ def filtre_mots(query, texte, colonnes, *, moteur=None, max_mots: int = 4):
         motif = f"%{mot}%"
         query = query.filter(db.or_(*[c.like(motif) for c in colonnes_normalisees]))
     return query
+
+
+_NUMERO = re.compile(r"[\d\s.+()/-]+")
+
+
+def _chiffres_du_numero(texte: str) -> str:
+    """« 06 55 50 10 03 », « 0655501003 », « +33 6 55 50 10 03 » -> « 655501003 »."""
+    chiffres = re.sub(r"\D", "", texte)
+    if texte.strip().startswith(("+33", "0033")):
+        chiffres = chiffres.removeprefix("00").removeprefix("33")
+    return chiffres.removeprefix("0")
+
+
+def filtre_personnes(query, texte, *, email: bool = False):
+    """Une personne par son nom ou son téléphone, quelle que soit la façon de l'écrire.
+
+    Le numéro est comparé chiffre à chiffre : dicté d'un trait à l'accueil,
+    il restait introuvable s'il avait été enregistré avec des espaces.
+    """
+    from app.extensions import db
+    from app.models import Participant
+    chiffres = _chiffres_du_numero(texte or "")
+    if len(chiffres) >= 3 and _NUMERO.fullmatch(texte or ""):
+        numero = db.func.coalesce(Participant.telephone, "")
+        for signe in (" ", ".", "-", "/", "(", ")", "\u00a0", "\u202f"):
+            numero = db.func.replace(numero, signe, "")
+        return query.filter(numero.like(f"%{chiffres}%"))
+    if email and "@" in (texte or ""):
+        # Tel quel : filtre_mots retire les « _ » du mot cherché, pas de l'adresse.
+        return query.filter(db.func.lower(Participant.email).contains(texte.strip().lower(), autoescape=True))
+    colonnes = [Participant.nom, Participant.prenom, Participant.telephone]
+    return filtre_mots(query, texte, colonnes + [Participant.email] if email else colonnes)
