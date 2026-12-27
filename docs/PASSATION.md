@@ -687,10 +687,20 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
 - **Une page du menu = le droit que sa route exige** (`menu.py`). Nouvelle page
   dans l'ancien menu = une ligne dans `THEMES`. Les tests ouvrent chaque lien,
   rôle par rôle et droit par droit, et vérifient que rien ne s'est perdu.
+- **L'appel** a la même adresse que la feuille d'émargement
+  (`activite.emargement`) ; celle-ci reste ouverte avec `?vue=complete`, et on
+  y revient après chaque enregistrement (`appel.garder_la_feuille_complete`).
+- **Une présence s'écrit à un seul endroit** : `app/services/pointage.py`,
+  pour les deux écrans. Un simple appui ne retire jamais une présence signée,
+  motivée ou avec du matériel saisi à la main (`presence_simple`).
+- **« Absent » n'est pas un statut enregistré** : est absente la personne
+  attendue sans présence, comme dans le reste de l'application.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
 
 Tests : `tests/test_nouvelle_interface.py`,
-`tests/test_nouvelle_interface_navigateur.py`.
+`tests/test_nouvelle_interface_navigateur.py`,
+`tests/test_nouvelle_interface_appel.py`,
+`tests/test_nouvelle_interface_appel_navigateur.py`.
 
 ## 8. Développer et mettre à jour
 

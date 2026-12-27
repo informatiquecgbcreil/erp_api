@@ -1,0 +1,60 @@
+{#- Chercher, puis créer si besoin. Même contenu dans la fenêtre et en page entière. -#}
+{% import "_genre.html" as genre_nv with context %}
+{% set aj = ajout or {} %}
+{% set sa = aj.saisie or {} %}
+<form class="ni-quoi" method="get" action="{{ url_for('nouvelle.appel_chercher', session_id=seance.id) }}" role="search" data-ni-chercher>
+  <label for="ni-qui">Son prénom, son nom ou son téléphone</label>
+  <input id="ni-qui" name="q" type="search" autocomplete="off" value="{{ aj.q or '' }}">
+  <button class="ni-bouton" type="submit" data-ni-sans-js>Chercher</button>
+</form>
+<div class="ni-trouves" data-ni-trouves>
+  {% macro choix(gens) %}
+  <ul class="ni-liste">
+    {% for g in gens %}
+    <li><div><strong>{{ g.nom }}</strong>{% if g.detail %}<br>{{ g.detail }}{% endif %}</div>
+      {% if g.note %}<span>Déjà dans l'appel : {{ g.note | lower }}</span>{% else %}
+      <form method="post" action="{{ url_for('nouvelle.appel_noter', session_id=seance.id) }}" data-ni-appel>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="participant_id" value="{{ g.id }}">
+        <button class="ni-bouton" type="submit" name="etat" value="present">Présent<span class="sr-only"> : {{ g.nom }}</span></button>
+      </form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endmacro %}
+  {% if aj.probleme %}<p class="ni-message ni-message--erreur">{{ aj.probleme }}</p>{% endif %}
+  {% if aj.proches %}
+    <h3>Est-ce l'une de ces personnes ?</h3>
+    <p>Leur nom ressemble à « {{ sa.prenom }} {{ sa.nom }} ». Si c'est la même personne, ne créez pas une deuxième fiche.</p>
+    {{ choix(aj.proches) }}
+  {% elif aj.trouves %}
+    {{ choix(aj.trouves) }}
+    {% if aj.encore %}<p>D'autres personnes correspondent : ajoutez une lettre ou le nom de famille.</p>{% endif %}
+  {% elif aj.q %}
+    <p>{{ "Personne ne correspond à « " ~ aj.q ~ " »." if aj.q | length > 1 else "Tapez au moins deux lettres." }}</p>
+  {% endif %}
+  {% if aj.q and aj.q | length > 1 or sa %}
+  <details class="ni-creer"{% if not aj.trouves %} open{% endif %}>
+    <summary>{{ 'Non, créer une nouvelle fiche' if aj.proches else ('Aucune de ces personnes ? Créer une fiche' if aj.trouves else 'Créer sa fiche') }}</summary>
+    <form method="post" action="{{ url_for('nouvelle.appel_ajouter', session_id=seance.id) }}" data-ni-appel>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if aj.proches %}<input type="hidden" name="force_creation" value="1">{% endif %}
+      <div class="ni-champs">
+        <label>Prénom<input name="prenom" required autocomplete="off" maxlength="120" value="{{ sa.prenom or '' }}"></label>
+        <label>Nom<input name="nom" required autocomplete="off" maxlength="120" value="{{ sa.nom or '' }}"></label>
+      </div>
+      <details{% if sa.date_naissance or sa.genre or sa.ville or sa.telephone %} open{% endif %}>
+        <summary>Compléter maintenant, si vous avez le temps</summary>
+        <div class="ni-champs">
+          <label>Date de naissance<input type="date" name="date_naissance" value="{{ sa.date_naissance or '' }}"></label>
+          <label>Genre{{ genre_nv.champ(sa.genre or none) }}</label>
+          <label>Ville<input name="ville" autocomplete="off" maxlength="120" value="{{ sa.ville or '' }}"></label>
+          <label>Téléphone<input type="tel" name="telephone" autocomplete="off" maxlength="40" value="{{ sa.telephone or '' }}"></label>
+        </div>
+      </details>
+      <button class="ni-bouton ni-bouton--fort" type="submit">Créer la fiche et noter présent</button>
+      <p>Sans ces informations, la fiche restera « à compléter ».</p>
+    </form>
+  </details>
+  {% endif %}
+</div>

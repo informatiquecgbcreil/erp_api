@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block title %}Séances{% endblock %}
+{% macro ligne(s) %}
+<li><div><strong>{{ s.nom }}</strong><br>{{ [s.horaire, s.salle] | select | join(', ') }}{% if s.horaire or s.salle %}<br>{% endif %}{{ s.etat }}</div>
+  <a class="ni-lien" href="{{ s.lien }}">{{ caller() }}<span class="sr-only"> : {{ s.nom }}</span></a></li>
+{% endmacro %}
+{% block body %}
+<div class="ni-page">
+  <h1>Séances</h1>
+  {% if page.sans_secteur %}<p>Votre compte n'a pas encore de secteur : seules les séances communes à plusieurs secteurs s'affichent. Demandez à la direction de l'indiquer.</p>{% endif %}
+  {% if page.panne %}<p>Les séances ne peuvent pas s'afficher pour le moment. Passez par vos ateliers, plus bas.</p>{% endif %}
+
+  <section aria-labelledby="ni-jour">
+    <h2 id="ni-jour">Aujourd'hui, {{ page.titre_jour }}</h2>
+    {% if page.aujourd_hui %}
+    <ul class="ni-cartes">
+      {% for s in page.aujourd_hui %}
+      <li><a class="ni-seance{% if not s.commence %} ni-seance--suite{% endif %}" href="{{ s.lien }}">
+        <strong>{{ s.nom }}</strong>
+        <span>{{ [s.horaire, s.salle] | select | join(', ') }}{% if s.horaire or s.salle %}<br>{% endif %}{{ s.etat }}</span>
+        <span class="ni-cartes__geste">{{ 'Ouvrir la feuille' if not page.peut_noter else ("Continuer l'appel" if s.commence else "Faire l'appel") }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% elif not page.panne %}<p>Aucune séance aujourd'hui.</p>{% endif %}
+  </section>
+
+  <div class="ni-deux">
+    {% if page.oublies %}
+    <section aria-labelledby="ni-oublies">
+      <h2 id="ni-oublies">Appels oubliés{% if page.oublies.total %} ({{ page.oublies.total }}){% endif %}</h2>
+      {% if page.oublies.total %}
+      <p>Ces séances sont passées sans aucune présence notée : elles manquent dans vos chiffres.</p>
+      <ul class="ni-liste">
+        {% for o in page.oublies.lignes %}
+        <li><div><strong>{{ o.nom }}</strong><br>{{ o.quand }}</div><a class="ni-lien" href="{{ o.lien }}">Faire l'appel<span class="sr-only"> : {{ o.nom }}, {{ o.quand }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% if page.oublies.total > page.oublies.lignes | length %}<p><a class="ni-lien" href="{{ url_for('activite.emargements_attente') }}">Voir les {{ page.oublies.total }} appels oubliés</a></p>{% endif %}
+      {% else %}<p>Aucun : tout est à jour.</p>{% endif %}
+      <p><a class="ni-bouton" href="{{ url_for('activite.saisie_grille') }}">Recopier une feuille papier</a></p>
+    </section>
+    {% endif %}
+    <section aria-labelledby="ni-a-venir">
+      <h2 id="ni-a-venir">Les deux prochaines semaines</h2>
+      {% for j in page.a_venir %}
+      <h3>{{ j.titre }}</h3>
+      <ul class="ni-liste">{% for s in j.seances %}{% call ligne(s) %}Ouvrir{% endcall %}{% endfor %}</ul>
+      {% else %}{% if not page.panne %}<p>Rien de prévu. Ouvrez un atelier pour lui ajouter des séances.</p>{% endif %}{% endfor %}
+    </section>
+  </div>
+
+  <section aria-labelledby="ni-ateliers-titre">
+    <h2 id="ni-ateliers-titre">Vos ateliers</h2>
+    {% if page.ateliers %}
+    {% if page.ateliers | length > 8 %}
+    <div class="ni-quoi"><label for="ni-atelier">Trouver un atelier</label><input id="ni-atelier" type="search" autocomplete="off" data-ni-filtre="ni-ateliers" data-ni-mot="atelier"></div>
+    <p role="status" data-ni-compte>{{ page.ateliers | length }} ateliers.</p>
+    {% endif %}
+    <div class="ni-themes" id="ni-ateliers"><section><h3 class="sr-only">Ateliers</h3>
+      <ul>{% for a in page.ateliers %}<li><a href="{{ a.lien }}" data-mots="{{ a.secteur }}">{{ a.nom }}{% if page.plusieurs_secteurs and a.secteur %} ({{ a.secteur }}){% endif %}</a></li>{% endfor %}</ul>
+    </section></div>
+    {% else %}<p>Aucun atelier pour le moment.</p>{% endif %}
+    <div class="ni-gestes">
+      {% if page.peut_creer %}<a class="ni-bouton" href="{{ url_for('activite.atelier_new') }}">Créer un atelier</a>{% endif %}
+      <a class="ni-bouton" href="{{ url_for('activite.index') }}">Gérer les ateliers</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

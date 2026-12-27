@@ -1,0 +1,75 @@
+{#- Ce qui change à chaque appui : le compteur et les listes. Renvoyé seul par
+    « noter » (en-tête X-Appel), sinon inclus dans la page. -#}
+{% macro personne(g) %}
+<li class="ni-gens__ligne" id="p-{{ g.id }}" data-etat="{{ 'confirmer' if g.a_confirmer else (g.etat or 'vide') }}">
+  {% if seance.peut_noter %}
+  <form method="post" action="{{ url_for('nouvelle.appel_noter', session_id=seance.id) }}" data-ni-appel>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="participant_id" value="{{ g.id }}">
+    <button class="ni-gens__bouton" id="b-{{ g.id }}" type="submit" name="etat" value="{{ 'retirer' if g.la and not g.a_confirmer else 'present' }}" aria-pressed="{{ 'true' if g.la and not g.a_confirmer else 'false' }}">
+      <span class="ni-gens__case" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span>
+      <span class="ni-gens__nom"><strong>{{ g.nom }}</strong><span>{{ g.info }}{% if g.signee %}, signature faite{% endif %}</span></span>
+      <span class="ni-gens__etat">{{ g.mot }}</span>
+    </button>
+  </form>
+  <details class="ni-gens__autre" id="d-{{ g.id }}">
+    <summary>Autre cas<span class="sr-only"> pour {{ g.nom }}</span></summary>
+    <div>
+      <form method="post" action="{{ url_for('nouvelle.appel_noter', session_id=seance.id) }}" data-ni-appel>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="participant_id" value="{{ g.id }}">
+        <button class="ni-bouton" type="submit" name="etat" value="retard"{% if g.etat == 'retard' %} aria-pressed="true"{% endif %}>En retard</button>
+        <button class="ni-bouton" type="submit" name="etat" value="absent_excuse"{% if g.etat == 'absent_excuse' %} aria-pressed="true"{% endif %}>Excusé</button>
+        <button class="ni-bouton" type="button" data-ni-signer="{{ g.id }}" data-nom="{{ g.nom }}" hidden>{{ 'Signer à nouveau' if g.signee else 'Faire signer' }}</button>
+      </form>
+      <p>{{ g.inscription }}. {% if g.annee %}{{ 'Bulletin' if g.bulletin else 'Pas de bulletin' }} {{ g.annee }}.{% endif %}{% if g.reglement %} Règlement : {{ g.reglement | lower }}.{% endif %}{% if g.motif %} Motif : {{ g.motif }}.{% endif %}</p>
+      {% if g.etat %}
+      <form method="post" action="{{ url_for('nouvelle.appel_noter', session_id=seance.id) }}" data-ni-appel>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="participant_id" value="{{ g.id }}">
+        <input type="hidden" name="confirme" value="1">
+        <button class="ni-lien" type="submit" name="etat" value="retirer">Retirer de l'appel{% if g.signee %} et effacer sa signature{% endif %}</button>
+      </form>
+      {% endif %}
+    </div>
+  </details>
+  {% else %}
+  <div class="ni-gens__bouton">
+    <span class="ni-gens__case" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span>
+    <span class="ni-gens__nom"><strong>{{ g.nom }}</strong><span>{{ g.info }}{% if g.signee %}, signature faite{% endif %}</span></span>
+    <span class="ni-gens__etat">{{ g.mot }}</span>
+  </div>
+  {% endif %}
+</li>
+{% endmacro %}
+<div class="ni-compteur">
+  <p class="ni-compteur__nombre"><strong>{{ feuille.la }}</strong> <span>{{ 'présent' if feuille.la < 2 else 'présents' }}{% if feuille.total %}<br>sur {{ feuille.total }}{% endif %}</span></p>
+  <div class="ni-compteur__suivi">
+    <p>{{ feuille.reste_texte }}{% if feuille.excuses %}, {{ feuille.excuses }} excusé{{ 's' if feuille.excuses > 1 }}{% endif %}</p>
+    {% if feuille.gens %}<div class="ni-compteur__jauge" aria-hidden="true"><span style="width:{{ feuille.part_la }}%"></span><span style="width:{{ feuille.part_excuses }}%"></span></div>{% endif %}
+  </div>
+  {% if seance.peut_noter %}<a class="ni-bouton" id="ni-en-plus" href="{{ url_for('nouvelle.appel_chercher', session_id=seance.id) }}" data-ni-en-plus>Quelqu'un en plus</a>{% endif %}
+</div>
+
+{% if feuille.gens %}
+<section aria-label="Personnes attendues ou présentes">
+  <ul class="ni-gens">{% for g in feuille.gens %}{{ personne(g) }}{% endfor %}</ul>
+  {% if seance.peut_noter and (feuille.reste or feuille.a_confirmer) %}
+  <form class="ni-gestes" method="post" action="{{ url_for('nouvelle.appel_tous', session_id=seance.id) }}" data-ni-appel>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if feuille.a_confirmer %}<button class="ni-bouton" type="submit" name="quoi" value="confirmer">Confirmer toutes les arrivées</button>{% endif %}
+    {% if feuille.reste %}<button class="ni-bouton" type="submit" name="quoi" value="tous">Tout le monde est là</button>{% endif %}
+  </form>
+  {% endif %}
+</section>
+{% elif not feuille.habitues %}
+<p>{{ "Personne n'est inscrit à l'avance. Ajoutez les présents avec « Quelqu'un en plus »." if seance.peut_noter else "Aucune présence n'est enregistrée pour cette séance." }}</p>
+{% endif %}
+
+{% if feuille.habitues %}
+<section aria-labelledby="ni-habitues">
+  <h2 id="ni-habitues">Venus récemment</h2>
+  <p>Pas d'inscription, mais une venue à l'une des dernières séances. Notez seulement qui est là.</p>
+  <ul class="ni-gens">{% for g in feuille.habitues %}{{ personne(g) }}{% endfor %}</ul>
+</section>
+{% endif %}

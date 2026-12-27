@@ -6,6 +6,8 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 
 - ``menu`` : les entrées selon le métier, et toutes les pages par thème ;
 - ``accueil`` : ce que montre « Aujourd'hui » ;
+- ``seances`` : aujourd'hui, à venir, appels oubliés ;
+- ``appel`` : la feuille d'appel d'une séance ;
 - ``routes`` : les pages et le bouton d'essai.
 """
 from __future__ import annotations
