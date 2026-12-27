@@ -94,25 +94,36 @@
       <div>
         <p class="muted">Participants évalués</p>
         <h2>{{ stats.evaluations.total }}</h2>
-        <div class="muted" style="font-size:12px;">{{ stats.evaluations.total_items }} items d'évaluation</div>
+        <div class="muted" style="font-size:12px;">{{ stats.evaluations.total_items }} évaluations enregistrées</div>
         {% if stats.evaluations.dont_portail and stats.evaluations.dont_portail['items'] %}
-          <div class="muted" style="font-size:12px;">dont {{ stats.evaluations.dont_portail['participants'] }} participant(s) · {{ stats.evaluations.dont_portail['items'] }} item(s) via le portail</div>
+          <div class="muted" style="font-size:12px;">dont {{ stats.evaluations.dont_portail['participants'] }} participant(s) · {{ stats.evaluations.dont_portail['items'] }} résultat(s) via le portail</div>
         {% endif %}
       </div>
       <div>
         <p class="muted">Compétences évaluées</p>
         <h2>{{ stats.evaluations.nb_competences_uniques }}</h2>
       </div>
+      {% if progression.comptes %}
+      <div>
+        <p class="muted">Personnes qui ont acquis du nouveau</p>
+        <h2>{{ progression.progresses }} sur {{ progression.comptes }}</h2>
+        <div class="muted" style="font-size:12px;">évaluées à deux dates différentes</div>
+      </div>
+      {% endif %}
     </div>
+    <p style="margin:12px 0 0;">{{ progression.texte or sans_progression }}</p>
+    {% if progression.petit_groupe %}<p class="no-print" style="margin:8px 0 0;"><strong>Petit groupe : prudence avant d’envoyer.</strong> Certains chiffres portent sur moins de {{ progression.seuil }} personnes. Même sans nom, on peut reconnaître quelqu’un.</p>{% endif %}
+    {% if can('pedagogie:view') %}<p class="no-print" style="margin:8px 0 0;"><a class="btn" href="{{ url_for('pedagogie.bilan_acquis', du=progression.du.isoformat(), au=progression.au.isoformat(), secteur=progression.secteur) }}">Voir le détail dans le bilan des acquis</a> <span class="muted">Vous pourrez y choisir d’autres dates, par exemple d’octobre à juin.</span></p>{% endif %}
     <hr>
     <table class="compact-table">
-      <thead><tr><th>État (items compétences)</th><th style="text-align:right;">Volume</th></tr></thead>
+      <thead><tr><th>Niveau noté</th><th style="text-align:right;">Nombre d’évaluations</th></tr></thead>
       <tbody>
         {% for label, nb in stats.evaluations.par_etat %}
           <tr><td>{{ label }}</td><td style="text-align:right;">{{ nb }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
+    <p class="muted" style="margin:6px 0 0; font-size:12px;">Une personne évaluée plusieurs fois compte plusieurs fois.</p>
   </div>
 
   <div class="monster-card">

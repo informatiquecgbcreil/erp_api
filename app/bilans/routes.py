@@ -27,6 +27,7 @@ from app.bilans.services import (
     compute_qualite_gestion,
     compute_stats_inventaire,
     compute_bilans_lourds,
+    progression_acquis,
     list_secteurs,
     list_subventions,
     list_exercice_years,
@@ -341,6 +342,7 @@ def bilans_lourds():
         return redirect(url_for("bilans.bilans_lourds", year=year))
 
     stats = compute_bilans_lourds(year, scope)
+    progression = progression_acquis(year, scope)
     note, note_scope = _get_or_create_bilan_note(year, scope, create=False)
     photos = _safe_json_list(note.photos_json if note else None)
     timeline_rows = _safe_json_list(note.timeline_json if note else None)
@@ -364,7 +366,8 @@ def bilans_lourds():
         f"{stats['activite'].get('nb_participants_uniques', 0)} participants uniques, dont {stats['activite'].get('nb_participants_retour', 0)} reviennent au moins 2 fois ({stats['activite'].get('taux_fidelisation', 0)}%).",
         f"Intensité moyenne d'accompagnement : {stats['activite'].get('intensite_accompagnement', 0)} séance(s) par participant.",
         f"Taux de remplissage collectif : {stats['activite'].get('taux_remplissage_collectif', 0)}% et {stats['activite'].get('nb_rdv', 0)} RDV individuels ({stats['activite'].get('minutes_rdv', 0)} min).",
-        f"{stats['evaluations'].get('total', 0)} participant(s) évalué(s) sur {stats['evaluations'].get('nb_competences_uniques', 0)} compétence(s) unique(s) ({stats['evaluations'].get('total_items', 0)} items d'évaluation).",
+        f"{stats['evaluations'].get('total', 0)} participant(s) évalué(s) sur {stats['evaluations'].get('nb_competences_uniques', 0)} compétence(s) unique(s) ({stats['evaluations'].get('total_items', 0)} évaluations enregistrées).",
+        progression["texte"] or SANS_PROGRESSION,
     ]
 
     return render_template(
@@ -372,6 +375,8 @@ def bilans_lourds():
         year=year,
         years=years,
         stats=stats,
+        progression=progression,
+        sans_progression=SANS_PROGRESSION,
         deltas=deltas,
         executive_summary=executive_summary,
         narrative=note,
@@ -380,6 +385,10 @@ def bilans_lourds():
         timeline_rows=timeline_rows,
         timeline_input=_timeline_text(timeline_rows),
     )
+
+
+SANS_PROGRESSION = ("Progression : pas encore mesurable, il faut une même compétence évaluée "
+                    "à deux dates différentes pour la même personne.")
 
 
 @bp.route("/bilans/lourds/export.docx")
@@ -399,6 +408,7 @@ def bilans_lourds_export_docx():
         return redirect(url_for("bilans.bilans_lourds", year=years[0]))
 
     stats = compute_bilans_lourds(year, scope)
+    progression = progression_acquis(year, scope)
     note, note_scope = _get_or_create_bilan_note(year, scope, create=False)
 
     doc = Document()
@@ -424,8 +434,10 @@ def bilans_lourds_export_docx():
     doc.add_heading("Résultats pédagogiques", level=2)
     evaluations = stats.get("evaluations", {})
     doc.add_paragraph(f"- Participants évalués : {evaluations.get('total', 0)}")
-    doc.add_paragraph(f"- Items d'évaluation : {evaluations.get('total_items', 0)}")
+    doc.add_paragraph(f"- Évaluations enregistrées : {evaluations.get('total_items', 0)}")
     doc.add_paragraph(f"- Compétences évaluées : {evaluations.get('nb_competences_uniques', 0)}")
+    doc.add_paragraph(progression["texte"] or SANS_PROGRESSION)
+    doc.add_paragraph("Évaluations par niveau (une personne évaluée plusieurs fois compte plusieurs fois) :")
     for label, nb in evaluations.get("par_etat", []):
         doc.add_paragraph(f"  • {label} : {nb}")
 

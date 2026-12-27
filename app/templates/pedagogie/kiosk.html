@@ -3,8 +3,9 @@
 {% block body %}
 <div class="stack">
   <div class="card">
-    <h1 style="margin-top:0;">Observation de séance</h1>
-    <p class="muted">Observation rapide des apprentissages explicitement choisis pour cette séance.</p>
+    <h1 style="margin-top:0;">Observations d’objectifs</h1>
+    <p>Ces observations apparaissent dans le passeport, mais elles <strong>ne comptent pas dans le bilan des acquis</strong>. Pour qu’un progrès compte, utilisez « Évaluer le groupe ».</p>
+    <p>{% if selected_session %}<a class="btn ok" href="{{ url_for('activite.evaluation_batch', session_id=selected_session.id) }}">Évaluer le groupe</a>{% else %}<a class="btn ok" href="{{ url_for('pedagogie.index') }}#evaluer">Choisir une séance à évaluer</a>{% endif %}</p>
 
     <form method="get" class="inline" style="gap:8px; flex-wrap:wrap; align-items:flex-end;">
       <div>
@@ -33,7 +34,7 @@
 
   {% if selected_session %}
     <div class="card">
-      <h2 style="margin-top:0;">Observation rapide</h2>
+      <h2 style="margin-top:0;">Noter une observation</h2>
       <form method="post" class="stack" style="gap:10px;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="participant_id" value="{{ selected_participant_id or '' }}">

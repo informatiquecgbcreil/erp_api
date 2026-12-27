@@ -145,16 +145,16 @@ def progression_personne(events, niveaux_actuels=None) -> list[dict]:
         evs = par_comp.get(cid, [])
         observe = evs[-1].etat if evs else None
         actuel = max(observe or 0, actuels.get(cid, 0))
-        # Date depuis laquelle la compétence est acquise SANS rechute.
+        # Évaluation depuis laquelle la compétence est acquise SANS rechute.
         depuis = None
         for e in evs:
-            depuis = (depuis or e.date_evaluation) if e.etat >= ACQUIS else None
+            depuis = (depuis or e) if e.etat >= ACQUIS else None
         lignes.append({
             "competence": comp, "nb": len(evs),
             "depart": evs[0].etat if evs else None, "date_depart": evs[0].date_evaluation if evs else None,
             "actuel": actuel, "par_portail": actuel > (observe if observe is not None else -1),
             "preuve": evs[-1] if evs else None,
-            "acquis_le": depuis,
+            "acquis_le": depuis.date_evaluation if depuis else None, "acquis_par": depuis,
             "nouvel_acquis": bool(evs) and evs[0].etat < ACQUIS <= evs[-1].etat,
         })
     lignes.sort(key=lambda r: (-r["actuel"], (r["competence"].code or "").lower(), r["competence"].id))

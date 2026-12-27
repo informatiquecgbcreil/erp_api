@@ -133,10 +133,10 @@
                 <h3>{{ group.referentiel }}</h3>
                 <div class="tablewrap clean">
                   <table class="js-sortable" class="compact-table">
-                    <thead><tr><th>Compétence</th><th>Date</th><th>Atelier</th></tr></thead>
+                    <thead><tr><th>Compétence</th><th>Niveau</th><th>Acquise le</th><th>Atelier</th></tr></thead>
                     <tbody>
                       {% for row in group.rows %}
-                        <tr><td>{{ row.competence }}</td><td class="muted">{{ row.date }}</td><td class="muted">{{ row.atelier or '—' }}</td></tr>
+                        <tr><td>{{ row.competence }}</td><td>{{ row.niveau }}</td><td class="muted">{{ row.date or '—' }}</td><td class="muted">{{ row.atelier or '—' }}</td></tr>
                       {% endfor %}
                     </tbody>
                   </table>
@@ -149,6 +149,7 @@
                       <span class="chip">{{ row.date or '—' }}</span>
                     </header>
                     <dl class="responsive-card__grid">
+                      <div><dt>Niveau</dt><dd>{{ row.niveau }}</dd></div>
                       <div><dt>Atelier</dt><dd class="muted">{{ row.atelier or '—' }}</dd></div>
                     </dl>
                   </article>

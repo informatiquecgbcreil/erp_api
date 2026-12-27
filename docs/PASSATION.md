@@ -657,6 +657,8 @@ Tout passe par `app/services/acquis.py`.
   inchangée (l'évaluateur reste le bon) et n'écrase pas le point de départ.
 - **Bilan** : une personne ne compte que si une même compétence a été évaluée
   à deux dates différentes. Le tableau des preuves n'est jamais imprimé.
+  Le rapport annuel reprend ce calcul (`progression_acquis`) : ne pas en
+  écrire un second, un financeur recevrait deux chiffres.
 - **Feuille remise** : seules les notes `partage_personne` y figurent. Jamais
   une note d'équipe, ni une place sur l'échelle de Hart inférieure à 4.
 

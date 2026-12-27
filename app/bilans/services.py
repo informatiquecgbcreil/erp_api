@@ -988,6 +988,20 @@ def _compute_bilans_lourds_core(year: int, scope: BilansScope) -> dict:
     }
 
 
+def progression_acquis(year: int, scope: BilansScope) -> dict:
+    """Les personnes qui ont progressé, avec les règles et les chiffres du
+    bilan des acquis : un financeur ne doit pas recevoir deux réponses.
+    """
+    from app.services import acquis
+
+    du, au = datetime.date(year, 1, 1), datetime.date(year, 12, 31)
+    if scope.secteurs == []:
+        return {"du": du, "au": au, "comptes": 0, "secteur": None, "texte": ""}
+    secteur = scope.secteurs[0] if scope.secteurs else None
+    b = acquis.bilan(du, au, secteur=secteur)
+    return {**b, "secteur": secteur, "seuil": acquis.PETIT_GROUPE, "texte": acquis.paragraphe(b)}
+
+
 def compute_bilans_lourds(year: int, scope: BilansScope) -> dict:
     """Stats plus 'lourdes' (multi-agrégations) avec filtre par périmètre utilisateur.
 
