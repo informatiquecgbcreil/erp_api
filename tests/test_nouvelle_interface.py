@@ -251,6 +251,8 @@ def jeu(app):
                                for p, t in presents)
             return s
 
+        # Un historique assez long pour comparer les nouvelles personnes.
+        seance(voisin, date(2001, 10, 2), presents=[(rosa, "present")])
         seance(atelier, date(2003, 10, 7), "09:00", "10:00", presents=[(rosa, "present")])
         seance(atelier, date(2004, 10, 5), "09:00", "10:00", presents=[(rosa, "present"), (ana, "excuse")])
         seance(atelier, date(2004, 10, 12), "09:00", "10:00", presents=[(rosa, "retard")])
@@ -315,8 +317,8 @@ def test_les_chiffres_depuis_la_rentree(app, jeu):
     cartes = {c["nom"]: (c["valeur"], c["texte"]) for c in chiffres["cartes"]}
     assert cartes["Présences"] == ("2", "1 de plus que l'an dernier")
     assert cartes["Personnes différentes"] == ("1", "Comme l'an dernier")
-    # Rosa venait déjà l'an dernier, Ana n'est jamais venue.
-    assert cartes["Nouvelles personnes"] == ("0", "1 de moins que l'an dernier")
+    # Rosa venait déjà en 2001, dans un autre atelier ; Ana n'est jamais venue.
+    assert cartes["Nouvelles personnes"] == ("0", "Comme l'an dernier")
     # 2 venues pour 4 séances de 10 places ; l'atelier sans jauge ne compte pas.
     assert cartes["Places occupées"] == ("5 %", "5 points de moins que l'an dernier")
 

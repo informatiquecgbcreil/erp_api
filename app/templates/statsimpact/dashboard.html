@@ -74,6 +74,7 @@
     <span class="badge-soft">Agrégation : {{ si_groupements.get(flt.group_by, flt.group_by) }}</span>
   </div>
   <form method="get" class="filters-panel">
+    {% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
     <div class="filter-grid">
     {% if secteurs and secteurs|length > 0 %}
     <div>
