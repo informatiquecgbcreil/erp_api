@@ -664,6 +664,15 @@ Tout passe par `app/services/acquis.py`.
 
 ---
 
+### 7.9 Les bilans : une porte, rangée par destinataire
+
+`/bilans-hub` se lit dans `app/services/bilans_destinataires.py`. Une nouvelle
+page de bilan s'y ajoute, avec le droit **exact** de sa route : un droit
+voisin donne un lien qui répond « accès refusé ». `tests/test_bilans_destinataires.py`
+ouvre tous les liens, rôle par rôle et droit par droit.
+
+---
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

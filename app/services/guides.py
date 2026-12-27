@@ -145,13 +145,13 @@ GUIDES: dict[str, dict[str, Any]] = {
         "etapes": [
             {
                 "titre": "Vérifier la qualité des données",
-                "texte": "Avant de sortir des chiffres, corrige ce que cette page signale : fiches sans quartier, séances sans présence… Ce sont ces trous qui faussent les bilans.",
+                "texte": "Avant de sortir des chiffres, corrigez ce que cette page signale : fiches sans quartier, séances sans présence… Ce sont ces trous qui faussent les bilans.",
                 "endpoint": "main.qualite_donnees_transverse",
             },
             {
-                "titre": "Lire les chiffres",
-                "texte": "Cette page rassemble les statistiques attendues par les financeurs : publics touchés, fréquentation, répartition par quartier. Choisissez la bonne période en haut de page.",
-                "endpoint": "main.stats_bilans",
+                "titre": "Choisir pour qui est le bilan",
+                "texte": "La CAF, un financeur, le CA ou l'équipe : cette page propose les documents qui conviennent à chacun. Choisissez d'abord la bonne année en haut de page.",
+                "endpoint": "main.hub_bilans",
             },
             {
                 "titre": "Récupérer les documents",

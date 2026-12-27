@@ -292,8 +292,7 @@ POSTE_ACTIONS: dict[str, dict[str, Any]] = {
         "desc": "Les chiffres prêts à copier pour la CAF, la ville ou le CA.",
         "icon": "📑",
         "perm_any": ["stats:view", "bilans:view"],
-        "endpoint": "main.stats_bilans",
-        "fallback_endpoint": "main.hub_bilans",
+        "endpoint": "main.hub_bilans",
     },
     "monter_projet": {
         "label": "Monter un projet",

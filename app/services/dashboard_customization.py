@@ -59,7 +59,7 @@ QUICK_ACTION_CATALOG = {
         "icon": "🧾",
         "hint": "Ouvrir les bilans, synthèses et exports utiles.",
         "perm_any": ["stats:view", "bilans:view"],
-        "endpoint": "main.stats_bilans",
+        "endpoint": "main.hub_bilans",
         "fallback_endpoint": "main.dashboard",
     },
     "search_participants": {

@@ -586,9 +586,9 @@
           <div class="intent-card__icon">📊</div>
         </div>
         <div class="intent-card__links">
-          <a class="mini-link" href="{{ url_for('main.hub_bilans') }}">Accueil bilans</a>
-          {% if can('stats:view') %}<a class="mini-link" href="{{ url_for('main.stats_bilans') }}">Stats</a>{% endif %}
-          {% if can('bilans:view') %}<a class="mini-link" href="{{ url_for('bilans.dashboard', year=budget_year) }}">Bilans</a>{% endif %}
+          <a class="mini-link" href="{{ url_for('main.hub_bilans') }}">Préparer un bilan</a>
+          {% if can('subventions:view') %}<a class="mini-link" href="{{ url_for('main.stats_bilans') }}">Stats</a>{% endif %}
+          {% if can('subventions:view') %}<a class="mini-link" href="{{ url_for('bilans.dashboard', year=budget_year) }}">Bilans</a>{% endif %}
         </div>
       </div>
       {% endif %}

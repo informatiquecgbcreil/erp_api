@@ -211,9 +211,14 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": ["Choisissez une carte pour accéder au module correspondant."],
     },
     "main.hub_bilans": {
-        "titre": "L'espace Bilans",
-        "resume": "Le point d'entrée vers les statistiques, les bilans financiers et le bilan SENACS.",
-        "etapes": ["Choisissez une carte pour accéder au module correspondant."],
+        "titre": "Pour qui est ce bilan ?",
+        "resume": "Dites à qui vous l'envoyez : la page propose les documents qui conviennent.",
+        "etapes": [
+            "Choisissez l'année : elle suit dans les pages que vous ouvrez.",
+            "Trouvez votre destinataire : la CAF, un financeur, le CA ou l'équipe.",
+            "Avant d'envoyer, passez par « Vérifier les données ».",
+        ],
+        "astuce": "Vous ne voyez que les bilans ouverts par vos droits. Les pages plus rares sont en bas, dans « Toutes les autres pages ».",
     },
     "main.hub_ressources": {
         "titre": "L'espace Ressources",
