@@ -165,7 +165,11 @@
       const target = document.querySelector(id);
       if(!target) return;
       ev.preventDefault();
-      target.scrollIntoView({behavior:'smooth', block:'center'});
+      // Au centre, on voit bien une petite cible. Mais pour un bloc plus haut
+      // que l'écran, « le centre » est son milieu : un clic dans le sommaire
+      // de la notice arrivait en plein chapitre, titre hors de vue.
+      const haute = target.getBoundingClientRect().height > window.innerHeight * 0.6;
+      target.scrollIntoView({behavior:'smooth', block: haute ? 'start' : 'center'});
       if(typeof target.focus === 'function') target.focus({preventScroll:true});
     });
   });

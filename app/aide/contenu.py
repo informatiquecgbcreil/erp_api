@@ -1536,7 +1536,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Indiquez les dates et les horaires. Pour une occupation régulière, cochez les jours de la semaine ; vous pouvez sauter les jours fériés.",
             "Ajoutez les prestations souhaitées (ménage, sono…), la caution et l'acompte si vous en demandez.",
             "Si c'est gratuit, cochez-le et écrivez pourquoi : le motif est obligatoire.",
-            "Enregistrez en option en attendant une réponse ferme, avec une date limite : passé ce jour, la salle se libère toute seule.",
+            "Enregistrez en option en attendant une réponse ferme, avec une date limite : passé ce jour, la salle se libère quand un collègue ouvre la liste des mises à disposition.",
         ],
         "astuce": "Même gratuite, une mise à disposition a une valeur : l'application la calcule, et elle se défend très bien dans un bilan.",
     },
@@ -1584,7 +1584,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Classer ceux qui empruntent vos salles (associations du quartier, entreprises, particuliers…) pour leur appliquer le bon tarif.",
         "etapes": [
             "Créez les catégories courantes d'un clic, ou ajoutez les vôtres.",
-            "Pour une catégorie habituellement gratuite, cochez la gratuité : elle sera proposée d'office, avec un motif à écrire à chaque fois.",
+            "Pour une catégorie habituellement gratuite, cochez « Gratuit par principe » : la gratuité s'appliquera toute seule, avec un motif automatique que vous pouvez remplacer au moment de la demande.",
             "Une catégorie qui ne sert plus se désactive : les anciennes réservations ne bougent pas.",
         ],
     },
@@ -1909,13 +1909,13 @@ AIDE_PAGES: dict[str, dict] = {
     },
     "questionnaires.statistiques": {
         "titre": "Les résultats d'un questionnaire",
-        "resume": "Le dépouillement : combien de réponses, ce que les gens ont dit et, s'il y a eu deux passages, ce qui a changé entre avant et après.",
+        "resume": "Le dépouillement : combien de réponses, ce que les gens ont dit et, si le projet a un questionnaire « avant » et un « après », ce qui a changé.",
         "etapes": [
             "Regardez d'abord le nombre de réponses et le taux : sur six réponses, on raconte, on ne fait pas de pourcentages.",
             "Lisez ensuite question par question.",
             "Exportez vers Excel ou imprimez pour votre bilan.",
         ],
-        "astuce": "La comparaison avant / après ne vaut que pour les personnes identifiées : une réponse anonyme ne peut pas être suivie.",
+        "astuce": "Ici, l'avant / après compare la moyenne de tout le monde, anonymes compris. Pour comparer les mêmes personnes entre le début et la fin, ouvrez « Bilan des acquis ».",
     },
 
     # ---------------------- Partenaires, quartiers, transitions ---------
@@ -2426,7 +2426,7 @@ NOTICE: list[dict] = [
             ("Comprendre l'écran", [
                 "En haut : le menu de navigation, organisé en espaces (Publics, Activités, Bilans, Ressources) ; la barre de recherche globale ; vos réglages d'affichage.",
                 "Le bouton Simple/Expert change la densité de l'information : commencez en Simple, passez en Expert quand vous serez à l'aise.",
-                "Le bouton « ? » (en haut à droite) ouvre cette notice à tout moment. Sur la plupart des pages, un bandeau « Comprendre cette page » explique le contexte.",
+                "Le bouton « ? » (en haut à droite) ouvre cette notice à tout moment. Sur la plupart des pages, l'encadré « À quoi sert cette page ? » explique le contexte.",
             ]),
             ("Essayer la nouvelle interface", [
                 "Sur l'accueil, « Essayer la nouvelle interface » remplace le menu et l'accueil, pour vous seulement. Vos données et les autres pages ne changent pas.",
@@ -2566,6 +2566,65 @@ NOTICE: list[dict] = [
         ],
     },
     {
+        "id": "salles",
+        "icone": "🏢",
+        "titre": "Les salles : planning, prêt et location",
+        "intro": "Savoir qui est où, trouver une salle libre, et prêter ou louer vos locaux sans rien oublier.",
+        "sections": [
+            ("S'y retrouver", [
+                "Tout est dans le menu Ressources : « Planning des salles », « Qui est libre ? », « Mises à disposition », « Impayés et cautions », « Bilan d'occupation » et « Salles et espaces ». Dans la nouvelle interface, ouvrez « Toutes les pages », rubrique « Salles et matériel ».",
+                "Selon votre compte, vous verrez tout ou partie de ces pages. Le planning se consulte largement ; les tarifs se modifient avec un droit à part, donné au départ à la direction et à la finance.",
+                "Deux mots à ne pas confondre. « Occuper une salle » sert à vos propres besoins : réunion, animation, travaux. Une « mise à disposition » concerne quelqu'un d'extérieur, gratuitement ou contre paiement : elle a un dossier, un contrat et une assurance à vérifier.",
+            ]),
+            ("Décrire vos lieux, une seule fois", [
+                "« Salles et espaces » est le plan de vos bâtiments. Commencez par « Nouveau site » : un site, c'est un bâtiment. Le bouton « Installer un plan type de centre social » ajoute ensuite une trentaine d'espaces à renommer ou à supprimer.",
+                "Rangez les espaces les uns dans les autres. Une grande salle qui se coupe en deux contient deux demi-salles : quand l'une est prise, l'application sait que la grande ne l'est plus en entier.",
+                "Sur chaque salle, quelques cases décident de tout : « Occupable » la fait apparaître au planning, « Mobilisable par un tiers » permet de la prêter ou de la louer, « Point de stockage » permet d'y ranger du matériel de l'inventaire.",
+                "Indiquez deux chiffres de capacité : l'effectif confortable, et le maximum fixé par la commission de sécurité. Le second bloque une location trop nombreuse.",
+                "« Horaires » enregistre les heures d'ouverture du bâtiment. Elles préviennent quand une date tombe en dehors, sans rien interdire, et servent à calculer le taux d'occupation.",
+            ]),
+            ("Le planning au quotidien", [
+                "Les ateliers occupent leur salle tout seuls : choisissez la « Salle de référence » dans les paramètres de l'atelier, chaque séance créée ensuite la bloque. Pour une sortie, changez la salle sur la séance concernée.",
+                "Pour une réunion ou des travaux, passez par « Occuper une salle », ou par le « + » d'une case vide du planning de la semaine. Pour une fermeture d'été, choisissez la nature « Indisponible ».",
+                "Lisez toujours le message après l'enregistrement. Si la salle était déjà prise, l'occupation est enregistrée quand même et l'application vous donne les dates en double : à vous d'en parler avec les personnes concernées.",
+                "Une date saisie à la main se libère d'un clic sur le planning. Une date qui vient d'un atelier se corrige dans la séance : la salle suit.",
+                "Quelqu'un appelle pour une salle ? « Qui est libre ? » répond en quelques secondes, d'après la date, l'heure et le nombre de personnes.",
+            ]),
+            ("Avant la toute première location", [
+                "Quatre réglages, à faire dans cet ordre et une seule fois.",
+                "1. Sur la fiche du bâtiment, indiquez ce que votre convention d'occupation permet. Si elle interdit de prêter les locaux à d'autres, l'application refusera de confirmer une location. Si vous ne savez pas, demandez au propriétaire avant de promettre quoi que ce soit.",
+                "2. Sur chaque salle concernée, cochez « Mobilisable par un tiers ». Sans cette case, elle n'est pas proposée.",
+                "3. Créez les catégories de preneurs : association du quartier, entreprise, particulier… Le « preneur » est la personne ou la structure qui utilise la salle. C'est sa catégorie qui décide du prix.",
+                "4. Remplissez la grille tarifaire : un prix par salle, par durée et par catégorie, avec une date d'effet. Une case vide veut dire « pas de tarif », pas « gratuit » : la durée n'est simplement pas proposée au calcul. Si toute la grille est vide, le prix restera à zéro.",
+                "En option : les prestations (ménage, sono) et les majorations (soir, week-end, jour férié). Une prestation reliée à un matériel partagé réserve ce matériel en même temps que la salle.",
+            ]),
+            ("Prêter ou louer une salle, de A à Z", [
+                "Étape 1, la fiche du preneur. « Mises à disposition » → « Preneurs », cherchez d'abord s'il existe déjà. Sinon créez-le : nom, contact, catégorie, et surtout la date de fin de son assurance responsabilité civile. Sans assurance valable jusqu'au dernier jour, impossible de passer le dossier à « Confirmée » ou d'éditer le contrat.",
+                "Étape 2, la demande. « Mises à disposition » → « Nouvelle » : le preneur, la salle, un intitulé, les dates et les heures. Pour une occupation régulière, donnez la première et la dernière date et cochez le ou les jours : « tous les mardis de septembre à juin » tient en une seule demande. Cochez « Ne pas retenir les jours fériés » si besoin.",
+                "Étape 3, l'option. La case « Poser une option » est cochée d'avance : laissez-la tant que tout n'est pas réglé. La salle est retenue. Décochée, elle confirme la réservation tout de suite, sans passer par les vérifications de l'étape 4. Mettez une date limite : passé ce jour, elle se libère quand un collègue ouvre la page « Mises à disposition ». Sans date limite, elle ne se libérera jamais seule.",
+                "Étape 4, les vérifications. Après l'enregistrement, le dossier s'ouvre avec « Points à vérifier avant de s'engager ». Un point rouge (assurance manquante, salle déjà prise, trop de monde…) bloque la confirmation et le contrat ; un simple avertissement ne bloque rien. Contrôlez aussi « Le prix, ligne par ligne ».",
+                "Étape 5, le contrat. « Éditer le contrat / la convention » télécharge le document à signer : une convention si c'est gratuit, un contrat si c'est payant. Au retour du papier, notez la date de signature dans « États des lieux et signature ».",
+                "Étape 6, la confirmation. Tout en bas, « Changer l'état » → « Confirmée ». La date limite de l'option disparaît : la salle est réservée pour de bon.",
+                "Étape 7, l'argent. L'acompte que vous demandez s'écrit dans « Suivi ». L'argent que vous recevez, acompte ou solde, s'enregistre dans « Règlements reçus » : il entre alors dans la caisse et fait baisser le reste à payer. « Émettre la facture » lui donne un numéro définitif : ne cliquez que lorsque le prix est sûr.",
+                "Étape 8, le jour J. Imprimez l'état des lieux d'entrée, notez sa date, la remise des clés et la caution « Encaissée ». La caution n'est pas une recette : elle se note dans « Suivi », jamais dans « Règlements reçus ».",
+                "Étape 9, après. Faites l'état des lieux de sortie, notez les dégradations s'il y en a, le retour des clés, puis la date dans « Caution restituée le ». Passez enfin le dossier à « Terminée ».",
+            ]),
+            ("Gratuit, rabais, annulation, erreur", [
+                "C'est gratuit ? Cochez « Mise à disposition gratuite » et écrivez pourquoi : sans motif, la confirmation est refusée et il faut refaire la demande. Pour une catégorie « Gratuit par principe », l'application s'en charge seule et note un motif automatique ; remplacez-le par le vrai motif dès la demande, il sera plus parlant en cas de contrôle.",
+                "Le prix ne convient pas ? « Prix imposé » le remplace, à condition d'écrire le motif, qui s'imprime avec le prix. Une fois la facture émise, le montant ne change plus.",
+                "Les dates, la salle ou le preneur ont changé ? Le dossier ne permet pas de les corriger : annulez-le et refaites une demande.",
+                "La personne renonce ? Passez le dossier à « Annulée » : toutes les dates se libèrent et la trace reste. S'il y avait une facture, un avoir (le document qui l'annule) est émis tout seul. Ce dossier ne pourra plus être réactivé : si la location reprend, faites une nouvelle demande.",
+                "Une erreur dans un règlement ? « Corriger » demande un motif et passe une écriture inverse. Rien ne s'efface : c'est ce qui garde la caisse juste.",
+                "« Supprimer » est réservé aux demandes saisies par erreur. C'est refusé dès qu'il y a un règlement ou une facture.",
+            ]),
+            ("Suivre l'argent et faire le bilan", [
+                "« Impayés et cautions » se regarde une fois par semaine. D'abord les occupations passées qui ne sont pas entièrement réglées, puis les cautions que vous devez rendre. Une location à venir n'y figure pas encore.",
+                "« Bilan d'occupation » calcule les heures occupées, le taux d'occupation et la valeur de ce que vous prêtez gratuitement. L'année scolaire en cours est proposée d'office, et une phrase est prête à recopier dans votre rapport.",
+                "Prêter une salle, c'est soutenir une association. Enregistrez même les prêts gratuits : leur valeur est calculée d'après votre grille et se défend devant un financeur.",
+            ]),
+        ],
+    },
+    {
         "id": "bilans",
         "icone": "📊",
         "titre": "Statistiques et bilans",
@@ -2628,6 +2687,125 @@ NOTICE: list[dict] = [
                 "La feuille à remettre reprend le passeport en mots simples, sans les notes de l'équipe.",
                 "Le bilan des acquis compare la première et la dernière évaluation de chaque personne, pour vos rapports. Le détail des preuves reste dans l'équipe.",
                 "Le pilotage des objectifs (RA / PAG) agrège tout cela pour vos documents officiels : Rapport d'Activité et Projet d'Animation Globale.",
+            ]),
+        ],
+    },
+    {
+        "id": "insertion",
+        "icone": "🧭",
+        "titre": "Le suivi insertion et le français",
+        "intro": "Garder la trace d'un accompagnement : le dispositif, le niveau de français, les examens. Des informations sensibles, à noter avec mesure.",
+        "sections": [
+            ("À quoi ça sert, et qui le voit", [
+                "Le module Insertion complète la fiche participant pour les personnes suivies dans un dispositif : cours de français, accompagnement vers l'emploi, orientation par un partenaire. Il sert à montrer un parcours : d'où la personne est partie, où elle en est.",
+                "Menu Publics → « Insertion ». La liste montre seulement les personnes qui ont déjà un suivi.",
+                "Ouvrir la fiche d'une personne demande un droit particulier, « Voir les données sensibles d'insertion ». Si la page répond « accès refusé », ce n'est pas une panne : demandez à la direction si votre travail le justifie.",
+            ]),
+            ("Commencer le suivi d'une personne", [
+                "La personne n'est pas dans la liste Insertion ? C'est normal au début. Ouvrez sa fiche dans l'annuaire des participants, puis sa synthèse, et cliquez sur « Insertion ». Elle apparaîtra dans la liste dès la première information enregistrée.",
+                "Commencez par « Ajouter un parcours ». Un parcours, c'est le cadre : quel dispositif, quel organisme l'a orientée (le prescripteur), et à quelle date elle est entrée. Laissez la date de sortie vide tant que le suivi continue.",
+                "Tous les champs sont facultatifs. Pour le titre de séjour, ne notez le type et les dates que si votre accompagnement en a besoin : l'application ne vous préviendra pas de son expiration.",
+                "« Mettre à jour la fiche » sert à noter le pays d'origine et le contrat d'intégration républicaine (CIR), et à corriger ou supprimer une ligne déjà saisie.",
+            ]),
+            ("Montrer les progrès en français", [
+                "« Ajouter un positionnement » enregistre le niveau constaté à une date : A1, A2, B1… Précisez le moment : entrée, intermédiaire, sortie, ou externe si le test a été fait ailleurs.",
+                "Il en faut au moins deux pour raconter quelque chose : un à l'entrée, un à la sortie. Si la personne progresse, ajoutez un nouveau positionnement ; ne modifiez pas l'ancien, vous effaceriez le point de départ.",
+                "« Ajouter une certification » concerne un vrai examen : DELF, TCF… Vous pouvez le saisir « En attente » dès l'inscription, puis mettre « Obtenu », « Non obtenu » ou « Absent » le jour du résultat.",
+            ]),
+            ("Quand la personne s'en va", [
+                "Ouvrez « Mettre à jour la fiche », modifiez le parcours, renseignez la date de sortie et décochez « Parcours actif ». Ne le supprimez pas : c'est la preuve de votre accompagnement.",
+                "La personne revient l'année suivante ? Ajoutez un nouveau parcours. L'historique reste complet.",
+            ]),
+            ("Le lien avec les feuilles d'émargement", [
+                "Le modèle de feuille « Collectif par dispositif (N&B) » regroupe les présents par dispositif. Il lit le parcours actif à la date de la séance : un parcours sans dispositif donne « Non renseigné » sur la feuille.",
+            ]),
+            ("Les listes de choix", [
+                "Dispositifs, prescripteurs, types de titre de séjour, diplômes et niveaux sont des listes que votre centre tient à jour, dans « Gérer les listes et référentiels ». Il faut un droit particulier pour les modifier.",
+                "Un choix ne sert plus ? Désactivez-le au lieu de le supprimer : il disparaît des menus mais reste sur les fiches déjà remplies.",
+            ]),
+            ("La bonne mesure", [
+                "Avant de noter une information, posez-vous une question : est-ce que j'en ai besoin pour accompagner cette personne ? Si la réponse est non, laissez vide. Dites-lui ce que vous notez et pourquoi.",
+                "La personne a le droit de demander ce que vous conservez sur elle. Son suivi insertion fait partie de l'export de ses données et de la purge RGPD.",
+            ]),
+        ],
+    },
+    {
+        "id": "questionnaires",
+        "icone": "🗳️",
+        "titre": "Les questionnaires",
+        "intro": "Demander l'avis des habitants, et montrer ce qui a changé pour eux.",
+        "sections": [
+            ("Questionnaire ou évaluation ?", [
+                "Un questionnaire recueille ce que la personne pense ou ressent : c'est elle qui répond. Une évaluation, dans la partie Pédagogie, dit ce qu'elle sait faire : c'est l'équipe qui la remplit. Les deux se complètent, sans se remplacer.",
+                "Menu Bilans → « Questionnaires d'impact ». Dans la nouvelle interface : « Toutes les pages », rubrique « Bilans et chiffres ».",
+            ]),
+            ("Créer un questionnaire", [
+                "« Nouveau questionnaire » : donnez un nom que votre équipe reconnaîtra, puis enregistrez. Les questions s'ajoutent ensuite, une par une.",
+                "Le type a son importance. « Satisfaction » pour un avis simple ; « Avant (état initial) » et « Après (état final) » si vous voulez mesurer un changement.",
+                "Secteurs et ateliers décident où il sera proposé. Rien de choisi : il est proposé partout. « Actif » sur Non : il n'est proposé nulle part.",
+                "Quatre sortes de questions : une échelle de 1 à 5, oui ou non, un choix multiple (écrivez une réponse possible par ligne) et un texte libre. Seules les échelles donnent une moyenne et permettent de comparer avant et après.",
+                "Restez court : cinq questions, avec des mots de tous les jours. « Obligatoire » affiche une étoile à côté de la question, mais n'empêche pas d'enregistrer sans y répondre.",
+                "Une question ne se modifie pas : on la supprime et on la recrée. Relisez bien avant de lancer le questionnaire, et ne touchez plus aux questions une fois les premières réponses arrivées.",
+            ]),
+            ("Faire répondre", [
+                "Avec vous : dans la liste des séances de l'atelier, le bouton « Questionnaire » ouvre la saisie. Choisissez le questionnaire et la personne, cliquez sur « Charger », puis remplissez avec elle. Seules les personnes pointées à cette séance sont proposées : faites l'émargement d'abord.",
+                "En autonomie : sur la tablette en mode kiosque, la page d'émargement propose « Donner mon avis ». La personne répond seule. Elle est anonyme, sauf si elle choisit son nom dans la liste.",
+                "Au kiosque, une personne qui choisit son nom ne répond qu'une fois par questionnaire et par séance. Quand c'est vous qui saisissez, rien n'empêche d'enregistrer deux fois la même personne : organisez-vous avec vos collègues.",
+                "Une réponse enregistrée ne se corrige pas : relisez avec la personne avant de valider.",
+            ]),
+            ("Anonyme ou avec un nom ?", [
+                "Anonyme, on répond plus franchement : c'est idéal pour un avis sur l'accueil ou sur un atelier. Sans choisir de participant, la réponse est anonyme.",
+                "Avec un nom, on peut suivre une personne entre le début et la fin : c'est nécessaire pour prouver un progrès. La réponse apparaît alors sur sa synthèse : dites-le-lui.",
+            ]),
+            ("Lire les résultats", [
+                "« Dépouiller » affiche le nombre de réponses, le taux de réponse, puis chaque question. Le taux compare les réponses au nombre de personnes pointées aux séances où le questionnaire a servi.",
+                "En dessous d'une dizaine de réponses, oubliez les pourcentages et racontez : « cinq personnes sur sept » est plus honnête que « 71 % ».",
+                "« Excel » télécharge le tout, et « Imprimer / PDF » donne une version à joindre à un dossier. Relisez les réponses libres avant de les transmettre : on y trouve parfois un nom.",
+            ]),
+            ("Mesurer un avant et un après", [
+                "1. Créez le questionnaire du début, avec des questions à échelle, le type « Avant (état initial) » et, si vous en avez un, le projet concerné.",
+                "2. Cliquez sur « Dupliquer » : la copie garde les mêmes questions, mot pour mot. C'est indispensable, l'application compare les questions qui ont le même texte.",
+                "3. Sur la copie, changez le nom, choisissez le type « Après (état final) » et passez « Actif » sur Oui : une copie est toujours désactivée au départ.",
+                "4. Faites remplir le premier en début d'action et le second à la fin, en choisissant le nom de chaque personne.",
+                "Le résultat se lit à deux endroits, qui ne disent pas la même chose. « Bilan des acquis » compare les mêmes personnes, question par question : c'est la preuve la plus solide. Le dépouillement, lui, compare la moyenne de tout le monde, y compris les anonymes, entre les questionnaires « avant » et « après » du même projet : si le groupe a changé entre-temps, dites-le.",
+            ]),
+        ],
+    },
+    {
+        "id": "transitions",
+        "icone": "🌱",
+        "titre": "Les transitions écologiques et sociales",
+        "intro": "Valoriser ce que vos ateliers font déjà pour la transition, sans ressaisir les présences.",
+        "sections": [
+            ("L'idée", [
+                "Un atelier de réparation de vélos, une cuisine de saison, une sortie nature : vous agissez sans doute déjà pour la transition. Cette page rassemble ces actions et leurs chiffres, à partir de votre émargement habituel.",
+                "Menu Bilans → « Transitions ». Dans la nouvelle interface : « Toutes les pages », rubrique « Bilans et chiffres ».",
+            ]),
+            ("Étape 1 : dire quels ateliers comptent", [
+                "« Étiqueter les ateliers » : pour chaque atelier concerné, cochez une ou plusieurs thématiques (alimentation, mobilité, énergie, réemploi, nature, numérique responsable), puis enregistrez. Tout le reste en découle.",
+                "Vous pouvez aussi cocher les objectifs sectoriels auxquels l'atelier contribue : un tableau croisé apparaît alors.",
+                "L'étiquette vaut pour toutes les séances de l'atelier, y compris celles déjà passées. N'étiquetez que ce qui a un vrai rapport : un financeur préfère trois ateliers solides à quinze discutables.",
+            ]),
+            ("Étape 2 : lire le tableau", [
+                "Séances, participations, habitants et heures viennent tout seuls de l'émargement. Seules les séances réellement tenues et les venues réelles comptent. Une séance sans horaires compte pour zéro heure.",
+                "L'année est l'année civile, de janvier à décembre, et non l'année scolaire.",
+                "Un atelier qui touche deux thématiques apparaît sur les deux lignes. N'additionnez donc pas les lignes : les totaux du haut, eux, comptent chaque atelier et chaque habitant une seule fois.",
+                "Les kWh et le CO₂ sont des estimations, tirées du matériel déclaré en séance. S'il n'est pas renseigné, ils restent à zéro.",
+            ]),
+            ("Les défis des habitants", [
+                "Un mois à vélo, une semaine sans plastique… Cherchez la personne qui s'engage, donnez un titre et une thématique au défi, puis cliquez sur « Engager ». Si elle appartient à une famille, « toute la famille » porte le défi au nom du foyer.",
+                "À la fin, marquez-le « Réalisé » ou « Abandonné ». Relisez avant de cliquer : l'état ne se change plus ensuite sur cette page.",
+                "Un défi compte dans l'année où il a été engagé, même s'il s'achève l'année suivante.",
+            ]),
+            ("Les mesures chiffrées", [
+                "Pour ce que l'émargement ne dit pas : kilomètres évités, kilos détournés de la benne, repas végétariens servis. Choisissez l'atelier, nommez la mesure, donnez la valeur et l'unité.",
+                "Écrivez toujours le même nom et la même unité : « km évités » et « kilomètres évités » feraient deux totaux séparés. Une erreur se supprime dans « Dernières saisies (corriger / supprimer) », puis se ressaisit.",
+                "Ces chiffres sont indicatifs. Notez quelque part comment vous les avez obtenus : on vous le demandera.",
+            ]),
+            ("Le bilan annuel", [
+                "« Bilan annuel (XLSX) » télécharge un classeur Excel avec la synthèse, le détail par thématique, les défis et les mesures. Il est fait pour être recopié dans le portail CSAT : l'application n'envoie rien à votre place.",
+                "La feuille des défis contient le nom des personnes ou des familles engagées. Retirez-la avant de transmettre le fichier à l'extérieur.",
+                "Les thématiques s'adaptent à votre projet, tout en bas de la page. Une thématique désactivée disparaît du tableau et du bilan, sans rien effacer : vous pouvez la réactiver.",
             ]),
         ],
     },
