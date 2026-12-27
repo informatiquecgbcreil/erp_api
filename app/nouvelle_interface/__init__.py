@@ -1,0 +1,41 @@
+"""Nouvelle interface, à l'essai : personne n'y passe sans l'avoir demandé.
+
+Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
+``app/static/nouvelle``. L'interface habituelle n'est pas modifiée : dans
+``layout.html``, chaque ajout est derrière ``{% if NI %}``.
+
+- ``menu`` : les entrées selon le métier, et toutes les pages par thème ;
+- ``accueil`` : ce que montre « Aujourd'hui » ;
+- ``routes`` : les pages et le bouton d'essai.
+"""
+from __future__ import annotations
+
+from flask import g, has_request_context
+from flask_login import current_user
+
+NOUVELLE = "nouvelle"
+
+
+def active() -> bool:
+    """La personne connectée a-t-elle choisi la nouvelle interface ?"""
+    if not has_request_context():
+        return False
+    # Une page d'erreur se rend parfois avec une base indisponible : dans le
+    # doute, l'interface habituelle.
+    try:
+        if not current_user.is_authenticated:
+            return False
+        pref = current_user.dashboard_pref
+        return bool(pref is not None and pref.interface == NOUVELLE)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def choisir(user, nouvelle: bool) -> None:
+    from app.extensions import db
+    from app.services.dashboard_customization import get_or_create_dashboard_pref
+
+    get_or_create_dashboard_pref(user).interface = NOUVELLE if nouvelle else None
+    db.session.commit()
+    if has_request_context():
+        g.pop("ni_menu", None)

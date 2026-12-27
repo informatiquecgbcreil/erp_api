@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-theme="light">
+<html lang="fr" data-theme="light"{% if NI %} data-interface="nouvelle"{% if request.args.get('embed') %} data-sans-cadre{% endif %}{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -542,6 +542,7 @@
       });
     }
   </script>
+  {% if NI %}{% include "nouvelle/_tete.html" %}{% endif %}
   {% block head_extra %}{% endblock %}
 </head>
 
@@ -562,7 +563,8 @@
     {% set shell_portee = 'Tous secteurs' if can('scope:all_secteurs') else (current_user.secteur_assigne or 'Secteur non défini') %}
   {% endif %}
 
-  {% if not embed %}
+  {% if NI and not embed %}{% include "nouvelle/_cadre.html" %}{% endif %}
+  {% if not embed and not NI %}
   {#- En-tête. Sur bureau : la marque et le menu sur une ligne, la recherche et
       les réglages sur la suivante. Dès que le bouton « Menu » apparaît
       (≤ 1120 px), la barre se réduit à la marque, à la recherche quand elle
@@ -1053,7 +1055,7 @@
         'salaries': 'salarie:espace',
         'admin': 'admin:users'
       } %}
-      {% if ep != 'main.dashboard' and not page_erreur %}
+      {% if ep != 'main.dashboard' and not page_erreur and not ep.startswith('nouvelle.') %}
         {% set endpoint_action = ep.split('.', 1)[1] if '.' in ep else '' %}
         {% set action_redondante = endpoint_action in ['', 'index', 'home', 'dashboard'] or endpoint_action.startswith('hub_') or endpoint_action.endswith('_home') or endpoint_action.endswith('_index') %}
         {% set verbes_crumb = {'edit': 'Modifier', 'new': 'Créer', 'create': 'Créer', 'add': 'Ajouter', 'list': 'Liste', 'detail': 'Détail', 'view': 'Consulter', 'import': 'Import', 'export': 'Export', 'print': 'Impression'} %}
@@ -1111,7 +1113,7 @@
 
       {#- Rôle et portée : en mode simple, ils restent dans le badge du nom
           (en-tête) ; le bandeau n'est gardé qu'en mode expert. -#}
-      {% if not ui_simplified %}
+      {% if not ui_simplified and not NI %}
         <section class="context-banner" aria-label="Contexte de visibilité">
           <span class="context-badge"><strong>Rôle</strong> · {{ shell_role_libelle }}</span>
           <span class="context-badge"><strong>Portée</strong> · {{ shell_portee }}</span>
@@ -1125,7 +1127,7 @@
 
     {% include "_guide_bandeau.html" %}
 
-    {% if AIDE_PAGE %}
+    {% if AIDE_PAGE and not NI %}
       {#- Une ligne : la question et le début du résumé ; tout le reste se déplie. -#}
       <section class="aide-page no-print" aria-label="Aide pour cette page">
         <details class="aide-page__details">
@@ -1153,6 +1155,7 @@
       </section>
     {% endif %}
     {% block body %}{% endblock %}
+    {% if NI and AIDE_PAGE %}{% include "nouvelle/_aide.html" %}{% endif %}
     <footer class="no-print" style="margin-top:2rem;text-align:center;font-size:.85rem;">
       <a href="{{ SOURCE_URL }}">Code source · AGPL-3.0</a>
     </footer>

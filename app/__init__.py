@@ -459,6 +459,8 @@ def create_app():
     app.register_blueprint(inscriptions_annuelles_bp)
     app.register_blueprint(salles_bp)
     app.register_blueprint(salaries_bp)
+    from app.nouvelle_interface.routes import bp as nouvelle_bp
+    app.register_blueprint(nouvelle_bp)
 
     from app.services.modules import endpoint_module, module_enabled, can_manage_modules
 
@@ -967,7 +969,12 @@ def create_app():
         except Exception:
             # Un guide cassé ne doit jamais casser une page.
             guide_actif = None
+        # Nouvelle interface à l'essai : vrai seulement pour qui l'a choisie.
+        from app import nouvelle_interface
+        from app.nouvelle_interface.menu import contexte as menu_nouveau
         return {
+            "NI": nouvelle_interface.active(),
+            "ni_menu": menu_nouveau,
             "APP_NAME": app_name,
             "ORGANIZATION_NAME": organization_name,
             "APP_LOGO_URL": media_url(app_logo_path) if app_logo_path else None,

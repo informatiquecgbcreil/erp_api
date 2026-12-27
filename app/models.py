@@ -157,6 +157,9 @@ class UserDashboardPreference(db.Model):
     quick_actions_json = db.Column(db.Text, nullable=True)
     widgets_json = db.Column(db.Text, nullable=True)
     customized = db.Column(db.Boolean, nullable=False, default=False)
+    #: « nouvelle » = la personne essaie la nouvelle interface ; vide = l'interface
+    #: habituelle. Chacun choisit pour soi (app/nouvelle_interface).
+    interface = db.Column(db.String(20), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow)
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 

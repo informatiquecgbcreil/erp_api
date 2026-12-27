@@ -172,7 +172,12 @@ def _onglets_accueil():
 @login_required
 @require_perm("dashboard:view")
 def dashboard():
+    from app import nouvelle_interface
     from app.services.modules import CATALOG, enabled_modules
+    # Nouvelle interface : l'accueil est « Aujourd'hui ». Ce tableau de bord
+    # reste ouvert dès qu'on le demande (?vue=complete, une période, un exercice).
+    if nouvelle_interface.active() and not set(request.args) - {"espace"} and request.args.get("espace") != "salarie":
+        return redirect(url_for("nouvelle.accueil"))
     prefs = load_dashboard_pref(current_user)
     espace_salarie, espace_actif = _onglets_accueil()
     if espace_actif == "salarie":

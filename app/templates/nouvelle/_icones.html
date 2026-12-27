@@ -1,0 +1,21 @@
+{#- Dessins du menu : des tracés, pas des émojis, pour suivre la couleur du texte. -#}
+{% set TRACES = {
+  'jour': 'M4 6h16v14H4zM4 11h16M8 3v5M16 3v5',
+  'stats': 'M5 20V11M12 20V4M19 20v-6',
+  'seance': 'M4 12l5 5L20 6',
+  'gens': 'M9 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5.5a3 3 0 0 1 0 6M18 14.5c2 .8 3.2 2.7 3.5 5.5',
+  'livre': 'M3 6c3-1.5 6-1.5 9 .5c3-2 6-2 9-.5v13c-3-1.5-6-1.5-9 .5c-3-2-6-2-9-.5zM12 6.5V20',
+  'salle': 'M5 21V3h11v18M16 8h3v13M3 21h18M12 12v1',
+  'bilan': 'M8 5H5v16h14V5h-3M8 3h8v4H8zM8 12h8M8 16h5',
+  'inscription': 'M6 3h9l4 4v14H6zM10 12h6M10 16h6M14 3v5h5',
+  'euro': 'M18 6.5A7 7 0 1 0 18 17.5M3 10.5h10M3 13.5h10',
+  'sac': 'M3 7h18v13H3zM8 7V4h8v3M3 12h18',
+  'equipe': 'M12 4a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6 20c.5-5 3-7 6-7s5.5 2 6 7z',
+  'projet': 'M5 21V4h12l-2.5 4L17 12H5',
+  'recu': 'M6 3h12v18l-3-2l-3 2l-3-2l-3 2zM10 8h4M10 12h4',
+  'partenaire': 'M7 12a3 3 0 1 0 0-6a3 3 0 1 0 0 6M17 18a3 3 0 1 0 0-6a3 3 0 1 0 0 6M9.5 10.5l5 3',
+  'reglage': 'M4 7h10M18 7h2M16 5v4M4 17h2M10 17h10M8 15v4',
+  'loupe': 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5L21 21',
+  'menu': 'M4 6h16M4 12h16M4 18h16'
+} %}
+{% macro icone(nom) %}<svg class="ni-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="{{ TRACES[nom] }}"/></svg>{% endmacro %}
