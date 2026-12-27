@@ -252,9 +252,16 @@ def test_la_page_et_ses_liens(app, jeu):
         assert texte in page, texte
     assert "None" not in page
     liens = {x for x in re.findall(r'href="(/[^"]+)"', page)}
-    assert any("statistiques" in x or "stats-impact" in x for x in liens) and len(liens) > 8
+    assert len(liens) > 8
+    retours = []
     for lien in liens:
-        assert client.get(lien).status_code == 200, lien
+        r = client.get(lien)
+        assert r.status_code == 200, lien
+        if "/qualite-donnees" in lien or lien.startswith("/stats-impact?"):  # « Retour » ramène à cette page
+            retour = re.search(r'href="(/stats-impact/dashboard\?[^"]+)"', _texte(r))[1]
+            assert "Stat-" + jeu["tag"] in _corps(client.get(retour))
+            retours.append(lien)
+    assert len(retours) == 2, liens
 
 
 def test_les_liens_suivent_les_droits(app, jeu):

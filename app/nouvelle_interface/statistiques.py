@@ -346,10 +346,18 @@ def _periodes(flt, aujourd_hui: date) -> list[dict]:
              "lien": _lien(flt, date_from=de.isoformat(), date_to=a.isoformat())} for nom, de, a in choix]
 
 
+def _meme_perimetre(flt) -> str:
+    """Sans le regroupement par mois : il ferait revenir sur l'analyse détaillée
+    au lieu de cette page (« Retour » recopie l'adresse reçue)."""
+    sans = copy(flt)
+    sans.group_by = None
+    return _export_query_string_from_filter(sans)
+
+
 def _suites(flt) -> list[tuple[str, str]]:
     from app.services.modules import module_enabled
 
-    ou = _export_query_string_from_filter(flt)
+    ou = _meme_perimetre(flt)
     suites = [("Exporter ces chiffres", f"{url_for('statsimpact.exports')}?{ou}"),
               ("Analyse détaillée : tableaux, horaires, parcours", f"{url_for(PAGE)}?{ou}&vue=complete")]
     if module_enabled("pedagogie") and can("pedagogie:view"):
@@ -394,7 +402,7 @@ def construire(aujourd_hui: date | None = None) -> dict:
         "avec_arretes": _lien(flt, arretes="1"), "sans_arretes": _lien(flt, arretes=None),
         "tout": _lien(flt, atelier_ids=None, atelier_id=None, arretes=None) if choisis else "",
         "periodes": _periodes(flt, aujourd_hui), "suites": _suites(flt),
-        "completer": f"{url_for('statsimpact.qualite_donnees')}?{_export_query_string_from_filter(flt)}",
+        "completer": f"{url_for('statsimpact.qualite_donnees')}?{_meme_perimetre(flt)}",
         "filtre": {"de": flt.date_from.isoformat(), "a": flt.date_to.isoformat(), "secteur": flt.secteur or "",
                    "choisis": choisis, "ateliers": proposes, "plusieurs_secteurs": len({a.secteur for a in proposes}) > 1,
                    "secteurs": _secteurs_possibles() if tout_voir else []},
