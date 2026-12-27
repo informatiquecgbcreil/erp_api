@@ -270,7 +270,9 @@ def test_questionnaires_avant_apres(app, admin_client, seance):
     with app.app_context():
         copie = Questionnaire.query.filter_by(nom=f"Début {seance['x']} (copie)").one()
         assert not copie.is_active and [q.label for q in copie.questions] == [libelle]
-        copie.is_active, copie.type_questionnaire = True, "apres"
+        # Comme la notice le demande, on change aussi le nom : une « (copie) »
+        # laissée en base se ferait passer pour celle d'un autre test.
+        copie.nom, copie.is_active, copie.type_questionnaire = f"Fin {seance['x']}", True, "apres"
         db.session.commit()
         cid = copie.id
         questions = {qid: Question.query.filter_by(questionnaire_id=qid).one().id, cid: copie.questions[0].id}
