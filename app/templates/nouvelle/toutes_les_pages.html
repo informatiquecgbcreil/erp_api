@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% block title %}Toutes les pages{% endblock %}
+{% block body %}
+<div class="ni-page">
+  <h1>Toutes les pages</h1>
+  <div class="ni-quoi">
+    <label for="ni-quoi">Que voulez-vous faire ? Tapez un mot, avec ou sans accents.</label>
+    <input id="ni-quoi" type="search" autocomplete="off" data-ni-filtre="ni-themes">
+  </div>
+  <p role="status" data-ni-compte>{{ total_pages }} pages vous sont ouvertes, rangées par thème.</p>
+  <div class="ni-themes" id="ni-themes">
+    {% for t in themes_pages %}
+      <section id="{{ t.cle }}">
+        <h2>{{ t.nom }}</h2>
+        <ul>{% for p in t.pages %}<li><a href="{{ p.lien }}" data-mots="{{ p.mots }}">{{ p.nom }}</a></li>{% endfor %}</ul>
+      </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

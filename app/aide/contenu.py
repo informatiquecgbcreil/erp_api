@@ -33,6 +33,25 @@ AIDE_PAGES: dict[str, dict] = {
         ],
         "astuce": "Le bouton « Personnaliser » vous permet de choisir les indicateurs et raccourcis affichés. Le mode Simple/Expert (en haut à droite) allège ou enrichit l'affichage.",
     },
+    "nouvelle.accueil": {
+        "titre": "Aujourd'hui",
+        "resume": "L'accueil de la nouvelle interface : vos séances du jour, ce qui reste à finir et quelques chiffres depuis la rentrée.",
+        "etapes": [
+            "Le bloc jaune montre la prochaine séance : « Faire l'appel » ouvre directement la feuille de présence.",
+            "« À finir » liste les appels oubliés, les rappels proches et les fiches incomplètes.",
+            "Les chiffres comptent les séances déjà tenues de votre secteur, ou de tout le centre si votre compte y a accès.",
+        ],
+        "astuce": "Le bouton « Ancienne interface », en bas du menu, vous ramène à la présentation habituelle à tout moment.",
+    },
+    "nouvelle.toutes_les_pages": {
+        "titre": "Toutes les pages",
+        "resume": "La liste de toutes les pages auxquelles vous avez droit, rangées par thème.",
+        "etapes": [
+            "Tapez ce que vous voulez faire, avec vos mots : « congés », « facture », « présences ».",
+            "Cliquez sur la page trouvée.",
+        ],
+        "astuce": "Pour garder toutes ces pages dans le menu : Confort de lecture, Options avancées, « Ajouter le menu expert ».",
+    },
     "main.guides_liste": {
         "titre": "Les guides pas à pas",
         "resume": "Un guide vous emmène sur les bonnes pages, dans le bon ordre, avec une explication à chaque étape.",
@@ -1321,6 +1340,12 @@ NOTICE: list[dict] = [
                 "En haut : le menu de navigation, organisé en espaces (Publics, Activités, Bilans, Ressources) ; la barre de recherche globale ; vos réglages d'affichage.",
                 "Le bouton Simple/Expert change la densité de l'information : commencez en Simple, passez en Expert quand vous serez à l'aise.",
                 "Le bouton « ? » (en haut à droite) ouvre cette notice à tout moment. Sur la plupart des pages, un bandeau « Comprendre cette page » explique le contexte.",
+            ]),
+            ("Essayer la nouvelle interface", [
+                "Sur l'accueil, « Essayer la nouvelle interface » remplace le menu et l'accueil, pour vous seulement. Vos données et les autres pages ne changent pas.",
+                "Le menu de gauche montre les pages de votre métier. « Toutes les pages » liste le reste ; le menu expert s'ajoute dans Confort de lecture, Options avancées.",
+                "« Confort de lecture » règle les couleurs (claires, douces, sombres, contraste fort), la taille du texte et une écriture aérée. Ces réglages restent sur l'appareil.",
+                "« Ancienne interface », en bas du menu, vous ramène ici à tout moment.",
             ]),
             ("Les trois règles d'or", [
                 "1. UNE personne = UNE fiche. Cherchez toujours avant de créer : les doublons faussent tous les bilans.",

@@ -1,0 +1,7 @@
+<details class="ni-aide no-print">
+  <summary>À quoi sert cette page ?</summary>
+  <p>{{ AIDE_PAGE.resume }}</p>
+  {% if AIDE_PAGE.etapes %}<ol>{% for ni_etape in AIDE_PAGE.etapes %}<li>{{ ni_etape }}</li>{% endfor %}</ol>{% endif %}
+  {% if AIDE_PAGE.astuce %}<p>{{ AIDE_PAGE.astuce }}</p>{% endif %}
+  <p><a class="ni-lien" href="{{ url_for('aide.notice') }}">Ouvrir la notice complète</a></p>
+</details>

@@ -1,0 +1,22 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='nouvelle/nouvelle.css', v='20261227') }}">
+<script>
+/* Couleurs et écriture choisies dans « Confort de lecture » : posées avant le
+   premier affichage, pour qu'une page sombre ne s'allume pas en blanc. */
+(function(){
+  var racine = document.documentElement, amb = null, ecr = null;
+  try{
+    amb = localStorage.getItem('ni-ambiance');
+    ecr = localStorage.getItem('ni-ecriture');
+    // Première visite : on reprend le réglage de l'ancienne interface.
+    if(!amb){ amb = localStorage.getItem('a11y-contrast') === 'more' ? 'contraste' : (localStorage.getItem('theme') === 'dark' ? 'sombre' : 'clair'); }
+  }catch(e){}
+  if(amb === 'ordinateur'){ amb = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'; }
+  if(['clair','doux','sombre','contraste'].indexOf(amb) < 0){ amb = 'clair'; }
+  racine.setAttribute('data-ambiance', amb);
+  // Les pages existantes ne connaissent que clair, sombre et contraste renforcé.
+  racine.setAttribute('data-theme', amb === 'sombre' || amb === 'contraste' ? 'dark' : 'light');
+  if(amb === 'contraste'){ racine.setAttribute('data-contrast', 'more'); } else { racine.removeAttribute('data-contrast'); }
+  if(ecr === 'aeree' || ecr === 'large'){ racine.setAttribute('data-ecriture', ecr); }
+})();
+</script>
+<script src="{{ url_for('static', filename='nouvelle/nouvelle.js', v='20261227') }}" defer></script>

@@ -673,6 +673,25 @@ ouvre tous les liens, rôle par rôle et droit par droit.
 
 ---
 
+### 7.10 Deux interfaces, un seul moteur
+
+La nouvelle interface est à l'essai : chaque personne la choisit pour elle
+(`UserDashboardPreference.interface`, vide = habituelle).
+
+- **Isolée** : tout vit dans `app/nouvelle_interface/`,
+  `app/templates/nouvelle/` et `app/static/nouvelle/`. Le CSS part toujours de
+  `html[data-interface="nouvelle"]` et n'est chargé que pour qui l'a choisie.
+- **L'habituelle ne change pas** : une seule ligne d'invitation, sur l'accueil.
+- **Un seul moteur** : mêmes routes, mêmes droits, mêmes chiffres. Ne pas
+  recopier un calcul : appeler celui de l'application.
+- **Une page du menu = le droit que sa route exige** (`menu.py`). Nouvelle page
+  dans l'ancien menu = une ligne dans `THEMES`. Les tests ouvrent chaque lien,
+  rôle par rôle et droit par droit, et vérifient que rien ne s'est perdu.
+- **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
+
+Tests : `tests/test_nouvelle_interface.py`,
+`tests/test_nouvelle_interface_navigateur.py`.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

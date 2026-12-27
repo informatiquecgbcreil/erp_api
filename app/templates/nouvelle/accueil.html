@@ -1,0 +1,109 @@
+{% extends "layout.html" %}
+{% block title %}Aujourd'hui{% endblock %}
+{% block body %}
+<div class="ni-page">
+  <header class="ni-tete">
+    <div>
+      <h1>{{ jour.titre }}</h1>
+      {% if jour.journee %}<p>{{ jour.journee.phrase }}</p>{% endif %}
+    </div>
+    {% if can('participants:edit') %}<a class="ni-bouton" href="{{ url_for('participants.new_participant') }}">Ajouter une personne</a>{% endif %}
+  </header>
+
+  {% if jour.sans_secteur %}
+    <p>Votre compte n'a pas encore de secteur : les séances et les chiffres de votre secteur ne peuvent pas s'afficher. Demandez à la direction de l'indiquer.</p>
+  {% endif %}
+
+  {% if jour.journee and jour.journee.seances %}
+  {% set frise = jour.journee.frise %}
+  <section class="ni-frise" aria-label="Les séances du jour">
+    <div class="ni-frise__jour"{% if frise %} style="--heures:{{ frise.heures | length }}"{% endif %}>
+      {% if frise %}<div class="ni-frise__heures" aria-hidden="true">{% for h in frise.heures %}<span>{{ h }}</span>{% endfor %}</div>{% endif %}
+      {% if frise %}
+      <ol style="--lignes:{{ frise.lignes }}">
+        {% for s in jour.journee.seances if s.debut is not none %}
+          <li style="--gauche:{{ s.gauche }}%;--largeur:{{ s.largeur }}%;--rang:{{ s.rang }}">
+            <a title="{{ s.nom }}" class="ni-seance{% if jour.journee.prochaine and s.id == jour.journee.prochaine.id %} ni-seance--suite{% endif %}" href="{{ s.lien }}">
+              <strong>{{ s.nom }}</strong>
+              <span>{{ s.horaire }}{% if s.salle %}<br>{{ s.salle }}{% endif %}{% if s.personnes %}<br>{{ s.personnes }}{% endif %}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ol>
+      {% if frise.repere is not none %}<div class="ni-frise__repere" style="left:{{ frise.repere }}%" aria-hidden="true"></div>{% endif %}
+      {% endif %}
+    </div>
+    {% for s in jour.journee.seances if s.debut is none %}
+      <p style="margin:8px 0 0"><a class="ni-lien" href="{{ s.lien }}">{{ s.nom }}</a> {{ s.horaire or 'sans horaire' }}{% if s.salle %}, {{ s.salle }}{% endif %}</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <div class="ni-deux">
+    {% if jour.journee %}
+      {% set suite = jour.journee.prochaine %}
+      <section class="ni-suite" aria-label="Prochaine séance">
+        {% if suite %}
+          <div>
+            <p class="ni-suite__quand">{{ suite.quand }}</p>
+            <h2>{{ suite.nom }}</h2>
+            <p>{{ suite.horaire }}{% if suite.salle %}{% if suite.horaire %}, {% endif %}{{ suite.salle }}{% endif %}</p>
+          </div>
+          {% if suite.prenoms %}
+            <p>{{ suite.prenoms | join(', ') }}{% if suite.reste %} et {{ suite.reste }} autre{{ 's' if suite.reste > 1 }}{% endif %}.
+            {% if suite.nouveaux %}<strong>{{ suite.nouveaux | join(', ') }} {{ 'viennent' if suite.nouveaux | length > 1 else 'vient' }} pour la première fois.</strong>{% endif %}</p>
+          {% elif suite.personnes %}
+            <p>{{ suite.personnes | capitalize }} {{ 'inscrite' if suite.attendus | length == 1 else 'inscrites' }}.</p>
+          {% else %}
+            <p>Personne n'est inscrit à l'avance : vous ajouterez les présents pendant l'appel.</p>
+          {% endif %}
+          <div class="ni-suite__gestes">
+            <a class="ni-bouton ni-bouton--fort" href="{{ suite.lien }}">{{ "Faire l'appel" if suite.jour_meme and can('emargement:edit') else 'Ouvrir la séance' }}</a>
+          </div>
+        {% else %}
+          <h2>Pas de séance prévue</h2>
+          <p>Rien au planning pour les deux prochains mois.</p>
+          <div class="ni-suite__gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('activite.index') }}">Ouvrir mes ateliers</a></div>
+        {% endif %}
+      </section>
+    {% elif jour.raccourcis %}
+      <section>
+        <h2>Vos outils du jour</h2>
+        <ul class="ni-raccourcis">
+          {% for r in jour.raccourcis %}<li><a href="{{ r.url }}"><strong>{{ r.label }}</strong><span>{{ r.desc }}</span></a></li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <section>
+      <h2>À finir</h2>
+      {% if jour.a_finir %}
+        <ul class="ni-liste">
+          {% for t in jour.a_finir %}<li><div><strong>{{ t.titre }}</strong><br>{{ t.detail }}</div><a class="ni-lien" href="{{ t.lien }}">{{ t.action }}<span class="sr-only"> : {{ t.titre }}</span></a></li>{% endfor %}
+        </ul>
+      {% else %}
+        <p style="margin:12px 0 0">Rien ne vous attend.</p>
+      {% endif %}
+      <p style="margin:6px 0 0"><a class="ni-lien" href="{{ url_for('main.suivi_rappels') }}">Voir tout ce qui est à traiter</a></p>
+    </section>
+  </div>
+
+  {% if jour.chiffres %}
+  <section>
+    <div class="ni-tete" style="align-items:center;margin-bottom:16px">
+      <h2>{{ jour.chiffres.titre }}</h2>
+      <a class="ni-lien" href="{{ jour.chiffres.lien }}">Voir toutes les statistiques</a>
+    </div>
+    <dl class="ni-chiffres">
+      {% for c in jour.chiffres.cartes %}
+        <div>
+          <dt>{{ c.nom }}</dt>
+          <dd class="ni-chiffres__valeur">{{ c.valeur }}</dd>
+          <dd>{% if c.sens %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="{{ {'plus': 'M8 13V3M3.5 7.5L8 3l4.5 4.5', 'moins': 'M8 3v10M3.5 8.5L8 13l4.5-4.5', 'egal': 'M3 6h10M3 10h10'}[c.sens] }}"/></svg>{% endif %}{{ c.texte }}</dd>
+        </div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{#- Le cadre de la nouvelle interface : menu, barre du téléphone, recherche et
+    confort de lecture. Les noms posés ici commencent par « ni_ » : dans un
+    gabarit parent, ils sont visibles des pages (tests/test_layout_variables.py). -#}
+{% if current_user.is_authenticated %}
+{% import "nouvelle/_icones.html" as ni_dessin %}
+{% set ni_m = ni_menu(current_user) %}
+{% set ni_expert = UI_MODE == 'expert' %}
+<nav class="ni-menu" id="ni-menu" aria-label="Menu principal">
+  <div class="ni-menu__centre">
+    {% if APP_LOGO_URL %}<img src="{{ APP_LOGO_URL }}" alt="">{% endif %}
+    <span>{{ APP_NAME }}</span>
+    <button type="button" class="ni-menu__fermer" data-ni-fermer-menu>Fermer</button>
+  </div>
+  <button type="button" class="ni-menu__chercher" data-ni-ouvrir="ni-chercher" title="Raccourci : Ctrl et K">{{ ni_dessin.icone('loupe') }}Chercher</button>
+  <ul class="ni-menu__entrees">
+    {% for ni_e in ni_m.entrees %}
+      <li><a href="{{ ni_e.lien }}"{% if ni_e.actif %} aria-current="page"{% endif %}>{{ ni_dessin.icone(ni_e.icone) }}<span>{{ ni_e.nom }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% if ni_expert %}
+  <div class="ni-expert">
+    <h2>Menu expert</h2>
+    {% for ni_t in ni_m.themes %}
+      {#- Même « name » : ouvrir un thème referme l'autre. -#}
+      <details name="ni-themes"{% if ni_t.ouvert %} open{% endif %}>
+        <summary>{{ ni_t.nom }}</summary>
+        <ul>
+          {% for ni_p in ni_t.pages %}<li><a href="{{ ni_p.lien }}"{% if ni_p.actif %} aria-current="page"{% endif %}>{{ ni_p.nom }}</a></li>{% endfor %}
+        </ul>
+      </details>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="ni-menu__pied">
+    <a href="{{ url_for('nouvelle.toutes_les_pages') }}">Toutes les pages</a>
+    <button type="button" data-ni-ouvrir="ni-confort">Confort de lecture</button>
+    <a href="{{ url_for('aide.notice') }}">Aide</a>
+    <form method="post" action="{{ url_for('nouvelle.choisir_interface') }}" data-no-scroll-restore>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" name="choix" value="habituelle">Ancienne interface</button>
+    </form>
+    <div class="ni-menu__personne">
+      {% if can('salarie:espace') %}
+        <a href="{{ url_for('main.dashboard', espace='salarie') }}"><strong>{{ current_user.nom }}</strong><span>Heures, frais, papiers</span></a>
+      {% else %}
+        <p><strong>{{ current_user.nom }}</strong></p>
+      {% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Se déconnecter</button>
+      </form>
+    </div>
+  </div>
+</nav>
+
+<nav class="ni-barre no-print" aria-label="Raccourcis">
+  {% for ni_e in ni_m.entrees[:4] %}
+    <a href="{{ ni_e.lien }}"{% if ni_e.actif %} aria-current="page"{% endif %}>{{ ni_dessin.icone(ni_e.icone) }}<span>{{ {'jour': 'Jour', 'stats': 'Stats'}.get(ni_e.cle, ni_e.nom) }}</span></a>
+  {% endfor %}
+  <button type="button" data-ni-ouvrir-menu aria-expanded="false" aria-controls="ni-menu">{{ ni_dessin.icone('menu') }}<span>Menu</span></button>
+</nav>
+
+<dialog class="ni-fenetre ni-chercher" id="ni-chercher" aria-labelledby="ni-chercher-titre">
+  <div class="ni-fenetre__tete">
+    <h2 id="ni-chercher-titre">Chercher</h2>
+    <button type="button" class="ni-bouton" data-ni-fermer>Fermer</button>
+  </div>
+  {#- Mêmes identifiants que l'ancien en-tête : le moteur de recherche est le même. -#}
+  <div class="global-search" role="search">
+    <label for="global-search-input">Une personne, un atelier, une page…</label>
+    <input id="global-search-input" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="global-search-results">
+    <div id="global-search-results" class="global-search__panel" role="listbox" aria-label="Résultats de recherche"></div>
+  </div>
+  <div class="ni-pages-trouvees" data-ni-pages="{{ url_for('nouvelle.toutes_les_pages') }}" hidden><h3>Pages</h3><ul></ul></div>
+</dialog>
+
+<dialog class="ni-fenetre ni-confort" id="ni-confort" aria-labelledby="ni-confort-titre">
+  <div class="ni-fenetre__tete">
+    <h2 id="ni-confort-titre">Confort de lecture</h2>
+    <button type="button" class="ni-bouton" data-ni-fermer>Fermer</button>
+  </div>
+  <fieldset class="ni-groupe">
+    <legend>Couleurs</legend>
+    <div class="ni-choix ni-choix--deux">
+      {% for ni_v, ni_n, ni_d in [('clair', 'Claires', 'Fond presque blanc'), ('doux', 'Douces', 'Fond crème, moins éblouissant'), ('sombre', 'Sombres', 'Pour une pièce peu éclairée'), ('contraste', 'Contraste fort', 'Noir, blanc et jaune')] %}
+        <label data-apercu="{{ ni_v }}"><input type="radio" name="ni-ambiance" value="{{ ni_v }}">{{ ni_n }}<span>{{ ni_d }}</span></label>
+      {% endfor %}
+    </div>
+    <label class="ni-bascule"><span><strong>Suivre l'ordinateur</strong><br>Clair ou sombre, selon ses réglages</span><input type="checkbox" role="switch" name="ni-ordinateur"></label>
+  </fieldset>
+  <fieldset class="ni-groupe">
+    <legend>Taille du texte</legend>
+    <div class="ni-choix">
+      {% for ni_v, ni_n in [('normal', 'Normale'), ('large', 'Grande'), ('xlarge', 'Très grande')] %}<label><input type="radio" name="a11y-text-size" value="{{ ni_v }}">{{ ni_n }}</label>{% endfor %}
+    </div>
+  </fieldset>
+  <fieldset class="ni-groupe">
+    <legend>Écriture</legend>
+    <div class="ni-choix">
+      {% for ni_v, ni_n in [('normale', 'Habituelle'), ('aeree', 'Aérée'), ('large', 'Aérée et large')] %}<label><input type="radio" name="ni-ecriture" value="{{ ni_v }}">{{ ni_n }}</label>{% endfor %}
+    </div>
+  </fieldset>
+  <label class="ni-bascule"><span><strong>Pause pour les yeux</strong><br>Un rappel discret toutes les heures</span><input type="checkbox" role="switch" name="ni-pause"></label>
+  <details class="ni-avance"{% if ni_expert %} open{% endif %}>
+    <summary>Options avancées</summary>
+    <form method="post" action="{{ url_for('main.set_ui_mode') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+      <p>Le menu expert ajoute toutes vos pages sous votre menu habituel.</p>
+      <button class="ni-bouton" type="submit" name="mode" value="{{ 'simple' if ni_expert else 'expert' }}">{{ 'Retirer le menu expert' if ni_expert else 'Ajouter le menu expert' }}</button>
+    </form>
+  </details>
+  <button type="button" class="ni-bouton" data-ni-remettre>Tout remettre au départ</button>
+  <p>Ces choix restent sur cet appareil et ne changent que votre écran.</p>
+</dialog>
+{% endif %}
