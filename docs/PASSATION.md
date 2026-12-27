@@ -727,6 +727,19 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_statistiques.py`,
 `tests/test_nouvelle_interface_statistiques_navigateur.py`.
 
+### 7.11 Chaque page a sa fiche d'aide
+
+L'encadré « À quoi sert cette page ? » vient d'un seul endroit : le registre
+`AIDE_PAGES` de `app/aide/contenu.py`. Toute page affichée dans le cadre commun
+(`layout.html`) y a sa fiche ; `tests/test_aide.py` refuse une page oubliée. Les
+rares exceptions (connexion, premier démarrage, diagnostics techniques) sont
+listées dans ce test avec leur raison.
+
+Le **titre** d'une fiche sert aussi au fil d'Ariane et à l'onglet du
+navigateur : il doit être différent d'une page à l'autre. Avant d'écrire une
+fiche, ouvrez l'écran et vérifiez ce que fait vraiment chaque bouton : une aide
+fausse est pire qu'une aide absente.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

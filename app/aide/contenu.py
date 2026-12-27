@@ -1382,7 +1382,1028 @@ AIDE_PAGES: dict[str, dict] = {
         ],
         "astuce": "Pour brancher une tablette ou le poste d'un collègue pas à pas, et faire disparaître une alerte de sécurité : Administration > Connecter un appareil.",
     },
+
+    # ---------------------- Salles : le plan et les plannings -----------
+    "salles.index": {
+        "titre": "Les salles et le plan des lieux",
+        "resume": "Le plan de vos bâtiments : chaque site, ses salles, ses bureaux et ses placards, rangés les uns dans les autres.",
+        "etapes": [
+            "Commencez par créer un site : c'est un bâtiment, avec son adresse.",
+            "Ajoutez ses espaces un par un, ou cliquez sur « Installer un plan type » pour partir d'un modèle tout prêt que vous corrigerez.",
+            "Rangez les espaces les uns dans les autres : une grande salle qui se coupe en deux contient deux demi-salles. Occuper l'une bloque automatiquement l'autre.",
+            "Cliquez sur une salle pour voir ce qui s'y passe et ce qui y est rangé.",
+        ],
+        "astuce": "Un planning vous semble incomplet ? « Reconstruire les plannings » relit les séances et les créneaux de l'équipe. C'est sans danger : rien de ce que vous avez saisi à la main n'est effacé.",
+    },
+    "salles.site_form": {
+        "titre": "La fiche d'un bâtiment",
+        "resume": "Décrire un bâtiment : son adresse, à qui il appartient et ce que votre convention vous autorise à y faire.",
+        "etapes": [
+            "Donnez un nom et une adresse au bâtiment.",
+            "Précisez s'il est à vous, mis à disposition (mairie, bailleur) ou extérieur.",
+            "Si vous l'occupez par convention, indiquez si vous avez le droit de le prêter à d'autres : l'application vous le rappellera au moment de louer une salle.",
+            "Si les locaux vous sont prêtés gratuitement, notez leur valeur locative estimée : elle compte comme une contribution en nature dans vos bilans.",
+        ],
+        "astuce": "Supprimer un bâtiment supprime aussi son plan. S'il ne sert plus, préférez le désactiver.",
+    },
+    "salles.espace_form": {
+        "titre": "La description d'une salle",
+        "resume": "Décrire un espace : sa taille, son nombre de places et surtout ce qu'on a le droit d'en faire.",
+        "etapes": [
+            "Donnez-lui un nom et choisissez dans quel espace ou bâtiment il se trouve.",
+            "Cochez ce qui est vrai : « Occupable » (on peut y programmer une activité), « Mobilisable par un tiers » (on peut le prêter ou le louer), « Point de stockage » (on y range du matériel), « Sécurisé » (il ferme à clé : notez qui a la clé).",
+            "Renseignez le nombre de places confortable et le maximum réglementaire : ce sont deux chiffres différents.",
+            "Le battement est le temps gardé libre entre deux occupations, pour ranger et aérer.",
+        ],
+        "astuce": "Une salle n'apparaît pas quand vous préparez une location ? La case « Mobilisable par un tiers » n'est sans doute pas cochée.",
+    },
+    "salles.espace_fiche": {
+        "titre": "La fiche d'une salle",
+        "resume": "Tout sur une salle : ses caractéristiques, qui l'occupe dans les 60 prochains jours et le matériel qui y est rangé.",
+        "etapes": [
+            "Regardez la liste des occupations à venir avant de promettre la salle à quelqu'un.",
+            "« Lever » libère une date que vous aviez bloquée à la main.",
+            "Une date qui vient d'une séance d'atelier ou d'un agenda ne se lève pas ici : corrigez la séance ou le créneau, la salle suivra.",
+        ],
+    },
+    "salles.site_horaires": {
+        "titre": "Les horaires d'ouverture du bâtiment",
+        "resume": "Les heures d'ouverture habituelles du bâtiment, jour par jour.",
+        "etapes": [
+            "Cochez les jours où le bâtiment est ouvert, puis indiquez l'heure d'ouverture et de fermeture.",
+            "Les jours fériés sont calculés tout seuls et comptés comme fermés : inutile de les saisir.",
+        ],
+        "astuce": "Ces horaires préviennent, ils n'interdisent rien : vous pouvez toujours réserver une salle un samedi soir. Pour une fermeture d'été ou des travaux, passez par « Occuper une salle », nature « Indisponible ». Ils servent aussi à calculer le taux d'occupation dans le bilan des salles.",
+    },
+    "salles.disponibilite": {
+        "titre": "Trouver une salle libre",
+        "resume": "Quelqu'un vous demande une salle ? Donnez la date, l'heure et le nombre de personnes : l'application répond qui est libre.",
+        "etapes": [
+            "Choisissez la date et le créneau.",
+            "Indiquez combien de personnes viendront, pour écarter les salles trop petites.",
+            "Cochez « louables uniquement » si la demande vient de l'extérieur.",
+            "Les salles prises s'affichent aussi, avec la raison : on peut parfois s'arranger.",
+        ],
+    },
+    "salles.planning": {
+        "titre": "Le planning de la semaine",
+        "resume": "Une semaine, toutes les salles : qui est où, et quand.",
+        "etapes": [
+            "Passez d'une semaine à l'autre avec les flèches.",
+            "Cliquez sur « + » dans une case vide pour occuper la salle ce jour-là.",
+            "Cliquez sur « × » pour libérer une date saisie à la main.",
+            "Une ligne en italique signifie que la salle est bloquée parce qu'une salle qui la contient, ou qu'elle contient, est occupée.",
+        ],
+        "astuce": "À l'impression, la page est prévue pour une feuille A3 en largeur : parfaite pour l'accueil ou la salle de pause.",
+    },
+    "salles.planning_mensuel": {
+        "titre": "Le planning du mois",
+        "resume": "Le mois entier d'un coup d'œil, pour toutes les salles ou pour une seule.",
+        "etapes": [
+            "Passez d'un mois à l'autre avec les flèches.",
+            "Choisissez une salle dans la liste pour ne voir qu'elle.",
+            "Pour ajouter ou retirer une occupation, revenez à la vue semaine.",
+        ],
+    },
+    "salles.planning_jour": {
+        "titre": "Les salles aujourd'hui",
+        "resume": "Ce qui se passe aujourd'hui dans chaque salle. Idéal sur un écran à l'accueil, pour orienter les gens sans décrocher le téléphone.",
+        "etapes": [
+            "Ouvrez la page sur l'écran du hall et cliquez sur « Affichage hall » : elle passe en plein écran, avec le nom des activités et leur salle.",
+            "Pour préparer la journée du lendemain, ouvrez la vue semaine.",
+        ],
+        "astuce": "Relisez les intitulés avant de laisser la page affichée au public : le nom d'une personne n'a rien à y faire.",
+    },
+    "salles.occuper_form": {
+        "titre": "Occuper ou bloquer une salle",
+        "resume": "Prendre une salle pour une réunion ou une animation, ou la rendre indisponible (travaux, panne, fermeture).",
+        "etapes": [
+            "Choisissez la nature de l'occupation, puis la salle.",
+            "Donnez un intitulé clair : c'est lui qui s'affichera sur le planning.",
+            "Indiquez les dates et les heures, ou cochez la journée entière.",
+            "Réservez en même temps le matériel partagé dont vous avez besoin (vidéoprojecteur, sono…).",
+            "Lisez le message qui suit l'enregistrement : si la salle était déjà prise, l'occupation est enregistrée quand même et l'application vous donne les dates en double. À vous de voir avec les personnes concernées, ou de retirer la date sur le planning.",
+        ],
+        "astuce": "Pour un atelier qui revient chaque semaine, ne passez pas par ici : donnez-lui une salle de référence dans ses paramètres, chaque séance créée ensuite occupera la salle toute seule.",
+    },
+    "salles.inventaire_reprise": {
+        "titre": "Ranger l'inventaire dans les salles",
+        "resume": "Votre inventaire contient des lieux écrits à la main (« placard du fond »). Cette page les relie aux vrais emplacements du plan.",
+        "etapes": [
+            "Vérifiez d'abord que vos placards et réserves existent dans le plan et que la case « Point de stockage » y est cochée : sinon ils n'apparaissent pas dans la liste.",
+            "Pour chaque lieu écrit à la main, choisissez l'emplacement correspondant.",
+            "Enregistrez : tout le matériel qui portait ce texte est rangé d'un coup.",
+        ],
+        "astuce": "Le texte d'origine est conservé : une erreur se rattrape.",
+    },
+    "salles.ressources": {
+        "titre": "Le matériel partagé",
+        "resume": "Le matériel qui passe de salle en salle (vidéoprojecteur, sono, tables) et qui peut manquer si deux groupes le veulent en même temps.",
+        "etapes": [
+            "Ajoutez chaque matériel avec le nombre d'exemplaires que vous possédez.",
+            "Choisissez une date et un créneau pour voir ce qui est déjà retenu et ce qui reste disponible.",
+            "Réservez-le ensuite en même temps que la salle.",
+        ],
+        "astuce": "N'y mettez que ce qui se partage : les chaises qui ne quittent jamais leur salle n'ont rien à faire ici.",
+    },
+    "salles.bilan": {
+        "titre": "Le bilan d'occupation des salles",
+        "resume": "À quoi vos locaux ont servi pendant la période : heures occupées, taux d'occupation, salles prêtées, salles qui dorment.",
+        "etapes": [
+            "Choisissez la période (l'année scolaire en cours est proposée d'office) et les espaces à compter.",
+            "Lisez le taux avec prudence : il compare les heures occupées aux heures d'ouverture de vos bâtiments.",
+            "Recopiez la phrase toute prête dans votre bilan, ou exportez le tableau.",
+        ],
+        "astuce": "Pour un financeur, gardez « Espaces d'activité ». Compter aussi les bureaux fait chuter le taux, qui ne veut alors plus dire grand-chose.",
+    },
+
+    # ---------------------- Salles : prêter et louer --------------------
+    "salles.reservations": {
+        "titre": "Les mises à disposition de salles",
+        "resume": "Toutes les salles prêtées ou louées à des associations, des entreprises ou des particuliers.",
+        "etapes": [
+            "Filtrez pour retrouver une demande, puis ouvrez-la.",
+            "Une « option » est une pré-réservation : la salle est retenue, rien n'est encore signé.",
+            "« Confirmée » engage tout le monde ; « Terminée » veut dire que l'occupation a eu lieu.",
+        ],
+        "astuce": "Pour votre toute première location, il faut dans l'ordre : une salle « mobilisable par un tiers », une grille de tarifs, puis la fiche de l'association ou de la personne qui loue.",
+    },
+    "salles.reservation_nouvelle": {
+        "titre": "Prêter ou louer une salle",
+        "resume": "Enregistrer une demande de salle venue de l'extérieur. Le prix se calcule tout seul à partir de vos tarifs.",
+        "etapes": [
+            "Choisissez qui demande la salle (créez sa fiche si besoin), puis la salle.",
+            "Indiquez les dates et les horaires. Pour une occupation régulière, cochez les jours de la semaine ; vous pouvez sauter les jours fériés.",
+            "Ajoutez les prestations souhaitées (ménage, sono…), la caution et l'acompte si vous en demandez.",
+            "Si c'est gratuit, cochez-le et écrivez pourquoi : le motif est obligatoire.",
+            "Enregistrez en option en attendant une réponse ferme, avec une date limite : passé ce jour, la salle se libère toute seule.",
+        ],
+        "astuce": "Même gratuite, une mise à disposition a une valeur : l'application la calcule, et elle se défend très bien dans un bilan.",
+    },
+    "salles.reservation_fiche": {
+        "titre": "Le dossier d'une réservation",
+        "resume": "Le dossier complet : ce qui bloque, le prix détaillé, les documents à signer, les règlements, la caution et les clés.",
+        "etapes": [
+            "Lisez d'abord les points à vérifier : un point rouge (assurance manquante, par exemple) empêche de confirmer.",
+            "Contrôlez le prix ligne par ligne. Vous pouvez en imposer un autre, à condition d'écrire pourquoi.",
+            "Éditez le contrat ou la convention, puis l'état des lieux d'entrée et de sortie.",
+            "Enregistrez les règlements reçus : ils rejoignent la caisse. Une erreur se corrige par une écriture inverse avec un motif, jamais en effaçant.",
+            "À la fin, notez le retour des clés et la restitution de la caution.",
+        ],
+        "astuce": "La personne renonce ? Annulez la réservation au lieu de la supprimer : la salle est libérée et vous gardez la trace. La suppression est d'ailleurs refusée dès qu'il y a un règlement ou une facture.",
+    },
+    "salles.impayes": {
+        "titre": "Les locations à encaisser",
+        "resume": "Qui vous doit encore de l'argent pour une salle, et à qui vous devez rendre une caution.",
+        "etapes": [
+            "Commencez par les sommes les plus anciennes.",
+            "Ouvrez la réservation pour enregistrer le règlement ou la restitution de la caution.",
+        ],
+        "astuce": "Une caution oubliée dans un tiroir fâche plus sûrement une association qu'un tarif trop élevé.",
+    },
+    "salles.preneurs": {
+        "titre": "Les associations et personnes qui louent",
+        "resume": "Le carnet d'adresses de celles et ceux qui empruntent ou louent vos salles.",
+        "etapes": [
+            "Cherchez avant de créer, pour éviter les fiches en double.",
+            "Ouvrez une fiche pour compléter les coordonnées ou l'attestation d'assurance.",
+        ],
+    },
+    "salles.preneur_form": {
+        "titre": "La fiche d'un preneur",
+        "resume": "Coordonnées, catégorie de tarif et assurance de l'association ou de la personne qui utilise vos salles.",
+        "etapes": [
+            "Choisissez sa catégorie : elle décide du tarif et, parfois, de la gratuité.",
+            "Renseignez l'assurance responsabilité civile et sa date de fin : sans assurance valable, la réservation ne pourra pas être confirmée.",
+            "Enregistrez, puis créez la réservation.",
+        ],
+        "astuce": "« Anonymiser » efface l'identité de façon définitive. C'est refusé tant qu'une réservation est en cours ou qu'il reste de l'argent dû.",
+    },
+    "salles.categories": {
+        "titre": "Les catégories de preneurs",
+        "resume": "Classer ceux qui empruntent vos salles (associations du quartier, entreprises, particuliers…) pour leur appliquer le bon tarif.",
+        "etapes": [
+            "Créez les catégories courantes d'un clic, ou ajoutez les vôtres.",
+            "Pour une catégorie habituellement gratuite, cochez la gratuité : elle sera proposée d'office, avec un motif à écrire à chaque fois.",
+            "Une catégorie qui ne sert plus se désactive : les anciennes réservations ne bougent pas.",
+        ],
+    },
+    "salles.tarifs": {
+        "titre": "La grille des tarifs de salles",
+        "resume": "Le prix de chaque salle, à l'heure, à la demi-journée, à la journée, à la semaine, au mois ou à l'année, selon qui la demande.",
+        "etapes": [
+            "Choisissez la salle et la catégorie de preneurs.",
+            "Remplissez seulement les durées que vous proposez.",
+            "Indiquez la date à partir de laquelle le tarif s'applique : les réservations déjà faites gardent leur prix.",
+        ],
+        "astuce": "Une case vide veut dire « pas de tarif », pas « gratuit ». Quand plusieurs durées conviennent, l'application retient la moins chère pour la personne.",
+    },
+    "salles.prestations": {
+        "titre": "Les prestations et les majorations",
+        "resume": "Ce qui s'ajoute au prix de la salle : les services en plus (ménage, sono) et les suppléments du soir, du week-end ou des jours fériés.",
+        "etapes": [
+            "Créez une prestation avec son prix, au forfait, par heure ou par jour.",
+            "Reliez-la à un matériel partagé si elle en utilise un : le matériel sera réservé en même temps.",
+            "Créez une majoration en choisissant quand elle s'applique, puis un pourcentage ou un montant, pas les deux.",
+        ],
+    },
+
+    # ---------------------- Activités : ateliers et séances -------------
+    "activite.atelier_new": {
+        "titre": "Créer un atelier",
+        "resume": "Un atelier est une activité qui se répète : cours de français, permanence numérique, sortie familles. On le crée une fois, puis on lui ajoute des séances.",
+        "etapes": [
+            "Donnez-lui un nom que tout le monde reconnaît et choisissez son secteur : c'est lui qui portera les chiffres dans les bilans.",
+            "Choisissez son fonctionnement : collectif (des séances en groupe) ou individuel mensuel (des rendez-vous relevés mois par mois).",
+            "Indiquez le type de public, la durée habituelle et le nombre de places.",
+            "Choisissez la salle où il a lieu d'habitude : ses séances l'occuperont automatiquement.",
+        ],
+        "astuce": "Un atelier intersecteur est visible par toute l'équipe, mais il compte toujours dans un secteur précis : vérifiez que c'est le bon.",
+    },
+    "activite.atelier_edit": {
+        "titre": "Modifier un atelier",
+        "resume": "Les réglages d'un atelier : nom, secteur, places, salle, modèle de feuille d'émargement et motifs de venue.",
+        "etapes": [
+            "Corrigez ce qui a changé, puis enregistrez : les présences déjà saisies restent en place.",
+            "Dans la liste des motifs, séparez chaque motif par un point-virgule.",
+            "L'atelier s'arrête ? Décochez « Actif » : il est archivé, son historique et ses chiffres sont conservés.",
+        ],
+        "astuce": "Si cet atelier remplace un ancien, reliez-les par la continuité statistique : vos comparaisons d'une année sur l'autre resteront justes.",
+    },
+    "activite.emargement_model_new": {
+        "titre": "Créer un modèle d'émargement",
+        "resume": "Ajouter un modèle de feuille d'émargement, qui sera ensuite proposé dans les réglages des ateliers.",
+        "etapes": [
+            "Donnez-lui un nom clair : c'est ce que verra l'équipe.",
+            "Choisissez la présentation de la feuille et, si besoin, le secteur auquel la réserver.",
+            "Le numéro d'ordre décide de sa place dans la liste.",
+        ],
+    },
+    "activite.emargement_model_edit": {
+        "titre": "Modifier un modèle d'émargement",
+        "resume": "Changer le nom, la place dans la liste ou le secteur d'un modèle de feuille d'émargement.",
+        "etapes": [
+            "Corrigez puis enregistrez.",
+            "Pour ne plus le proposer, décochez « Actif » plutôt que de le supprimer.",
+        ],
+    },
+    "activite.session_new": {
+        "titre": "Créer une séance",
+        "resume": "Ajouter une date à un atelier. C'est sur cette séance que vous ferez ensuite l'appel.",
+        "etapes": [
+            "Vérifiez la date, les heures et la salle.",
+            "Choisissez les modules pédagogiques travaillés. Si l'atelier sert plusieurs projets, choisir le projet raccourcit la liste des modules.",
+            "Cochez « événementielle » pour une fête, une sortie ou un temps fort : la CAF les compte à part dans SENACS.",
+            "Notez le matériel utilisé si vous suivez la consommation d'énergie.",
+        ],
+        "astuce": "Le même atelier chaque mardi jusqu'en juin ? Utilisez plutôt la création de séances en série.",
+    },
+    "activite.session_bulk_new": {
+        "titre": "Créer des séances en série",
+        "resume": "Créer d'un coup toutes les séances d'un trimestre ou d'une année.",
+        "etapes": [
+            "Indiquez la première et la dernière date.",
+            "Cochez le ou les jours de la semaine.",
+            "Réglez les heures, la salle et le nombre de places.",
+            "Laissez cochée la case qui évite de recréer une séance déjà existante.",
+        ],
+        "astuce": "Pensez aux vacances : créez plutôt une série par période, c'est plus simple que de supprimer des séances ensuite.",
+    },
+    "activite.session_edit_schedule": {
+        "titre": "Corriger la date d'une séance",
+        "resume": "Changer la date, l'heure, la salle ou le secteur d'une séance sans perdre les présences.",
+        "etapes": [
+            "Corrigez ce qui doit l'être.",
+            "Écrivez la raison du changement : elle est obligatoire et reste dans l'historique de la séance.",
+            "Enregistrez : le planning des salles suit.",
+        ],
+        "astuce": "Changer le secteur déplace aussi les chiffres de la séance vers le bilan de ce secteur.",
+    },
+    "activite.session_skills": {
+        "titre": "Les compétences d'une séance",
+        "resume": "Dire ce qui a été travaillé pendant la séance, pour pouvoir ensuite évaluer les participants dessus.",
+        "etapes": [
+            "Regardez d'abord les compétences déjà apportées par les modules rattachés : inutile de les cocher à nouveau.",
+            "Ajoutez une par une celles que vous avez travaillées en plus.",
+            "Passez ensuite à l'évaluation du groupe.",
+        ],
+        "astuce": "Trois compétences vraiment travaillées valent mieux que quinze ajoutées pour faire bien.",
+    },
+    "activite.inscriptions_atelier": {
+        "titre": "Les inscrits d'un atelier",
+        "resume": "Qui est inscrit à cet atelier pour toute sa durée, et qui attend une place.",
+        "etapes": [
+            "Cherchez une personne par son nom et inscrivez-la.",
+            "Quand l'atelier est complet, la personne suivante passe en liste d'attente. Si une place se libère, la première en attente est inscrite automatiquement : pensez à la prévenir.",
+            "Pour réserver une place à une date précise seulement, ouvrez la séance concernée.",
+        ],
+        "astuce": "Être inscrit ne veut pas dire être venu : seule la présence pointée compte dans vos bilans.",
+    },
+    "activite.inscriptions_session": {
+        "titre": "Les inscrits d'une séance",
+        "resume": "Qui a réservé pour cette date précise, en plus des inscrits réguliers de l'atelier.",
+        "etapes": [
+            "Cherchez une personne et inscrivez-la à cette séance.",
+            "Si c'est complet, elle passe en liste d'attente, et monte automatiquement quand une place se libère.",
+            "Le jour venu, pointez directement les présents depuis cette liste.",
+        ],
+    },
+    "activite.saisie_grille_imprimer": {
+        "titre": "La feuille du mois à imprimer",
+        "resume": "Une feuille de présence en papier pour tout le mois, à remplir au stylo puis à recopier dans la grille.",
+        "etapes": [
+            "Vérifiez le mois et l'atelier en haut de la feuille : ils viennent de la grille d'où vous l'avez ouverte.",
+            "Imprimez, puis cochez les présents à chaque séance. Les lignes vides servent aux nouveaux venus, les colonnes vides aux séances imprévues.",
+            "À la fin, recopiez tout en une fois dans « La saisie en grille ».",
+        ],
+        "astuce": "C'est votre roue de secours les jours où internet ou la tablette font la tête. Attention : la feuille porte des noms, ne la laissez pas traîner.",
+    },
+    "activite.participant_edit": {
+        "titre": "Corriger une fiche participant",
+        "resume": "Corriger rapidement l'identité et les coordonnées d'une personne depuis l'espace Activités.",
+        "etapes": [
+            "Corrigez ce qui a changé, puis enregistrez.",
+            "Renseignez la date de naissance, le genre, la ville et le quartier : ce sont eux qui alimentent vos bilans.",
+            "Si une personne demande à disparaître de vos fichiers, cliquez sur « Anonymiser » dans la liste des participants : son nom s'efface, vos statistiques restent justes.",
+        ],
+        "astuce": "Une personne inscrite deux fois ? Ne supprimez pas l'une des deux fiches : fusionnez-les, vous garderez toutes ses présences.",
+    },
+
+    # ---------------------- Inscriptions et participants ----------------
+    "inscriptions_annuelles.a_regulariser": {
+        "titre": "Les personnes venues sans bulletin",
+        "resume": "Les personnes qui participent aux activités cette année sans bulletin d'inscription.",
+        "etapes": [
+            "La liste commence par celles qui viennent le plus souvent : ce sont les premières à régulariser.",
+            "Ouvrez un bulletin pour une personne, ou cochez-en plusieurs pour les créer d'un coup.",
+            "Complétez ensuite chaque bulletin avec la personne.",
+        ],
+        "astuce": "La création groupée n'invente ni règlement ni adhésion : elle prépare le bulletin, l'argent se saisit quand il arrive vraiment.",
+    },
+    "inscriptions_annuelles.modifier": {
+        "titre": "Modifier un bulletin d'inscription",
+        "resume": "Compléter ou corriger un bulletin déjà saisi : foyer, activités souhaitées, bénévolat.",
+        "etapes": [
+            "Corrigez les informations de la famille.",
+            "Ajoutez les membres du foyer qui manquent. Une personne déjà rattachée ne se retire pas d'ici : passez par sa fiche.",
+            "Cochez les ateliers souhaités et, le cas échéant, l'envie de donner un coup de main.",
+        ],
+        "astuce": "Ce formulaire ne touche pas à l'argent : les règlements se suivent depuis l'inscription en détail.",
+    },
+    "participants.cotisation_recu": {
+        "titre": "Le reçu d'un règlement",
+        "resume": "Le reçu à remettre à une personne qui vient de régler son adhésion ou sa participation.",
+        "etapes": [
+            "Vérifiez le nom et le montant.",
+            "Imprimez-le, signez-le et remettez-le.",
+        ],
+        "astuce": "Ce n'est pas un reçu fiscal : il prouve seulement le paiement. Pour un don, passez par « Les dons et reçus fiscaux ».",
+    },
+    "participants.export_csat": {
+        "titre": "L'export pour le portail CSAT",
+        "resume": "Préparer le fichier des participants à importer dans le portail CSAT : les personnes venues aux séances choisies, chacune une seule fois.",
+        "etapes": [
+            "Choisissez une période et, si besoin, les ateliers concernés, puis affichez les séances. Sans atelier choisi, ils sont tous pris.",
+            "Gardez cochées les séances à prendre en compte (500 au maximum).",
+            "Décidez si vous ajoutez les personnes excusées, puis téléchargez le fichier.",
+        ],
+        "astuce": "Le fichier contient des noms et des dates de naissance : importez-le dans le portail, puis supprimez-le de votre ordinateur.",
+    },
+
+    # ---------------------- Insertion et français -----------------------
+    "insertion.participant_detail": {
+        "titre": "La fiche insertion d'une personne",
+        "resume": "Le suivi du français et de l'insertion d'une personne : son parcours, ses niveaux et ses diplômes.",
+        "etapes": [
+            "Le parcours est le cadre : quel dispositif, qui l'a orientée, de quand à quand.",
+            "Le positionnement est le niveau constaté à une date : faites-en un à l'entrée et un à la sortie pour montrer les progrès.",
+            "La certification est l'examen passé (DELF, TCF…) et son résultat.",
+        ],
+        "astuce": "Ces informations sont sensibles : ne notez que ce qui sert vraiment à l'accompagnement.",
+    },
+    "insertion.participant_edit": {
+        "titre": "Modifier le profil insertion",
+        "resume": "Le pays d'origine, le contrat d'intégration (CIR), et la liste de tout ce qui a été saisi pour la personne : parcours, niveaux, examens.",
+        "etapes": [
+            "Remplissez ce que la personne vous a dit, avec son accord.",
+            "Laissez vide ce que vous ignorez : un blanc vaut mieux qu'une supposition.",
+            "Plus bas, modifiez ou supprimez une ligne saisie par erreur dans ses parcours, ses niveaux ou ses examens.",
+        ],
+    },
+    "insertion.parcours_new": {
+        "titre": "Ouvrir un parcours d'insertion",
+        "resume": "Enregistrer l'entrée d'une personne dans un dispositif d'apprentissage du français ou d'insertion.",
+        "etapes": [
+            "Choisissez le dispositif et l'organisme qui l'a orientée.",
+            "Indiquez la date d'entrée. Laissez la date de sortie vide tant que le parcours continue.",
+            "Notez la date de fin du titre de séjour si elle est utile au suivi.",
+        ],
+        "astuce": "Le dispositif ou l'organisme n'est pas dans la liste ? Ajoutez-le dans « Les référentiels Insertion ».",
+    },
+    "insertion.parcours_edit": {
+        "titre": "Modifier un parcours d'insertion",
+        "resume": "Mettre à jour un parcours : dates, dispositif, titre de séjour, ou sortie de la personne.",
+        "etapes": [
+            "Quand la personne s'en va, renseignez la date de sortie au lieu de supprimer le parcours.",
+            "La date de sortie ne peut pas précéder la date d'entrée.",
+        ],
+    },
+    "insertion.positionnement_new": {
+        "titre": "Noter un niveau de français",
+        "resume": "Enregistrer le niveau constaté à une date donnée.",
+        "etapes": [
+            "Choisissez le niveau et la date du test ou de l'entretien.",
+            "Précisez le moment : entrée, intermédiaire, sortie, ou externe si l'évaluation a été faite ailleurs.",
+        ],
+        "astuce": "Un seul positionnement ne montre rien. C'est l'écart entre l'entrée et la sortie qui raconte le progrès.",
+    },
+    "insertion.positionnement_edit": {
+        "titre": "Corriger un niveau de français",
+        "resume": "Corriger une erreur de saisie dans un positionnement.",
+        "etapes": [
+            "Corrigez le niveau, la date ou le moment.",
+            "La personne a progressé ? Ne modifiez pas l'ancien niveau : ajoutez-en un nouveau.",
+        ],
+    },
+    "insertion.certification_new": {
+        "titre": "Enregistrer un examen de français",
+        "resume": "Noter un diplôme ou un test passé par la personne, et son résultat.",
+        "etapes": [
+            "Choisissez l'examen, le niveau visé et la date.",
+            "Indiquez le résultat : obtenu, non obtenu, absent ou en attente.",
+        ],
+        "astuce": "Saisissez l'examen dès l'inscription, « en attente » : vous n'aurez plus qu'à mettre le résultat.",
+    },
+    "insertion.certification_edit": {
+        "titre": "Modifier un examen de français",
+        "resume": "Compléter le résultat d'un examen ou corriger une erreur.",
+        "etapes": [
+            "Mettez à jour le résultat quand il tombe.",
+            "Vérifiez la date et le niveau, puis enregistrez.",
+        ],
+    },
+    "insertion.referentiel_list": {
+        "titre": "Une liste de choix Insertion",
+        "resume": "Les réponses proposées dans un menu déroulant du module Insertion : dispositifs, prescripteurs, diplômes…",
+        "etapes": [
+            "Ajoutez ce qui manque, corrigez un intitulé, changez l'ordre.",
+            "Désactivez ce qui ne sert plus : cela disparaît des menus, pas des anciennes fiches.",
+        ],
+    },
+    "insertion.referentiel_new": {
+        "titre": "Ajouter un choix à la liste",
+        "resume": "Ajouter une réponse possible dans un menu déroulant du module Insertion.",
+        "etapes": [
+            "Écrivez l'intitulé tel qu'il doit apparaître. Le code est facultatif.",
+            "Le numéro d'ordre décide de sa place : les plus petits en premier.",
+        ],
+        "astuce": "Vérifiez que le choix n'existe pas déjà sous un autre nom : deux écritures pour la même chose faussent les bilans.",
+    },
+    "insertion.referentiel_edit": {
+        "titre": "Modifier un choix de la liste",
+        "resume": "Renommer, déplacer ou désactiver une réponse d'un menu déroulant du module Insertion.",
+        "etapes": [
+            "Le nouvel intitulé s'affiche partout, y compris sur les fiches déjà remplies.",
+            "Décochez « active » pour ne plus le proposer.",
+        ],
+    },
+
+    # ---------------------- Pédagogie et questionnaires -----------------
+    "pedagogie.portail_competences": {
+        "titre": "Relier les exercices en ligne aux compétences",
+        "resume": "Dire à l'application quelle compétence valide chaque exercice du portail, pour que les réussites alimentent le suivi des personnes.",
+        "etapes": [
+            "Choisissez un exercice du portail, puis la compétence qu'il fait travailler.",
+            "Fixez le score à atteindre, en pourcentage, puis ajoutez : une seule tentative au-dessus suffit pour que l'exercice soit réussi.",
+            "Cliquez sur « Synchroniser maintenant » pour aller chercher les derniers résultats.",
+        ],
+        "astuce": "Vos propres évaluations ont le dernier mot : la synchronisation ne les écrase jamais.",
+    },
+    "pedagogie.referentiels_edit": {
+        "titre": "Modifier un référentiel de compétences",
+        "resume": "Le contenu d'un référentiel : la liste des compétences que vous évaluez, avec leur code et leur intitulé.",
+        "etapes": [
+            "Ajoutez les compétences une par une, avec un code court et une phrase simple.",
+            "Vous en avez beaucoup ? Importez un fichier CSV avec deux colonnes : le code et le nom.",
+        ],
+        "astuce": "Écrivez « Envoyer un mail avec une pièce jointe » plutôt que « Maîtriser la messagerie » : on saura vraiment si c'est acquis.",
+    },
+    "questionnaires.edit": {
+        "titre": "Modifier un questionnaire",
+        "resume": "Composer un questionnaire : ses questions, à qui il s'adresse et où il est proposé.",
+        "etapes": [
+            "Réglez son type et les secteurs, ateliers ou projets concernés.",
+            "Ajoutez les questions une par une. Pour une question à choix, écrivez une réponse possible par ligne.",
+            "Vérifiez qu'il est « actif », sinon il ne sera proposé à personne.",
+        ],
+        "astuce": "Évitez de changer une question qui a déjà des réponses : dupliquez plutôt le questionnaire. Et au-delà de cinq questions, les gens répondent n'importe quoi pour en finir.",
+    },
+    "questionnaires.respond": {
+        "titre": "Remplir un questionnaire avec une personne",
+        "resume": "Saisir les réponses d'une personne à un questionnaire, à la suite d'une séance.",
+        "etapes": [
+            "Choisissez le questionnaire et la personne, puis cliquez sur « Charger ». Seules les personnes pointées à cette séance sont proposées.",
+            "Remplissez les réponses avec elle, puis enregistrez.",
+        ],
+        "astuce": "Lisez les questions telles qu'elles sont écrites, sans suggérer la réponse. Sinon, c'est votre avis qui finit dans le bilan.",
+    },
+    "questionnaires.statistiques": {
+        "titre": "Les résultats d'un questionnaire",
+        "resume": "Le dépouillement : combien de réponses, ce que les gens ont dit et, s'il y a eu deux passages, ce qui a changé entre avant et après.",
+        "etapes": [
+            "Regardez d'abord le nombre de réponses et le taux : sur six réponses, on raconte, on ne fait pas de pourcentages.",
+            "Lisez ensuite question par question.",
+            "Exportez vers Excel ou imprimez pour votre bilan.",
+        ],
+        "astuce": "La comparaison avant / après ne vaut que pour les personnes identifiées : une réponse anonyme ne peut pas être suivie.",
+    },
+
+    # ---------------------- Partenaires, quartiers, transitions ---------
+    "partenaires.edit": {
+        "titre": "La fiche d'un partenaire",
+        "resume": "Coordonnées d'un partenaire, ce qu'il sait faire pour vos habitants et l'historique de ses interventions chez vous.",
+        "etapes": [
+            "Mettez à jour les coordonnées et les secteurs avec lesquels il travaille.",
+            "Cochez ses compétences d'orientation : c'est ce qui permet à l'application de le proposer quand une personne cherche de l'aide.",
+            "Précisez comment on y accède : accueil libre, rendez-vous, permanence…",
+            "Après chaque venue, ajoutez une ligne dans l'historique des interventions.",
+        ],
+        "astuce": "Un partenaire sans compétence cochée n'est jamais proposé dans les orientations.",
+    },
+    "partenaires.import_partenaires": {
+        "titre": "Importer des partenaires",
+        "resume": "Ajouter ou mettre à jour beaucoup de partenaires d'un coup, à partir d'un tableau.",
+        "etapes": [
+            "Téléchargez le modèle et remplissez-le dans Excel ou LibreOffice. Seul le nom est obligatoire.",
+            "Pour plusieurs valeurs dans une case, séparez-les par une barre verticale : Numérique|Familles.",
+            "Enregistrez au format CSV, puis importez le fichier.",
+            "Ensuite, ouvrez la carte des partenaires et lancez « Géocoder les adresses » pour les placer.",
+        ],
+        "astuce": "Le rapprochement se fait par le nom : un partenaire déjà présent est mis à jour, pas créé en double. Écrivez donc son nom exactement comme dans l'annuaire.",
+    },
+    "quartiers.edit": {
+        "titre": "Modifier un quartier",
+        "resume": "Le nom d'un quartier, sa ville, le quartier prioritaire (QPV) dont il fait partie et sa place sur la carte.",
+        "etapes": [
+            "Gardez le nom que les habitants utilisent vraiment.",
+            "S'il est dans un quartier prioritaire, écrivez le nom du QPV : la case QPV se coche toute seule.",
+            "Cliquez sur la carte pour le placer.",
+        ],
+        "astuce": "Plusieurs quartiers peuvent partager le même QPV : chacun garde ses chiffres, et le total du QPV se fait tout seul dans les bilans.",
+    },
+    "quartiers.villes": {
+        "titre": "Nettoyer les noms de villes",
+        "resume": "Une même commune écrite de trois façons compte pour trois communes. Cette page les réunit.",
+        "etapes": [
+            "Commencez par les groupes proposés en haut : choisissez l'écriture à garder et fusionnez.",
+            "Plus bas, corrigez une par une les écritures restantes avec « Remplacer par ».",
+            "Un nom coupé n'est jamais corrigé tout seul : deux communes voisines peuvent commencer pareil, c'est à vous de trancher.",
+        ],
+        "astuce": "C'est souvent la réponse à « la liste des quartiers est vide » : la ville de la fiche ne s'écrit pas comme celle des quartiers.",
+    },
+    "transitions.dashboard": {
+        "titre": "Le suivi des transitions",
+        "resume": "Ce que le centre fait pour la transition écologique et sociale : ateliers, défis des habitants, kilos et kilomètres économisés.",
+        "etapes": [
+            "Étiquetez d'abord les ateliers concernés : leurs présences alimentent cette page toutes seules.",
+            "Ajoutez un défi en cherchant la personne qui s'engage, puis marquez-le « Réalisé » ou « Abandonné ».",
+            "Notez vos mesures chiffrées (km évités, kilos détournés de la benne) : elles s'additionnent.",
+            "Téléchargez le bilan annuel au format Excel.",
+        ],
+        "astuce": "Les kWh, le CO₂ et vos mesures sont des estimations : présentez-les comme telles, un financeur préfère un ordre de grandeur honnête.",
+    },
+    "transitions.ateliers": {
+        "titre": "Étiqueter les ateliers de transition",
+        "resume": "Dire quels ateliers comptent dans le suivi des transitions, et sur quel thème.",
+        "etapes": [
+            "Cherchez un atelier par son nom.",
+            "Cochez le ou les thèmes qu'il touche et, si vous le souhaitez, les objectifs sectoriels auxquels il contribue.",
+            "Enregistrez : ses séances et ses présences rejoignent le tableau de bord.",
+        ],
+        "astuce": "Une erreur ? Décochez tous les thèmes : l'atelier sort du suivi, ses présences ne bougent pas.",
+    },
+
+    # ---------------------- Projets : objectifs, actions et fiches ------
+    "projets.objectifs_referentiel": {
+        "titre": "Les objectifs d'un secteur",
+        "resume": "La liste des objectifs de votre secteur. Les actions s'y rattachent ensuite, et les fiches les reprennent automatiquement.",
+        "etapes": [
+            "Ajoutez un objectif avec un code court (OS1) et une phrase claire. L'axe est facultatif.",
+            "Le numéro d'ordre décide de sa place dans la liste.",
+            "Un objectif abandonné ? Décochez « actif » plutôt que de le supprimer.",
+        ],
+        "astuce": "Reprenez les mots exacts de votre projet social : le jour du bilan, vous n'aurez rien à traduire.",
+    },
+    "projets.objectifs_synthese": {
+        "titre": "La consolidation des objectifs",
+        "resume": "Pour chaque objectif du secteur : les actions qui y contribuent, et ce qu'elles ont donné en séances, présences et participants.",
+        "etapes": [
+            "Choisissez le secteur et l'année. C'est l'année précédente qui s'affiche d'abord.",
+            "Un objectif sans action rattachée est un trou à combler, ou un objectif à revoir.",
+            "Ouvrez une action pour compléter sa contribution.",
+        ],
+        "astuce": "Une personne qui participe à trois actions n'est comptée qu'une fois dans les participants uniques : c'est normal que les lignes ne s'additionnent pas.",
+    },
+    "projets.projet_synthese": {
+        "titre": "La fiche de travail d'un projet",
+        "resume": "Tout le projet sur une page : public touché, financement, actions, indicateurs et journal de bord.",
+        "etapes": [
+            "Choisissez l'année à lire.",
+            "Regardez la partie « Complétude » : elle liste ce qui manque avant de partager la fiche. Rien n'est bloquant.",
+            "Créez une fiche pour chaque action menée dans le projet.",
+            "Notez les réussites et les galères dans le journal de bord, au fil de l'eau.",
+        ],
+        "astuce": "Deux lignes de journal par mois, et votre bilan s'écrit presque tout seul en décembre.",
+    },
+    "projets.projet_fiche_document": {
+        "titre": "La fiche projet à partager",
+        "resume": "La version propre du projet, prête à imprimer ou à enregistrer en PDF pour un partenaire ou un financeur.",
+        "etapes": [
+            "Choisissez l'exercice, puis relisez.",
+            "Une information manque ? Corrigez-la dans la fiche de travail, puis revenez ici.",
+            "Cliquez sur « Imprimer / PDF ».",
+        ],
+    },
+    "projets.projet_action_detail": {
+        "titre": "La fiche de travail d'une action",
+        "resume": "Décrire une action du projet et voir ses résultats, calculés à partir des ateliers qui lui sont rattachés.",
+        "etapes": [
+            "Remplissez le contenu : objectifs, public visé, partenaires, bilan.",
+            "Cochez les ateliers qui font partie de l'action : ce sont leurs présences qui donnent les chiffres.",
+            "Vérifiez les dates de début et de fin : seules les séances de cette période sont comptées.",
+        ],
+        "astuce": "Des chiffres à zéro ? Aucun atelier n'est coché, ou les dates de l'action ne couvrent pas les séances.",
+    },
+    "projets.projet_action_fiche_document": {
+        "titre": "La fiche action à partager",
+        "resume": "La version propre d'une action, prête à imprimer ou à enregistrer en PDF.",
+        "etapes": [
+            "Choisissez l'exercice et relisez.",
+            "Pour corriger un texte, retournez dans la fiche de travail.",
+            "Cliquez sur « Imprimer / PDF ».",
+        ],
+    },
+    "projets.projet_action_fiche_editer": {
+        "titre": "Rédiger la fiche action au format imposé",
+        "resume": "Rédiger la fiche action avec toutes les rubriques attendues, puis la récupérer dans un document Word.",
+        "etapes": [
+            "Remplissez les rubriques une par une. Selon la rubrique, écrivez une idée par ligne, ou séparez les colonnes par une barre verticale.",
+            "Cochez les objectifs sectoriels auxquels l'action contribue et expliquez comment.",
+            "Enregistrez, puis cliquez sur « Générer la fiche (Word) ».",
+        ],
+        "astuce": "Ne recopiez pas les chiffres : le nombre de séances et de participants s'ajoute tout seul dans le document.",
+    },
+    "projets.projet_indicateurs": {
+        "titre": "Les indicateurs d'un projet",
+        "resume": "Les chiffres et les étapes qui diront si le projet a réussi.",
+        "etapes": [
+            "Un « nombre manuel » se saisit à la main, une « coche » se valide, une « statistique connectée » se calcule toute seule à partir des présences.",
+            "Donnez un objectif à chaque indicateur : sans lui, impossible de dire s'il est atteint.",
+            "Pour aller vite, ajoutez un pack d'indicateurs tout prêts.",
+            "Traitez les alertes affichées en haut de la page.",
+        ],
+        "astuce": "Cinq indicateurs suivis valent mieux que vingt oubliés. Préférez ceux qui se calculent tout seuls.",
+    },
+    "projets.projet_jalons": {
+        "titre": "L'échéancier d'un projet",
+        "resume": "Les grandes dates du projet : dépôt du dossier, comités de pilotage, bilan.",
+        "etapes": [
+            "Ajoutez chaque étape avec sa date.",
+            "Marquez-la comme faite le moment venu. Une étape dépassée s'affiche en retard.",
+            "Vous vous êtes trompé ? Une étape faite peut être rouverte.",
+        ],
+    },
+
+    # ---------------------- Projets : argent ----------------------------
+    "projets.projet_finance": {
+        "titre": "Le dossier financier d'un projet",
+        "resume": "L'argent du projet au même endroit : ce qui est prévu, ce qui est financé, ce qui est dépensé.",
+        "etapes": [
+            "Choisissez l'exercice, puis lisez la vue d'ensemble et ses alertes.",
+            "Dans « Budget prévu », ajoutez ce que le projet va coûter.",
+            "Dans « Financements », créez une subvention ou rattachez-en une qui existe déjà.",
+            "Dans « Dépenses & réalisé », ajoutez une dépense. Elle va en entier sur la ligne choisie ; pour la partager entre plusieurs financeurs, ouvrez-la ensuite avec « Ouvrir / répartir ».",
+        ],
+        "astuce": "Impossible d'ajouter une dépense ? Il faut d'abord une subvention rattachée au projet, avec au moins une ligne de charge.",
+    },
+    "projets.projet_budget_synthese": {
+        "titre": "La synthèse du budget d'un projet",
+        "resume": "En un coup d'œil : combien coûte le projet, combien est financé, combien il manque.",
+        "etapes": [
+            "Comparez les charges prévues et les produits accordés.",
+            "Regardez le reste à financer : c'est ce qu'il faut encore trouver.",
+            "Lisez les alertes en bas de page.",
+        ],
+        "astuce": "« Demandé » n'est pas « accordé », et « accordé » n'est pas « reçu ». Ne dépensez jamais un montant demandé.",
+    },
+    "projets.projet_budget_charges": {
+        "titre": "Les charges d'un projet",
+        "resume": "Tout ce que le projet va coûter, ligne par ligne.",
+        "etapes": [
+            "Ajoutez une charge : un intitulé clair, un compte (60, 61, 64…) et un montant prévu.",
+            "« Directe » : la dépense n'existe que pour ce projet. « Indirecte » : une part des frais du centre.",
+            "Complétez le montant réalisé quand vous le connaissez.",
+            "Les lignes en alerte manquent de financement, ou coûtent plus que prévu.",
+        ],
+    },
+    "projets.projet_budget_charge_edit": {
+        "titre": "Modifier une charge du projet",
+        "resume": "Corriger une dépense prévue du projet : intitulé, compte, montant prévu ou montant réel.",
+        "etapes": [
+            "Corrigez puis enregistrez.",
+            "Si vous baissez le montant prévu, vérifiez ensuite la répartition entre financeurs.",
+        ],
+    },
+    "projets.projet_budget_produits": {
+        "titre": "Les financeurs d'un projet",
+        "resume": "Qui finance le projet, et où en est chaque demande : demandé, accordé, reçu.",
+        "etapes": [
+            "Ajoutez chaque financeur, y compris votre autofinancement.",
+            "Mettez à jour les montants à chaque courrier reçu, sans effacer le montant demandé.",
+            "Surveillez les financeurs accordés mais pas encore versés, et ceux qu'il reste à répartir.",
+        ],
+    },
+    "projets.projet_budget_produit_edit": {
+        "titre": "Modifier un financeur du projet",
+        "resume": "Mettre à jour une demande de financement : montants, statut et référence du dossier.",
+        "etapes": [
+            "Saisissez la réponse du financeur dans « Accordé », puis le versement dans « Reçu ».",
+            "Notez la référence du dossier : c'est elle qu'on vous demandera au téléphone.",
+        ],
+    },
+    "projets.projet_budget_ventilation": {
+        "titre": "La répartition du budget d'un projet",
+        "resume": "Dire quel financeur paie quelle dépense. Les dépenses sont en lignes, les financeurs en colonnes.",
+        "etapes": [
+            "Commencez par les lignes où il reste le plus à financer.",
+            "Écrivez dans chaque case la part payée par le financeur. Une case vide ou à 0 enlève la répartition.",
+            "Enregistrez. L'application refuse si vous dépassez le montant d'une charge ou celui d'un financeur, et vous dit où.",
+        ],
+        "astuce": "Vérifiez ce que chaque financeur accepte de payer : beaucoup refusent les salaires ou l'investissement.",
+    },
+
+    # ---------------------- Budgets, subventions et achats --------------
+    "previsionnel.detail": {
+        "titre": "Un budget prévisionnel en détail",
+        "resume": "Le budget prévu pour l'année : charges, produits, répartition par projet, et comparaison avec ce qui s'est vraiment passé.",
+        "etapes": [
+            "Ajoutez les lignes dans « Charges » et « Produits » : partez d'une ligne type ou écrivez la vôtre.",
+            "Rattachez une ligne à un projet, ou laissez-la « transversale ».",
+            "Consultez « Prévu vs réalisé » en cours d'année pour voir les écarts.",
+            "Dans « Appels à projet », cochez les lignes à présenter à un financeur pour préparer une demande.",
+        ],
+        "astuce": "« Reconduire » recopie le budget sur une autre année : pratique en novembre. Un budget archivé ne se modifie plus : repassez-le en brouillon pour le rouvrir.",
+    },
+    "previsionnel.appel_detail": {
+        "titre": "Une demande de financement en détail",
+        "resume": "Le budget présenté à un financeur, puis sa réponse. C'est ici qu'une demande devient une vraie subvention.",
+        "etapes": [
+            "Ajustez les lignes et les montants présentés. Ce qui est déjà demandé ailleurs est déduit du reste disponible.",
+            "À la réponse du financeur, saisissez le statut, le montant accordé et le montant reçu.",
+            "Créez l'enveloppe réelle : c'est sur elle que vous imputerez ensuite les dépenses.",
+        ],
+        "astuce": "Retirer une ligne de la demande ne la supprime pas du budget prévisionnel.",
+    },
+    "bilans.bilans_financeurs": {
+        "titre": "La synthèse par financeur",
+        "resume": "Toutes les subventions de l'année dans un tableau : accordé, dépensé, reste et ce qu'il faut encore répartir.",
+        "etapes": [
+            "Choisissez l'exercice.",
+            "Repérez les subventions peu dépensées : une somme non utilisée peut être réclamée.",
+            "Ouvrez une subvention pour agir.",
+        ],
+    },
+    "main.subventions_par_financeur": {
+        "titre": "Les subventions par financeur",
+        "resume": "Vos dossiers regroupés par organisme : combien vous demandez, obtenez et recevez de chacun.",
+        "etapes": [
+            "Choisissez l'exercice.",
+            "Comparez l'attribué et le reçu, et relancez les versements en retard.",
+            "Exportez vers Excel pour votre réunion.",
+        ],
+        "astuce": "Le même financeur apparaît deux fois ? Son nom est écrit de deux façons dans les dossiers : harmonisez-le.",
+    },
+    "main.subvention_bilan": {
+        "titre": "Le bilan chiffré d'une subvention",
+        "resume": "Demandé, attribué, reçu, dépensé, et le détail ligne par ligne.",
+        "etapes": [
+            "Vérifiez que la somme reçue correspond à l'attribuée.",
+            "Regardez le reste de chaque ligne avant d'engager une nouvelle dépense.",
+            "Exportez le tableau si votre comptable en a besoin.",
+        ],
+    },
+    "main.subvention_justificatif": {
+        "titre": "Le justificatif d'activité d'une subvention",
+        "resume": "La preuve de ce que la subvention a permis : séances, heures, participants, publics et coût par personne.",
+        "etapes": [
+            "Rattachez d'abord les ateliers financés, depuis le pilotage de la subvention.",
+            "Donnez à chacun sa part de la subvention : le total ne doit pas dépasser 100 %.",
+            "Reprenez la phrase toute prête, exportez vers Excel ou imprimez.",
+        ],
+        "astuce": "Tout vient de l'émargement : un appel oublié, c'est une séance qui n'existe pas aux yeux du financeur.",
+    },
+    "main.subvention_feuille_temps": {
+        "titre": "La feuille de temps d'une subvention",
+        "resume": "Les heures réellement passées sur un financement : séances, réunions et préparation. À imprimer, signer et joindre au dossier.",
+        "etapes": [
+            "Choisissez la période.",
+            "Indiquez, si le financeur l'accepte, un temps de préparation par séance.",
+            "Vérifiez que vos réunions apparaissent : dans « Mon agenda », rattachez-les au projet avec « Compte sur le projet ».",
+            "Imprimez, puis faites signer.",
+        ],
+        "astuce": "Ce document engage la structure : ne gardez que du temps réellement passé, et évitez de compter les mêmes heures pour deux financeurs.",
+    },
+    "main.subvention_historique": {
+        "titre": "L'historique d'une subvention",
+        "resume": "Qui a modifié quoi dans ce dossier, et quand.",
+        "etapes": [
+            "Lisez la liste pour comprendre d'où vient un changement de montant ou de statut.",
+            "Pour corriger, retournez au pilotage de la subvention : l'historique, lui, ne se modifie pas.",
+        ],
+    },
+    "inventaire_materiel.edit_item": {
+        "titre": "La fiche d'un matériel",
+        "resume": "Tout sur un matériel : ce que c'est, où il est, dans quel état et ce qu'il vaut.",
+        "etapes": [
+            "Mettez à jour l'état : OK, à réparer, HS ou donné.",
+            "Choisissez l'emplacement dans la liste des salles et armoires. Le champ « Localisation » ne sert plus qu'aux précisions.",
+            "Notez le numéro de série : l'assurance le demandera en cas de vol.",
+        ],
+        "astuce": "Un matériel jeté ou donné ? Changez son état plutôt que de le supprimer : la suppression est définitive.",
+    },
+
+    # ---------------------- Caisse, participations et dons --------------
+    "main.repartition_participation": {
+        "titre": "La répartition des participations",
+        "resume": "Partager l'argent des participations entre les secteurs, selon les venues réelles de chaque personne.",
+        "etapes": [
+            "Choisissez l'année scolaire. L'adhésion n'entre pas dans le partage : seule la participation est répartie.",
+            "Lisez le tableau par secteur, puis le détail par personne si un chiffre vous étonne.",
+            "Les montants bougent tant que l'année n'est pas finie. Pour un chiffre définitif, faites un « arrêté » à une date : il ne changera plus.",
+            "Pour une année civile, calculez sur une période libre.",
+        ],
+        "astuce": "N'engagez jamais un budget sur la répartition vivante : appuyez-vous sur un arrêté.",
+    },
+    "main.caisse_bordereau": {
+        "titre": "Le bordereau de dépôt en banque",
+        "resume": "La feuille qui accompagne les espèces et les chèques déposés à la banque.",
+        "etapes": [
+            "Recomptez, et vérifiez que le total correspond.",
+            "Imprimez, signez, et faites tamponner par la banque.",
+            "Classez l'exemplaire tamponné : c'est votre preuve de dépôt.",
+        ],
+    },
+    "main.caisse_a_qualifier": {
+        "titre": "Les sommes anciennes à qualifier",
+        "resume": "Des règlements venus d'une ancienne version, dont on ne connaît pas le mode de paiement. À vous de le préciser, une bonne fois.",
+        "etapes": [
+            "Retrouvez la trace de la somme : reçu, cahier de caisse, relevé de banque.",
+            "Choisissez le mode de paiement. Si elle a été payée en plusieurs fois, découpez-la en deux ou trois parts.",
+            "« Entre dans la caisse » : cet argent n'a encore jamais été compté. « Déjà compté » : un comptage de caisse l'avait déjà pris en compte.",
+        ],
+        "astuce": "Dans le doute, ne tranchez pas au hasard : une erreur ici se retrouve en écart au prochain comptage. Demandez à la personne qui tenait la caisse.",
+    },
+    "main.caisse_rapprochement_bulletins": {
+        "titre": "Rapprocher les anciens bulletins",
+        "resume": "Vérifier que l'argent noté autrefois sur les bulletins d'inscription est bien compté une fois, et une seule.",
+        "etapes": [
+            "Pour chaque bulletin, comparez la somme notée avec les règlements affichés en face.",
+            "« Déjà reporté » : la somme figure déjà dans les règlements. Rien n'est ajouté.",
+            "« Somme distincte » : l'argent a été reçu mais n'apparaît nulle part. Indiquez ce qui manque.",
+            "Écrivez à chaque fois sur quoi vous vous appuyez : la note est obligatoire.",
+        ],
+        "astuce": "Ce travail ne se fait qu'une fois, après la mise à jour de la caisse. L'idéal : à deux, avec le cahier de caisse ouvert.",
+    },
+    "main.anomalies_montants": {
+        "titre": "Les montants impossibles à corriger",
+        "resume": "Une ancienne version acceptait des montants qui n'étaient pas des nombres. Cette page les liste pour les remplacer.",
+        "etapes": [
+            "Pour chaque ligne, retrouvez la vraie somme. Écrivez 0 si aucun argent n'a existé.",
+            "Indiquez le motif, puis corrigez.",
+        ],
+        "astuce": "La page est vide ? Tant mieux, il n'y a rien à faire. Ces montants sont déjà écartés de vos calculs.",
+    },
+    "main.don_recu": {
+        "titre": "Le reçu fiscal d'un don",
+        "resume": "Le reçu officiel à remettre au donateur pour sa déclaration d'impôts.",
+        "etapes": [
+            "Vérifiez le nom, l'adresse, le montant et la date du don.",
+            "Imprimez ou enregistrez en PDF, puis faites signer la personne habilitée.",
+            "Gardez-en une copie.",
+        ],
+        "astuce": "Seule une structure reconnue d'intérêt général peut délivrer ces reçus. En cas de doute, posez la question à votre direction avant le premier.",
+    },
+
+    # ---------------------- Agenda, installation sur appareil -----------
+    "main.mon_agenda_calendrier": {
+        "titre": "Mon calendrier",
+        "resume": "Vos séances, réunions et temps de préparation, au mois ou à la semaine.",
+        "etapes": [
+            "Passez d'un mois à l'autre avec les flèches, ou choisissez la vue semaine.",
+            "Cliquez sur « + » dans une journée pour ajouter une réunion ou un temps de préparation. Il peut se répéter plusieurs semaines.",
+            "Choisissez une salle si besoin : elle est aussitôt occupée sur le planning.",
+            "Rattachez le créneau à un projet financé : il comptera dans sa feuille de temps.",
+        ],
+        "astuce": "Si votre agenda Google est branché, il reçoit exactement ce que vous voyez ici. Évitez donc d'écrire le nom d'une personne dans le titre d'un rendez-vous.",
+    },
+    "pwa.installer": {
+        "titre": "Installer l'application sur un appareil",
+        "resume": "Mettre une icône de l'application sur votre téléphone, votre tablette ou votre ordinateur. Rien à télécharger dans un magasin d'applications.",
+        "etapes": [
+            "Suivez les instructions correspondant à votre appareil.",
+            "Pour un autre appareil, scannez le QR code avec son appareil photo, en étant connecté au wifi du centre.",
+            "Ouvrez l'application avec la nouvelle icône.",
+        ],
+        "astuce": "L'application ne marche que sur le réseau du centre : une fois dehors, elle reste hors ligne, et c'est voulu. Sur un appareil partagé, déconnectez-vous après usage.",
+    },
+    "main.publication_programme": {
+        "titre": "Publier le programme en ligne",
+        "resume": "Envoyer le programme des activités sur votre site internet. Aucun nom de participant n'est envoyé.",
+        "etapes": [
+            "La toute première fois, la personne qui gère votre serveur doit renseigner l'accès à votre hébergement : la page indique lesquels.",
+            "Cliquez sur « Publier maintenant » après chaque changement de programme.",
+            "Ouvrez la page publique pour vérifier le résultat.",
+        ],
+        "astuce": "Pas d'accès configuré ? Téléchargez le fichier et déposez-le vous-même sur votre site.",
+    },
+
+    # ---------------------- Administration ------------------------------
+    "admin.edit_user": {
+        "titre": "Modifier un compte",
+        "resume": "Le nom, le rôle et le secteur d'une personne de l'équipe. C'est aussi ici qu'on lui donne un nouveau mot de passe.",
+        "etapes": [
+            "Le rôle décide de ce que la personne a le droit de faire, le secteur de ce qu'elle voit.",
+            "Laissez le mot de passe vide pour garder l'ancien. Un nouveau doit faire au moins 12 caractères.",
+            "L'adresse e-mail sert à se connecter et ne se modifie pas ici.",
+        ],
+        "astuce": "Quelqu'un quitte l'équipe ? Désactivez son compte dans la liste au lieu de partager ou de recycler son mot de passe.",
+    },
+    "admin.modules": {
+        "titre": "Les outils du centre",
+        "resume": "Choisir les grandes parties de l'application dont votre équipe a besoin. Le reste disparaît des menus.",
+        "etapes": [
+            "Partez d'un profil tout prêt, puis cochez ou décochez.",
+            "Enregistrez : les menus et les accès changent pour toute l'équipe.",
+        ],
+        "astuce": "Désactiver un outil n'efface rien : réactivez-le et tout est encore là. « Accueil et présences » reste toujours actif.",
+    },
+    "admin.notifications": {
+        "titre": "Les notifications par e-mail",
+        "resume": "Recevoir par e-mail un récapitulatif de ce qui demande votre attention : échéances, impayés, sauvegarde en retard…",
+        "etapes": [
+            "Cochez les alertes utiles et indiquez qui les reçoit, en séparant les adresses par une virgule.",
+            "Réglez la fréquence et, si c'est proposé, le seuil. Enregistrez.",
+            "Cliquez sur « Envoyer un aperçu maintenant » pour vérifier que les messages partent.",
+        ],
+        "astuce": "Rien n'arrive ? L'envoi de mails se règle dans « Identité de la structure ». Et s'il n'y a rien à signaler, aucun message ne part.",
+    },
+    "admin.import_skills": {
+        "titre": "Importer un référentiel de compétences",
+        "resume": "Charger d'un coup une liste officielle de compétences (compétences numériques, par exemple) depuis un fichier CSV.",
+        "etapes": [
+            "Préparez un fichier avec les colonnes indiquées sur la page, en vous aidant de l'exemple.",
+            "Donnez un code et un nom au référentiel.",
+            "Choisissez le fichier, puis importez.",
+        ],
+        "astuce": "Pour une dizaine de compétences, il est plus rapide de les saisir à la main dans « Les référentiels de compétences ».",
+    },
+    "admin.historical_import": {
+        "titre": "Reprendre d'anciennes présences",
+        "resume": "Récupérer des années de présences tenues dans un gros classeur Excel. Première étape : l'analyse, qui n'enregistre rien.",
+        "etapes": [
+            "Faites une sauvegarde avant de commencer.",
+            "Choisissez votre classeur (.xlsx), et l'année si elle n'est pas écrite dedans.",
+            "Cliquez sur « Analyser sans enregistrer » : vous verrez ce que l'application a compris avant de décider quoi que ce soit.",
+        ],
+        "astuce": "Votre analyse est gardée 7 jours et n'est visible que de vous : inutile de tout trancher en une fois.",
+    },
+    "admin.historical_preview": {
+        "titre": "Vérifier la reprise des présences",
+        "resume": "Relire ce que l'application a compris de votre classeur et trancher les cas douteux, avant d'enregistrer.",
+        "etapes": [
+            "Commencez par « Proposer un triage » : l'application règle les cas évidents et vous laisse les autres.",
+            "Pour chaque personne douteuse, dites si c'est une fiche existante ou une nouvelle personne.",
+            "Donnez un secteur à chaque activité et vérifiez les dates des séances.",
+            "Enregistrez vos décisions avant de changer de page. Quand plus rien ne bloque, importez le lot en bas.",
+        ],
+        "astuce": "« Ne rien importer » abandonne aussi les présences de la ligne. Si la personne existe déjà, choisissez « C'est la fiche existante ».",
+    },
+    "main.controle_registres": {
+        "titre": "Les registres de l'installation",
+        "resume": "Deux carnets tenus à part : les numéros de reçus et de factures déjà donnés, et les personnes dont les données ont été effacées. Ils évitent qu'une sauvegarde restaurée fasse revenir l'un ou l'autre.",
+        "etapes": [
+            "Tout va bien ? Il n'y a rien à faire ici.",
+            "« Émission suspendue » : relevez le plus grand numéro sur vos derniers reçus, factures et avoirs, puis saisissez-le pour repartir.",
+            "Changement d'ordinateur : exportez les registres ici, restaurez votre sauvegarde sur le nouveau poste, puis importez-les là-bas.",
+        ],
+        "astuce": "En cas de doute sur un numéro, regardez les papiers, pas votre mémoire : deux reçus fiscaux avec le même numéro posent un vrai problème.",
+    },
 }
+
+# Deux adresses historiques ouvrent exactement la même page qu'une autre :
+# elles partagent sa fiche, pour n'avoir qu'un texte à tenir à jour.
+AIDE_PAGES["main.setup_start"] = AIDE_PAGES["main.controle"]
+AIDE_PAGES["inventaire.facture_new_alias"] = AIDE_PAGES["inventaire.facture_new"]
 
 
 # ----------------------------------------------------------------------

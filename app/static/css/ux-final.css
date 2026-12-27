@@ -1817,7 +1817,10 @@ html[data-theme="dark"] main :is(
   .easy-banner,
   .context-banner,
   .breadcrumb,
-  .toast-viewport{
+  .toast-viewport,
+  /* L'encadré « À quoi sert cette page ? » aide à l'écran : il n'a rien à
+     faire sur un bilan ou une fiche qu'on remet à quelqu'un. */
+  .aide-page{
     display: none !important;
   }
   body{
