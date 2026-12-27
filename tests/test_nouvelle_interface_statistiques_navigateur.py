@@ -56,3 +56,13 @@ def test_rien_ne_depasse(ouvrir, largeur, taille):  # noqa: F811
     page.reload()
     page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
     assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0
+
+
+def test_aucun_panneau_derriere_la_page_en_mode_sombre(ouvrir):  # noqa: F811
+    """L'ancien style colorie tout ce dont la classe contient « stat » (ux-final.css) :
+    la page doit rester sur le fond commun."""
+    page = ouvrir(ADRESSE, largeur=390)
+    page.evaluate("localStorage.setItem('ni-ambiance', 'sombre')")
+    page.reload()
+    fond = "getComputedStyle(document.querySelector('.ni-page')).backgroundColor"
+    assert page.evaluate(fond) == "rgba(0, 0, 0, 0)"

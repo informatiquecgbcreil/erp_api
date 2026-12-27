@@ -334,13 +334,13 @@ html[data-interface="nouvelle"] .ni-page .ni-formulaire p{ margin:0; }
    Une seule couleur pour les quantités ; « un an plus tôt » est un trait, pas une
    deuxième couleur ; ce qu'on ignore est une barre vide. Tout se lit sans la couleur. */
 html[data-interface="nouvelle"] .ni-discret{ color:var(--ni-gris); }
-html[data-interface="nouvelle"] .ni-stats > header{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
-html[data-interface="nouvelle"] .ni-stats > header p{ margin:0; }
+html[data-interface="nouvelle"] .ni-bilan > header{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+html[data-interface="nouvelle"] .ni-bilan > header p{ margin:0; }
 html[data-interface="nouvelle"] .ni-periodes ul{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
 html[data-interface="nouvelle"] .ni-periodes li a{ min-height:48px; box-sizing:border-box; padding:8px 18px; display:inline-flex; align-items:center; border:2px solid var(--ni-accent); border-radius:6px; color:var(--ni-accent); font-weight:700; text-decoration:none; }
 html[data-interface="nouvelle"] .ni-periodes li a:hover{ text-decoration:underline; text-underline-offset:4px; }
 html[data-interface="nouvelle"] .ni-periodes li a[aria-current]{ background:var(--ni-vif-btn); border-color:var(--ni-vif-btn); color:var(--ni-vif-btn-encre); }
-html[data-interface="nouvelle"] .ni-stats .ni-tete{ align-items:center; }
+html[data-interface="nouvelle"] .ni-bilan .ni-tete{ align-items:center; }
 html[data-interface="nouvelle"] .ni-page .ni-legende{ margin:0; font-size:16px; display:flex; flex-wrap:wrap; gap:4px 24px; }
 html[data-interface="nouvelle"] .ni-legende span{ display:inline-flex; align-items:center; gap:8px; }
 html[data-interface="nouvelle"] .ni-legende span::before{ content:""; flex:none; width:22px; height:16px; border-radius:3px 3px 0 0; background:var(--ni-accent); }
@@ -374,8 +374,8 @@ html[data-interface="nouvelle"] .ni-barres__detail{ grid-column:1 / -1; color:va
 html[data-interface="nouvelle"] .ni-barres--large{ gap:22px; max-width:900px; }
 html[data-interface="nouvelle"] .ni-barres--large .ni-barres__piste{ height:18px; }
 html[data-interface="nouvelle"] .ni-marque{ margin-left:4px; padding:1px 7px; border:2px solid currentColor; border-radius:4px; font-size:14px; white-space:nowrap; }
-html[data-interface="nouvelle"] .ni-stats .ni-chiffres{ grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); }
-@media (max-width:1180px){ html[data-interface="nouvelle"] .ni-stats .ni-chiffres{ grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); } }
+html[data-interface="nouvelle"] .ni-bilan .ni-chiffres{ grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); }
+@media (max-width:1180px){ html[data-interface="nouvelle"] .ni-bilan .ni-chiffres{ grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); } }
 html[data-interface="nouvelle"] .ni-publics{ margin-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)); gap:36px 56px; }
 @media (max-width:760px){
   html[data-interface="nouvelle"] .ni-rythme{ font-size:14px; }
@@ -384,7 +384,7 @@ html[data-interface="nouvelle"] .ni-publics{ margin-top:20px; display:grid; grid
   html[data-interface="nouvelle"] .ni-rythme:not(.ni-rythme--longue) .ni-rythme__nom{ overflow:hidden; font-size:0; }
   html[data-interface="nouvelle"] .ni-rythme:not(.ni-rythme--longue) .ni-rythme__nom::first-letter{ font-size:15px; }
 }
-@media print{ html[data-interface="nouvelle"] :where(.ni-periodes,.ni-stats .ni-creer){ display:none !important; } }
+@media print{ html[data-interface="nouvelle"] :where(.ni-periodes,.ni-bilan .ni-creer){ display:none !important; } }
 
 /* ---------- Toutes les pages ---------- */
 html[data-interface="nouvelle"] .ni-quoi{ display:flex; flex-direction:column; gap:8px; }
