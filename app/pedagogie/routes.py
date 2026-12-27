@@ -225,11 +225,11 @@ def index():
             'title': 'Aucun apprentissage de séance explicite',
             'text': "Commencez par choisir une séance, puis indiquez ce qui est travaillé aujourd’hui.",
         })
-    if stats['observations'] == 0:
+    if not Evaluation.query.first():
         alerts.append({
             'level': 'info',
-            'title': 'Aucune observation enregistrée',
-            'text': "Les progrès apparaîtront ici dès qu’une séance aura été observée.",
+            'title': 'Aucune évaluation enregistrée',
+            'text': "Les progrès se mesurent entre deux évaluations : commencez dès la première séance.",
         })
 
     recent_suivis = (
@@ -259,6 +259,7 @@ def index():
 
     return render_template(
         'pedagogie/index.html',
+        niveaux=acquis.NIVEAUX,
         dernieres_seances=dernieres_seances,
         stats=stats,
         alerts=alerts,
@@ -406,8 +407,8 @@ def parcours_pedagogique():
             missing.append('Aucun apprentissage choisi pour cette séance.')
         if not presences:
             missing.append('Aucun participant émargé sur cette séance.')
-        if apprentissages and not suivi_rows:
-            missing.append('Des apprentissages sont choisis, mais aucune observation n’est encore saisie.')
+        if presences and not Evaluation.query.filter_by(session_id=selected_session.id).first():
+            missing.append('Personne n’est encore évalué sur cette séance : choisissez « Évaluer le groupe ».')
 
     return render_template(
         'pedagogie/parcours.html',

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from flask import abort, render_template, request, redirect, url_for, flash, current_app, send_file
+from flask import abort, has_request_context, render_template, request, redirect, url_for, flash, current_app, send_file
 from flask_login import login_required, current_user
 from app.rbac import can
 
@@ -22,7 +22,6 @@ from app.models import (
     Projet,
     Competence,
     Evaluation,
-    Referentiel,
     Objectif,
 )
 
@@ -50,55 +49,36 @@ def _pedago_scope_secteur() -> str | None:
 
 
 def _build_bilan_rows(participant: Participant) -> list[dict]:
-    eval_rows = (
-        db.session.query(
-            Evaluation,
-            Competence,
-            Referentiel,
-            SessionActivite,
-            AtelierActivite,
-        )
-        .join(Competence, Evaluation.competence_id == Competence.id)
-        .join(Referentiel, Competence.referentiel_id == Referentiel.id)
-        .outerjoin(SessionActivite, Evaluation.session_id == SessionActivite.id)
-        .outerjoin(AtelierActivite, SessionActivite.atelier_id == AtelierActivite.id)
-        .filter(Evaluation.participant_id == participant.id, Evaluation.etat == 2)
-        .order_by(Referentiel.nom.asc(), Competence.code.asc(), Evaluation.date_evaluation.asc())
-        .all()
-    )
+    """Une ligne par compétence acquise aujourd'hui, comme au passeport.
+
+    La liste ne retenait que le niveau 2 : passer « Expert » faisait
+    disparaître la compétence du bilan de la personne.
+    """
+    from app.pedagogie.services import progression_portail
+    from app.services import acquis
+
+    events = Evaluation.query.filter(Evaluation.participant_id == participant.id)
+    if has_request_context():
+        events = events.filter(acquis.evaluations_visibles())
+    events = events.order_by(Evaluation.date_evaluation.asc(), Evaluation.id.asc()).all()
+    portail = {cid: info["niveau"] for cid, info in progression_portail(participant.id).items() if info["niveau"] > 0}
 
     rows: list[dict] = []
-    for eval_obj, comp, ref, session, atelier in eval_rows:
-        date_label = eval_obj.date_evaluation.strftime("%d/%m/%Y") if eval_obj.date_evaluation else ""
-        atelier_label = atelier.nom if atelier else ""
+    for ligne in acquis.progression_personne(events, portail):
+        if ligne["actuel"] < acquis.ACQUIS:
+            continue
+        comp, preuve = ligne["competence"], ligne["acquis_par"]
+        atelier = preuve.session.atelier.nom if preuve and preuve.session and preuve.session.atelier else ""
         rows.append(
             {
-                "referentiel": ref.nom,
+                "referentiel": comp.referentiel.nom,
                 "competence": f"{comp.code} · {comp.nom}",
-                "date": date_label,
-                "atelier": atelier_label,
+                "niveau": acquis.niveau(ligne["actuel"])["equipe"],
+                "date": preuve.date_evaluation.strftime("%d/%m/%Y") if preuve else "",
+                "atelier": atelier if preuve else "Portail",
             }
         )
-
-    # Compétences validées via le portail (fusionnées, marquées « Portail »).
-    from app.pedagogie.services import progression_portail
-
-    portail = progression_portail(participant.id)
-    valides_cids = [cid for cid, info in portail.items() if info["niveau"] >= 2]
-    if valides_cids:
-        deja = {r["competence"] for r in rows}
-        comps = (
-            db.session.query(Competence, Referentiel)
-            .join(Referentiel, Competence.referentiel_id == Referentiel.id)
-            .filter(Competence.id.in_(valides_cids))
-            .all()
-        )
-        for comp, ref in comps:
-            label = f"{comp.code} · {comp.nom}"
-            if label in deja:
-                continue
-            rows.append({"referentiel": ref.nom, "competence": label, "date": "", "atelier": "Portail"})
-        rows.sort(key=lambda r: (r["referentiel"], r["competence"]))
+    rows.sort(key=lambda r: (r["referentiel"], r["competence"]))
     return rows
 
 
@@ -228,6 +208,11 @@ def stats_pedagogie():
         abort(403)
 
     participant = db.session.get(Participant, participant_id) if participant_id else None
+    # Même contrôle que le PDF : le numéro dans l'adresse suffisait pour lire
+    # les acquis d'une personne d'un autre secteur.
+    from app.services.access_scope import participant_allowed
+    if participant and not participant_allowed(participant):
+        abort(403)
 
     participants_for_passport_q = _scoped_participants_query_for_stats(flt)
     if participant_q:

@@ -770,8 +770,8 @@ def generate_participant_bilan_docx(app, participant, rows: list[dict], folder: 
             doc.add_paragraph(f"Ville : {participant.ville}")
         doc.add_paragraph(f"Date : {date.today().strftime('%d/%m/%Y')}")
 
-        table = doc.add_table(rows=1, cols=4)
-        headers = ["Référentiel", "Compétence", "Date", "Atelier"]
+        table = doc.add_table(rows=1, cols=5)
+        headers = ["Référentiel", "Compétence", "Niveau", "Date", "Atelier"]
         for i, h in enumerate(headers):
             table.cell(0, i).text = h
 
@@ -779,8 +779,9 @@ def generate_participant_bilan_docx(app, participant, rows: list[dict], folder: 
             row = table.add_row().cells
             row[0].text = r.get("referentiel", "")
             row[1].text = r.get("competence", "")
-            row[2].text = r.get("date", "")
-            row[3].text = r.get("atelier", "")
+            row[2].text = r.get("niveau", "")
+            row[3].text = r.get("date", "")
+            row[4].text = r.get("atelier", "")
 
         doc.save(out_docx)
 

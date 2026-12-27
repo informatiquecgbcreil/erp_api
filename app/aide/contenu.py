@@ -641,7 +641,7 @@ AIDE_PAGES: dict[str, dict] = {
         "titre": "Suivi des apprentissages",
         "resume": "Le module pédagogique part d'une séance réelle : qu'est-ce qu'on travaille aujourd'hui, qui est là, et est-ce que les personnes progressent ?",
         "etapes": [
-            "« Observer une séance » pour pointer les savoir-faire travaillés et la progression de chacun.",
+            "« Évaluer le groupe » pour noter où en est chaque personne, séance après séance.",
             "Le passeport de compétences de chaque participant garde la trace de son parcours.",
         ],
         "astuce": "Inutile de tout remplir : choisissez 2 ou 3 savoir-faire par séance, c'est suffisant pour suivre une progression.",
@@ -688,12 +688,12 @@ AIDE_PAGES: dict[str, dict] = {
         "astuce": "Une personne ne compte que si une même compétence a été évaluée à deux dates différentes. Pensez à évaluer dès la première séance : sans point de départ, pas de progression à montrer.",
     },
     "pedagogie.parcours_pedagogique": {
-        "titre": "Observer une séance",
-        "resume": "Pour une séance donnée, choisissez les savoir-faire travaillés puis notez où en est chaque participant.",
+        "titre": "Le suivi simple d'une séance",
+        "resume": "Pour une séance donnée, dites ce qui est travaillé, puis évaluez le groupe.",
         "etapes": [
             "Sélectionnez la séance.",
-            "Cochez les compétences travaillées ce jour-là.",
-            "Pour chaque présent, indiquez le résultat (acquis, en cours, à revoir).",
+            "Ajoutez ce qui est travaillé ce jour-là.",
+            "« Évaluer le groupe » : un clic par personne. C'est ce résultat qui compte dans le bilan des acquis.",
         ],
         "astuce": "Vous retrouvez les séances de votre secteur et des ateliers intersecteurs, avec tous leurs présents, même suivis par un autre secteur. Le droit « Voir les participants (tous secteurs) » permet aussi de consulter les autres séances.",
     },
@@ -731,9 +731,12 @@ AIDE_PAGES: dict[str, dict] = {
         ],
     },
     "pedagogie.kiosk_pedagogique": {
-        "titre": "Observation en mode kiosque",
-        "resume": "Une saisie simplifiée des observations de séance, pensée pour une tablette en atelier.",
-        "etapes": ["Sélectionnez la séance et notez les progrès au fil de l'atelier."],
+        "titre": "Les observations d'objectifs",
+        "resume": "Des observations libres sur les objectifs d'une séance. Elles se lisent dans le passeport, mais ne comptent pas dans le bilan des acquis.",
+        "etapes": [
+            "Sélectionnez la séance : les anciennes observations sont conservées.",
+            "Pour mesurer un progrès, préférez « Évaluer le groupe ».",
+        ],
     },
 
     # ---------------------- Partenaires & orientations ------------------
@@ -883,6 +886,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Les bilans « lourds » : le récit de l'année par secteur (faits marquants, photos, frise), au-delà des chiffres.",
         "etapes": [
             "Rédigez le récit de l'année ; ajoutez photos et temps forts. Il faut le droit « Rédiger les notes et ajouter les photos des bilans » ; sans lui, la page se consulte.",
+            "Les personnes qui ont progressé sont comptées comme dans le bilan des acquis, sur l'année civile.",
             "Exportez en Word pour vos rapports d'activité.",
         ],
         "astuce": "Alimentez-les au fil de l'eau depuis le journal de bord des projets : vous gagnerez un temps précieux en fin d'année.",
