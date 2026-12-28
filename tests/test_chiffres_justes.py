@@ -1,8 +1,8 @@
-"""Quatre chiffres qui racontaient des histoires : les avis vides de la
+"""Des chiffres qui racontaient des histoires : les avis vides de la
 tablette comptés comme des réponses, un même compte éparpillé sur plusieurs
 lignes, un taux de remplissage calculé sur 12 places que personne n'avait
-indiquées, et des absences excusées comptées comme des venues dans la fiche
-complète d'une personne."""
+indiquées, des absences excusées comptées comme des venues dans la fiche
+complète d'une personne, des questions sautées comptées comme des réponses."""
 import datetime as dt
 import io
 import re
@@ -253,3 +253,82 @@ def test_la_fiche_complete_ne_compte_que_les_venues(app, admin_client):
     # Rien ne disparaît : la liste nomme ce qui ne compte pas.
     for motif in ("Absence excusée", "Séance annulée", "Séance à venir"):
         assert f"<strong>{motif}</strong>, non comptée" in page
+
+
+# ------------------------------------------------- questions sautées et taux
+
+def _depouiller(app, qid):
+    from app.questionnaires.stats import compute_questionnaire_stats
+    with app.app_context():
+        r = compute_questionnaire_stats(db.session.get(Questionnaire, qid))
+        return r, {i["question"].id: i for i in r["questions"]}
+
+
+def test_une_question_sautee_n_est_pas_une_reponse(app, enquete):  # noqa: F811
+    from app.models import Question
+    with app.app_context():
+        Question.query.filter_by(questionnaire_id=enquete["qid"]).update({"is_required": False})
+        db.session.commit()
+    anonyme = {**enquete, "pid": ""}
+    _envoyer(app.test_client(), enquete, "tablette", **COMPLET)      # tout sauf la question « libre »
+    _envoyer(app.test_client(), anonyme, "tablette", scale="2")      # une seule réponse
+    r, par_question = _depouiller(app, enquete["qid"])
+    assert r["nb_reponses"] == 2
+    ids = enquete["ids"]
+    assert {k: par_question[ids[k]]["nb"] for k in ids} == {"scale": 2, "yesno": 1, "multi": 1, "text": 1, "libre": 0}
+    # Le pourcentage porte sur les personnes qui ont répondu : 1 sur 1, pas 1 sur 2.
+    cafe = next(d for d in par_question[ids["multi"]]["distribution"] if d["label"] == "Le café")
+    assert cafe["pct"] == 100.0
+    assert [d["label"] for d in par_question[ids["yesno"]]["distribution"]] == ["oui"]
+
+
+def test_le_taux_de_reponse_ignore_les_excuses(app, enquete, seance):  # noqa: F811
+    excuse = _fiche(app, f"Excuse{seance['cle']}", "Léo")
+    venue = _fiche(app, f"Venue{seance['cle']}", "Mia")
+    _envoyer(app.test_client(), enquete, "tablette", **COMPLET)
+    with app.app_context():
+        db.session.add(PresenceActivite(session_id=seance["sid"], participant_id=venue, presence_type="retard"))
+        db.session.add(PresenceActivite(session_id=seance["sid"], participant_id=excuse,
+                                        presence_type="absent_excuse"))
+        db.session.commit()
+    r, _ = _depouiller(app, enquete["qid"])
+    assert (r["presences_total"], r["taux_reponse"]) == (2, 50.0)     # l'ancien calcul disait 33,3
+
+
+# ------------------------------------------------------------- bilan annuel
+
+def _bilan(app, secteur):
+    from app.bilans.services import BilansScope, compute_bilans_lourds
+    with app.app_context():
+        return compute_bilans_lourds(2021, BilansScope(secteurs=[secteur]))["activite"]
+
+
+def test_le_bilan_annuel_dit_ce_qu_il_a_compte(app, ateliers):
+    a = _bilan(app, ateliers)
+    assert a["taux_remplissage_collectif"] == 50
+    assert (a["places_occupees_collectif"], a["total_places_collectif"], a["nb_seances_sans_places"]) == (2, 4, 1)
+
+
+def test_le_bilan_annuel_n_invente_pas_zero_pour_cent(app, ateliers):
+    from app.bilans.routes import _remplissage
+    with app.app_context():
+        AtelierActivite.query.filter_by(nom=f"Connu {ateliers}").one().capacite_defaut = None
+        db.session.commit()
+    a = _bilan(app, ateliers)
+    assert a["taux_remplissage_collectif"] is None
+    assert "non calculable" in _remplissage(a)
+    # Un vrai zéro, lui, reste un zéro.
+    assert _remplissage({"taux_remplissage_collectif": 0}) == "0%"
+
+
+def test_le_bilan_annuel_a_l_ecran_et_en_word(app, admin_client):
+    """Une année sans aucune séance : « non calculable », à l'écran comme dans le Word."""
+    from docx import Document
+    with app.app_context():      # sans budget cette année-là, l'écran renvoie vers une autre
+        db.session.add(Subvention(nom=f"Vieille {uuid4().hex[:6]}", secteur="Vieux", annee_exercice=2003))
+        db.session.commit()
+    page = admin_client.get("/bilans/lourds", query_string={"year": 2003}).get_data(as_text=True)
+    assert "Remplissage collectif : <strong>non calculable</strong>" in page
+    r = admin_client.get("/bilans/lourds/export.docx", query_string={"year": 2003})
+    texte = "\n".join(p.text for p in Document(io.BytesIO(r.data)).paragraphs)
+    assert "Taux de remplissage collectif : non calculable" in texte

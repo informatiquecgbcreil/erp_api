@@ -18,7 +18,8 @@ from app.models import (
     QuestionResponse,
     PresenceActivite,
 )
-from app.questionnaires.saisie import avis_rempli, est_refus, options_de
+from app.questionnaires.saisie import avis_rempli, est_refus, est_sans_reponse, options_de
+from app.services.presences_comptees import venue_reelle
 
 
 def compute_questionnaire_stats(questionnaire) -> dict:
@@ -41,7 +42,8 @@ def compute_questionnaire_stats(questionnaire) -> dict:
     if session_ids:
         presences_total = (
             PresenceActivite.query
-            .filter(PresenceActivite.session_id.in_(session_ids))
+            # Une personne excusée n'était pas là pour répondre.
+            .filter(PresenceActivite.session_id.in_(session_ids), venue_reelle())
             .count()
         )
     taux_reponse = round(nb_reponses / presences_total * 100, 1) if presences_total else None
@@ -62,7 +64,9 @@ def compute_questionnaire_stats(questionnaire) -> dict:
 
     q_stats = []
     for q in questions:
-        toutes = responses_by_q.get(q.id, [])
+        # Une question facultative sautée laisse une ligne vide : ce n'est pas
+        # une réponse, et elle tirait vers le bas les pourcentages.
+        toutes = [r for r in responses_by_q.get(q.id, []) if not est_sans_reponse(r)]
         # Un refus de répondre se compte à part : mêlé aux réponses, il
         # diluerait les pourcentages.
         rs = [r for r in toutes if not est_refus(r)]

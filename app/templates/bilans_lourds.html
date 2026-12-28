@@ -78,9 +78,10 @@
       </tbody>
     </table>
     <p class="muted" style="margin:10px 0 0 0;">
-      Remplissage collectif : <strong>{{ stats.activite.taux_remplissage_collectif }}%</strong>
-      {% if stats.activite.total_places_collectif %}
-        ({{ stats.activite.nb_presences_collectif }} / {{ stats.activite.total_places_collectif }})
+      Remplissage collectif : {% if stats.activite.taux_remplissage_collectif is none %}<strong>non calculable</strong>{% else %}<strong>{{ stats.activite.taux_remplissage_collectif }}%</strong>
+        ({{ stats.activite.places_occupees_collectif }} places occupées sur {{ stats.activite.total_places_collectif }}){% endif %}
+      {% if stats.activite.nb_seances_sans_places %}
+        — {{ stats.activite.nb_seances_sans_places }} séance(s) sans nombre de places, hors calcul. Pour les compter, indiquez la « Capacité défaut » dans la fiche de l'atelier.
       {% endif %}
     </p>
     <p class="muted" style="margin:6px 0 0 0;">

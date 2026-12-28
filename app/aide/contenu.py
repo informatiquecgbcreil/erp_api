@@ -1933,6 +1933,7 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Regardez d'abord le nombre de réponses et le taux : sur six réponses, on raconte, on ne fait pas de pourcentages.",
             "Lisez ensuite question par question.",
+            "Le taux compare les avis aux personnes réellement venues, sans les excusés. Une question sautée ne compte pas comme une réponse.",
             "Un envoi sans aucune réponse n'est pas compté : l'écran indique combien ont été laissés de côté.",
             "Exportez vers Excel ou imprimez pour votre bilan.",
         ],
