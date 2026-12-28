@@ -204,6 +204,15 @@ def _session_duration_minutes(session: SessionActivite, atelier: AtelierActivite
 
 
 
+def _entier_ou_rien(valeur: Any) -> Optional[int]:
+    """Un identifiant abîmé dans l'adresse (lien recopié de travers) vaut
+    « pas de filtre » : il faisait planter toute la page de statistiques."""
+    try:
+        return int(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
 def _parse_int_list(values: Any) -> List[int]:
     if values is None:
         return []
@@ -300,7 +309,7 @@ def normalize_filters(
             atelier_ids = _parse_int_list(atelier_ids)
         if atelier_id is None and callable(getter):
             v = getter("atelier_id") or getter("atelier")
-            atelier_id = int(v) if v not in (None, "", "None") else None
+            atelier_id = _entier_ou_rien(v)
         if date_from is None and callable(getter):
             date_from = getter("date_from")
         if date_to is None and callable(getter):
@@ -311,7 +320,7 @@ def normalize_filters(
             group_by = getter("group_by")
         if periode_id is None and callable(getter):
             v = getter("periode_id") or getter("periode")
-            periode_id = int(v) if v not in (None, "", "None") else None
+            periode_id = _entier_ou_rien(v)
 
     selected_ids = _parse_int_list(atelier_ids)
     if not selected_ids and atelier_id not in (None, "", "None"):

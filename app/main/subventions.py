@@ -963,7 +963,12 @@ def api_lignes(subvention_id):
 @login_required
 @require_perm("depenses:view")
 def export_depenses_csv():
-    dep_q = Depense.query.join(LigneBudget).join(Subvention)
+    # Une dépense supprimée ne compte plus dans les totaux : l'export envoyé au
+    # comptable ne doit pas la ressortir, sinon les deux ne s'accordent plus.
+    dep_q = (
+        Depense.query.join(LigneBudget).join(Subvention)
+        .filter(db.func.coalesce(Depense.est_supprimee, False).is_(False))
+    )
     if not can("scope:all_secteurs"):
         dep_q = dep_q.filter(Subvention.secteur == current_user.secteur_assigne)
 

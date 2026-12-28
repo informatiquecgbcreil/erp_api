@@ -182,7 +182,7 @@
                   <input class="in" name="membre_lien" value="{{ m.lien_filiation or '' }}" placeholder="fille, conjoint…"></label>
                 {% if m.participant_id %}
                   <span class="muted" title="Cette personne a déjà une fiche participant">🔒 fiche n°{{ m.participant_id }}</span>
-                  <span class="muted">Fiche participant déjà créée : cette personne ne peut plus être retirée du bulletin (retire-la du foyer depuis sa fiche si besoin).</span>
+                  <span class="muted">Fiche participant déjà créée : cette personne ne peut plus être retirée du bulletin (retirez-la du foyer depuis sa fiche si besoin).</span>
                 {% else %}
                   <button type="button" class="btn ia-membre-retirer" title="Retirer cette personne">✕</button>
                 {% endif %}

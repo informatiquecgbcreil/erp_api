@@ -88,7 +88,7 @@ def test_bandeau_comprendre_cette_page(admin_client):
 
 
 def test_bandeau_absent_sur_page_non_referencee(admin_client):
-    r = admin_client.get("/rbac-test")
+    r = admin_client.get("/aide/")
     assert r.status_code == 200
     assert '<section class="aide-page' not in r.get_data(as_text=True)
 
@@ -133,8 +133,6 @@ SANS_FICHE = {
     "auth.password_reset_request": "personne n'est connecté",
     "auth.password_reset_token": "personne n'est connecté",
     "setup.wizard": "premier démarrage : la page s'explique étape par étape",
-    "admin.debug_rbac": "diagnostic technique, hors du travail quotidien",
-    "main.rbac_test": "diagnostic technique, hors du travail quotidien",
 }
 
 

@@ -1,20 +1,21 @@
 {% extends "layout.html" %}
-{% block title %}Diagnostic des droits (RBAC){% endblock %}
+{% block title %}Mes droits, en détail{% endblock %}
 {% block body %}
-  <h1>Debug RBAC</h1>
+  <h1>Mes droits, en détail</h1>
+  <p class="muted">Ce que votre compte a le droit de faire dans l'application. Utile à recopier quand vous demandez de l'aide.</p>
   <div class="stack">
     <div class="card">
-      <h2>Utilisateur courant</h2>
-      <p><b>Nom:</b> {{ current_user.nom }}</p>
-      <p><b>Email:</b> {{ current_user.email }}</p>
-      <p><b>RBAC roles:</b> {{ current_user.role_codes|join(', ') }}</p>
+      <h2>Votre compte</h2>
+      <p><b>Nom :</b> {{ current_user.nom }}</p>
+      <p><b>E-mail :</b> {{ current_user.email }}</p>
+      <p><b>Rôles :</b> {{ current_user.role_codes|join(', ') }}</p>
     </div>
 
     <div class="card">
-      <h2>Permissions calculées</h2>
+      <h2>Droits accordés</h2>
       <div class="tablewrap">
         <table>
-          <thead><tr><th>Code</th></tr></thead>
+          <thead><tr><th>Code du droit</th></tr></thead>
           <tbody>
             {% for code in perms %}
               <tr><td><code>{{ code }}</code></td></tr>

@@ -693,7 +693,24 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Les outils de vérification et de configuration avancée de l'application.",
         "etapes": [
             "« Purge RGPD » gère l'anonymisation des fiches inactives.",
+            "« Voir les dépenses à vérifier » liste les dépenses qui méritent un coup d'œil. « Exporter les dépenses (CSV) » donne un fichier à ouvrir dans Excel, sans les dépenses supprimées. Ces deux boutons n'apparaissent que si vous avez accès aux dépenses.",
             "Le référentiel de consommation sert aux estimations d'impact énergétique.",
+        ],
+    },
+    "main.rbac_test": {
+        "titre": "Vérifier mes droits",
+        "resume": "La liste de tout ce que l'application sait faire, avec « Accordé » ou « Refusé » pour votre compte.",
+        "etapes": [
+            "Repérez le droit qui vous manque : la colonne « Libellé » le décrit en français.",
+            "Les droits viennent du rôle : pour en ajouter un, la direction modifie le rôle, ou vous en donne un autre.",
+        ],
+        "astuce": "Un droit « Accordé » ne suffit pas toujours : selon votre rôle, vous ne voyez que votre secteur.",
+    },
+    "admin.debug_rbac": {
+        "titre": "Mes droits, en détail",
+        "resume": "La liste brute des droits de votre compte, à recopier quand vous demandez de l'aide.",
+        "etapes": [
+            "Pour une version expliquée en français, préférez la page « Vérifier mes droits ».",
         ],
     },
     "main.purge_rgpd": {

@@ -59,8 +59,8 @@
       <div>
         <label for="participant-type-public">Type de public</label>
         <select class="in" id="participant-type-public" name="type_public">
-          {% for code in ['H','S','B','A','P'] %}
-            <option value="{{ code }}" {% if p.type_public == code %}selected{% endif %}>{{ code }}</option>
+          {% for code, libelle in [('H', 'Habitant'), ('P', 'Partenaire'), ('B', 'Bénévole'), ('S', 'Salarié'), ('A', 'Autre')] %}
+            <option value="{{ code }}" {% if p.type_public == code %}selected{% endif %}>{{ libelle }}</option>
           {% endfor %}
         </select>
       </div>

@@ -4,55 +4,26 @@
 <div class="stack">
   <div class="card">
     <h1>Contrôle</h1>
-    <p class="muted">Cette page centralise désormais le référentiel de consommation utilisé pour estimer l'impact énergétique des séances.</p>
+    <p class="muted">Les outils de vérification, et les réglages qui servent à estimer la consommation électrique des séances.</p>
     <p><a class="btn" href="{{ url_for('main.purge_rgpd') }}">🔒 Purge RGPD — participants inactifs</a></p>
     <p><a class="btn" href="{{ url_for('main.controle_registres') }}">🧾 Registres de l'installation — numéros émis, effacements</a></p>
   </div>
 
+{% if can("depenses:view") %}
 <div class="grid two">
   <div class="card">
-    <h2>Contrôle des dépenses</h2>
-    <p class="muted">
-      Cette page est volontairement “safe” : elle ne dépend d’aucune requête complexe.
-      Elle sert de point d’entrée pour les routines de contrôle à venir.
-    </p>
-
-    <div class="spacer"></div>
-
-    <h2>Exports rapides</h2>
-    <div class="inline">
-      <a class="btn" href="{{ url_for('main.export_depenses_csv') }}">Exporter toutes les dépenses (CSV)</a>
-      <a class="btn" href="{{ url_for('main.stats') }}">Aller à Stats</a>
-    </div>
-
-    <div class="spacer"></div>
-
-    <h2>Rappels “blindage” actuel</h2>
-    <ul class="muted">
-      <li>Responsable secteur : ne peut pas dépasser le reste d’une ligne.</li>
-      <li>Suppression responsable = soft delete (ne compte plus dans les totaux).</li>
-      <li>Justificatif non obligatoire (mais recommandé).</li>
-      <li>Export dépenses = exclut les soft delete.</li>
-    </ul>
+    <h2>Dépenses à vérifier</h2>
+    <p class="muted">La liste des dépenses qui méritent un coup d'œil, avec la marche à suivre pour chacune.</p>
+    <p><a class="btn" href="{{ url_for('budget.depenses_a_verifier') }}">Voir les dépenses à vérifier</a></p>
   </div>
 
   <div class="card">
-    <h2>Prochaine étape (quand vous voulez)</h2>
-    <p class="muted">
-      Là on peut rendre cette page vraiment utile en listant automatiquement :
-    </p>
-    <ul class="muted">
-      <li>Dépenses sans justificatif</li>
-      <li>Dépenses soft delete</li>
-      <li>Dépenses avec fournisseur / ref pièce manquants</li>
-      <li>Dépenses “brouillon” / anomalies</li>
-    </ul>
-    <p class="muted">
-      Ça, c’est le tableau de bord qui fait gagner des heures à votre responsable financière.
-    </p>
+    <h2>Exporter les dépenses</h2>
+    <p class="muted">Un fichier à ouvrir dans Excel. Les dépenses supprimées n'y figurent pas.</p>
+    <p><a class="btn" href="{{ url_for('main.export_depenses_csv') }}">Exporter les dépenses (CSV)</a></p>
   </div>
-
 </div>
+{% endif %}
 
 <div class="grid two" style="margin-top:16px;">
   <div class="card">
