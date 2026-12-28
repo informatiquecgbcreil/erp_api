@@ -226,6 +226,14 @@ def questionnaire(app, seance):
         return q.id
 
 
+def _avis(app, qid):
+    """Un avis rempli : un envoi vide n'est plus enregistré, il ne prouverait rien."""
+    from app.models import Question
+    with app.app_context():
+        numero = Question.query.filter_by(questionnaire_id=qid).one().id
+    return {"questionnaire_id": qid, f"question_{numero}": "4"}
+
+
 def _nb_reponses(app, qid, sid):
     from app.models import QuestionnaireResponseGroup
     with app.app_context():
@@ -241,8 +249,9 @@ def test_questionnaire_une_reponse_par_personne_nommee(app, seance, questionnair
         db.session.commit()
     client = app.test_client()
     url = f"/kiosk/session/{seance['token']}/feedback"
+    avis = _avis(app, questionnaire)
     for _ in range(3):
-        client.post(url, data={"questionnaire_id": questionnaire, "participant_id": pid, "question_1": "4"},
+        client.post(url, data={**avis, "participant_id": pid},
                     environ_base={"REMOTE_ADDR": "192.168.1.41"})
     assert _nb_reponses(app, questionnaire, seance["sid"]) == 1
 
@@ -250,7 +259,8 @@ def test_questionnaire_une_reponse_par_personne_nommee(app, seance, questionnair
 def test_questionnaire_anonyme_plafonne_a_la_mesure_de_la_seance(app, seance, questionnaire):
     from app.kiosk import routes as kiosque
     url = f"/kiosk/session/{seance['token']}/feedback"
+    avis = _avis(app, questionnaire)
     for i in range(kiosque._AVIS_PLANCHER + 5):
-        app.test_client().post(url, data={"questionnaire_id": questionnaire},
+        app.test_client().post(url, data=avis,
                                environ_base={"REMOTE_ADDR": f"192.168.2.{i + 1}"})
     assert _nb_reponses(app, questionnaire, seance["sid"]) == kiosque._AVIS_PLANCHER
