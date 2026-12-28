@@ -23,6 +23,17 @@ from app.models import (
     Participant,
     Projet,
 )
+from app.questionnaires.saisie import (
+    MESSAGE_VIDE,
+    REFUS,
+    avis_rempli,
+    enregistrer_reponses,
+    lire_reponses,
+    message_oublis,
+    options_de,
+    questions_et_options,
+    rien_de_rempli,
+)
 from app.questionnaires.stats import compute_questionnaire_stats, compute_projet_comparison
 from app.utils.delete_guard import commit_delete
 from app.rbac import require_perm, can
@@ -30,7 +41,6 @@ from app.secteurs import get_secteur_labels, get_secteurs_filtre
 from app.services.access_scope import require_sector, effective_sector, sector_filter
 
 from . import bp
-from app.utils.montants import nombre_fini
 
 
 @bp.before_request
@@ -238,6 +248,7 @@ def edit(questionnaire_id: int):
         ateliers=ateliers,
         ateliers_selected=ateliers_selected,
         questions=questions,
+        options_map={q.id: options_de(q) for q in questions},
         question_types=QUESTION_TYPES,
         questionnaire_types=QUESTIONNAIRE_TYPES,
         projets=_projets_for_select(),
@@ -338,20 +349,25 @@ def respond(session_id: int):
 
     questions = []
     options_map: dict[int, list[str]] = {}
-    if selected_questionnaire:
-        questions = (
-            Question.query.filter_by(questionnaire_id=selected_questionnaire.id)
-            .order_by(Question.position.asc(), Question.id.asc())
-            .all()
+
+    def _page(participant_id, saisies=None, oubliees=()):
+        return render_template(
+            "questionnaires/respond.html",
+            session=session,
+            atelier=atelier,
+            questionnaires=questionnaires,
+            selected_questionnaire=selected_questionnaire,
+            questions=questions,
+            presences=presences,
+            options_map=options_map,
+            selected_participant_id=participant_id,
+            saisies=saisies or {},
+            oubliees=[q.id for q in oubliees],
+            refus=REFUS,
         )
-        for question in questions:
-            if question.options_json:
-                try:
-                    options_map[question.id] = json.loads(question.options_json)
-                except Exception:
-                    options_map[question.id] = []
-            else:
-                options_map[question.id] = []
+
+    if selected_questionnaire:
+        questions, options_map = questions_et_options(selected_questionnaire)
 
     if request.method == "POST":
         questionnaire_id_raw = request.form.get("questionnaire_id")
@@ -364,11 +380,7 @@ def respond(session_id: int):
             flash("Questionnaire invalide.", "danger")
             return redirect(url_for("questionnaires.respond", session_id=session.id))
 
-        questions = (
-            Question.query.filter_by(questionnaire_id=selected_questionnaire.id)
-            .order_by(Question.position.asc(), Question.id.asc())
-            .all()
-        )
+        questions, options_map = questions_et_options(selected_questionnaire)
         participant_id_raw = request.form.get("participant_id")
         try:
             participant_id = int(participant_id_raw) if participant_id_raw else None
@@ -377,6 +389,14 @@ def respond(session_id: int):
 
         if participant_id is not None and participant_id not in {p.id for p in presences}:
             abort(403)
+
+        saisies, oubliees = lire_reponses(questions, options_map, request.form)
+        if oubliees:
+            flash(message_oublis(oubliees), "warning")
+            return _page(participant_id, saisies, oubliees), 422
+        if rien_de_rempli(saisies):
+            flash(MESSAGE_VIDE, "warning")
+            return _page(participant_id, saisies), 422
 
         group = QuestionnaireResponseGroup(
             questionnaire_id=selected_questionnaire.id,
@@ -389,20 +409,7 @@ def respond(session_id: int):
         db.session.add(group)
         db.session.flush()
 
-        for question in questions:
-            key = f"question_{question.id}"
-            value = request.form.getlist(key) if question.kind == "multi" else request.form.get(key)
-            response = QuestionResponse(response_group_id=group.id, question_id=question.id)
-            if question.kind == "scale":
-                response.value_number = nombre_fini(value)
-            elif question.kind == "yesno":
-                response.value_text = value or None
-            elif question.kind == "multi":
-                response.value_json = json.dumps(value or [], ensure_ascii=False)
-            else:
-                response.value_text = (value or "").strip() or None
-            db.session.add(response)
-
+        enregistrer_reponses(group, questions, saisies)
         db.session.commit()
         flash("Réponses enregistrées.", "success")
         return redirect(
@@ -414,17 +421,7 @@ def respond(session_id: int):
             )
         )
 
-    return render_template(
-        "questionnaires/respond.html",
-        session=session,
-        atelier=atelier,
-        questionnaires=questionnaires,
-        selected_questionnaire=selected_questionnaire,
-        questions=questions,
-        presences=presences,
-        options_map=options_map,
-        selected_participant_id=selected_participant_id,
-    )
+    return _page(selected_participant_id)
 
 
 @bp.route("/<int:questionnaire_id>/export.csv")
@@ -441,7 +438,7 @@ def export_csv(questionnaire_id: int):
         .join(QuestionnaireResponseGroup, QuestionResponse.response_group_id == QuestionnaireResponseGroup.id)
         .join(Question, QuestionResponse.question_id == Question.id)
         .filter(QuestionnaireResponseGroup.questionnaire_id == questionnaire.id)
-        .filter(sector_filter(QuestionnaireResponseGroup.secteur))
+        .filter(sector_filter(QuestionnaireResponseGroup.secteur), avis_rempli())
         .order_by(QuestionnaireResponseGroup.created_at.asc())
         .all()
     )
@@ -505,7 +502,7 @@ def export_xlsx(questionnaire_id: int):
     groups = (
         QuestionnaireResponseGroup.query
         .filter_by(questionnaire_id=questionnaire.id)
-        .filter(sector_filter(QuestionnaireResponseGroup.secteur))
+        .filter(sector_filter(QuestionnaireResponseGroup.secteur), avis_rempli())
         .order_by(QuestionnaireResponseGroup.created_at.asc())
         .all()
     )

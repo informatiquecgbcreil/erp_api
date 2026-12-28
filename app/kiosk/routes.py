@@ -1,6 +1,5 @@
 import os
 import base64
-import json
 from datetime import datetime
 
 from app.utils.dates import utcnow
@@ -27,9 +26,7 @@ from app.models import (
     Quartier,
     AtelierCapaciteMois,
     Questionnaire,
-    Question,
     QuestionnaireResponseGroup,
-    QuestionResponse,
 )
 
 from . import bp
@@ -60,7 +57,16 @@ from app.services.doublons import (  # noqa: E402
     normaliser_nom as _normaliser_nom,
     squelette_nom as _squelette_nom,
 )
-from app.utils.montants import nombre_fini
+from app.questionnaires.saisie import (  # noqa: E402
+    MESSAGE_VIDE,
+    REFUS,
+    avis_rempli,
+    enregistrer_reponses,
+    lire_reponses,
+    message_oublis,
+    questions_et_options,
+    rien_de_rempli,
+)
 
 
 # Freins anti-automates des pages publiques (voir app/utils/limiteur.py).
@@ -600,19 +606,25 @@ def kiosk_feedback(token: str):
     questions = []
     options_map = {}
     if selected_questionnaire:
-        questions = (
-            Question.query.filter_by(questionnaire_id=selected_questionnaire.id)
-            .order_by(Question.position.asc(), Question.id.asc())
-            .all()
+        questions, options_map = questions_et_options(selected_questionnaire)
+
+    def _page(participant_id=None, saisies=None, oubliees=()):
+        return render_template(
+            "kiosk/feedback.html",
+            token=token,
+            session=s,
+            atelier=atelier,
+            session_label=_session_label(s),
+            questionnaires=questionnaires,
+            selected_questionnaire=selected_questionnaire,
+            questions=questions,
+            options_map=options_map,
+            presences=presences,
+            selected_participant_id=participant_id,
+            saisies=saisies or {},
+            oubliees=[q.id for q in oubliees],
+            refus=REFUS,
         )
-        for question in questions:
-            if question.options_json:
-                try:
-                    options_map[question.id] = json.loads(question.options_json)
-                except Exception:
-                    options_map[question.id] = []
-            else:
-                options_map[question.id] = []
 
     if request.method == "POST":
         if not selected_questionnaire:
@@ -623,6 +635,14 @@ def kiosk_feedback(token: str):
 
         if participant_id is not None and participant_id not in {p.id for p in presences}:
             abort(403)
+        # Avant le compteur d'envois : un oubli n'est pas un avis de plus.
+        saisies, oubliees = lire_reponses(questions, options_map, request.form)
+        if oubliees:
+            flash(message_oublis(oubliees), "warning")
+            return _page(participant_id, saisies, oubliees), 422
+        if rien_de_rempli(saisies):
+            flash(MESSAGE_VIDE, "warning")
+            return _page(participant_id, saisies), 422
         if not _AVIS.autoriser(f"{s.id}:{_adresse_client()}"):
             abort(429)
         # Avis comptés dans les bilans : une personne nommée répond une fois
@@ -630,7 +650,7 @@ def kiosk_feedback(token: str):
         # séance reste à la mesure du groupe (audit, mineur kiosque : le
         # questionnaire se remplissait en boucle sans participant).
         deja = QuestionnaireResponseGroup.query.filter_by(
-            questionnaire_id=selected_questionnaire.id, session_id=s.id)
+            questionnaire_id=selected_questionnaire.id, session_id=s.id).filter(avis_rempli())
         if participant_id is not None and deja.filter_by(participant_id=participant_id).first():
             flash("Votre avis sur ce questionnaire est déjà enregistré. Merci !", "info")
             return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id))
@@ -650,36 +670,12 @@ def kiosk_feedback(token: str):
         db.session.add(group)
         db.session.flush()
 
-        for question in questions:
-            key = f"question_{question.id}"
-            value = request.form.getlist(key) if question.kind == "multi" else request.form.get(key)
-            response = QuestionResponse(response_group_id=group.id, question_id=question.id)
-            if question.kind == "scale":
-                response.value_number = nombre_fini(value)
-            elif question.kind == "yesno":
-                response.value_text = value or None
-            elif question.kind == "multi":
-                response.value_json = json.dumps(value or [], ensure_ascii=False)
-            else:
-                response.value_text = (value or "").strip() or None
-            db.session.add(response)
-
+        enregistrer_reponses(group, questions, saisies)
         db.session.commit()
         flash("Merci ! Votre ressenti a bien été enregistré.", "success")
         return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id))
 
-    return render_template(
-        "kiosk/feedback.html",
-        token=token,
-        session=s,
-        atelier=atelier,
-        session_label=_session_label(s),
-        questionnaires=questionnaires,
-        selected_questionnaire=selected_questionnaire,
-        questions=questions,
-        options_map=options_map,
-        presences=presences,
-    )
+    return _page()
 
 
 # ---------------------------------------------------------------------------

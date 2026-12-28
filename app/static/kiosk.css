@@ -264,8 +264,9 @@
 .k-choices { display: flex; flex-wrap: wrap; gap: 10px; }
 .k-choice { position: relative; }
 .k-choice input { position: absolute; opacity: 0; pointer-events: none; }
-.k-choice span {
+.k-choice > span {
   display: inline-flex;
+  gap: 8px;
   align-items: center;
   justify-content: center;
   min-width: 58px;
@@ -284,6 +285,13 @@
   color: #fff;
 }
 .k-choice input:focus-visible + span { outline: 3px solid var(--k-primary-text); outline-offset: 3px; }
+
+/* Le refus de répondre : un vrai choix, mais plus discret que les réponses. */
+.k-choices--refus { margin-top: 12px; }
+.k-choices--refus .k-choice span { min-height: 48px; font-size: 16px; font-weight: 500; }
+.k-obligatoire { color: var(--k-muted); font-weight: 500; font-size: 15px; }
+.k-card--oubli { border: 2px solid var(--k-danger); }
+.k-oubli { color: var(--k-danger); font-weight: 700; margin: 6px 0 12px; }
 
 /* ---- Messages ---- */
 .k-flash {

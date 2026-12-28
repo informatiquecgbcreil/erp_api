@@ -36,6 +36,10 @@
     <div class="kpi-box"><div class="muted">Taux de réponse</div><strong>{% if stats.taux_reponse is not none %}{{ stats.taux_reponse }}%{% else %}—{% endif %}</strong></div>
   </div>
 
+  {% if stats.nb_vides %}
+  <p class="muted">{{ stats.nb_vides }} {% if stats.nb_vides == 1 %}envoi ne contient aucune réponse. Il est laissé de côté{% else %}envois ne contiennent aucune réponse. Ils sont laissés de côté{% endif %}, ici et dans les exports.</p>
+  {% endif %}
+
   {% if comparaison %}
   <div class="section-card">
     <h2 class="section-title">Comparaison avant / après (moyenne des échelles)</h2>
@@ -58,7 +62,7 @@
       <div class="qstat-q">
         <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
           <strong>{{ item.question.label }}</strong>
-          <span class="muted">{{ item.nb }} réponse(s){% if item.moyenne is not none %} · moyenne {{ item.moyenne }}/5{% endif %}</span>
+          <span class="muted">{{ item.nb }} réponse(s){% if item.moyenne is not none %} · moyenne {{ item.moyenne }}/5{% endif %}{% if item.refus %} · {{ item.refus }} {{ 'personne ne souhaite' if item.refus == 1 else 'personnes ne souhaitent' }} pas répondre{% endif %}</span>
         </div>
 
         {% if item.kind in ('scale', 'yesno', 'multi') %}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2563eb"/>
   {#- Titre d'onglet propre à chaque page (bloc « title »), suivi de la structure. -#}
   <title>{% block title %}{{ title or 'Émargement' }}{% endblock %} · {{ ORGANIZATION_NAME }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='kiosk.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='kiosk.css') }}?v=20261229-avis">
 </head>
 <body class="k-body">
   <div class="k-wrap {% block wrap_class %}{% endblock %}">

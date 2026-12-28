@@ -3,9 +3,6 @@
 <div class="card mt-3">
   <div class="card-header">
     <strong>Taux de remplissage (collectifs)</strong>
-    {% if occupancy.default_capacity %}
-      <span class="text-muted">— défaut: {{ occupancy.default_capacity }} places</span>
-    {% endif %}
   </div>
 
   <div class="card-body">
@@ -17,24 +14,27 @@
           {% if occupancy.avg_fill_rate_pct is not none %}
             {{ occupancy.avg_fill_rate_pct }}%
           {% else %}
-            N/A
+            pas de calcul possible
           {% endif %}
         </div>
+        {% if occupancy.sessions_sans_places %}
+          <p class="text-muted">{{ occupancy.sessions_sans_places }} séance(s) sans nombre de places : elles ne comptent pas dans ce taux. Pour les compter, indiquez la « Capacité défaut » dans la fiche de l'atelier.</p>
+        {% endif %}
       </div>
       <div class="col-md-8">
         <div class="table-responsive">
           <table class="table table-sm mb-0">
             <thead>
               <tr>
-                <th>Bucket</th>
-                <th class="text-end">Nb sessions</th>
+                <th>Remplissage</th>
+                <th class="text-end">Séances</th>
               </tr>
             </thead>
             <tbody>
               <tr><td>&lt; 50%</td><td class="text-end">{{ occupancy.buckets['<50%'] }}</td></tr>
               <tr><td>50–79%</td><td class="text-end">{{ occupancy.buckets['50-79%'] }}</td></tr>
               <tr><td>80–99%</td><td class="text-end">{{ occupancy.buckets['80-99%'] }}</td></tr>
-              <tr><td>100%+</td><td class="text-end">{{ occupancy.buckets['100%+'] }}</td></tr>
+              <tr><td>100% et plus</td><td class="text-end">{{ occupancy.buckets['100%+'] }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -62,8 +62,8 @@
                 <td>{{ a.nom }}</td>
                 <td class="text-end">{{ a.sessions }}</td>
                 <td class="text-end">{{ a.presences }}</td>
-                <td class="text-end">{{ a.capacity_total }}</td>
-                <td class="text-end">{{ a.avg_fill_rate_pct }}%</td>
+                <td class="text-end">{{ a.capacity_total or '—' }}</td>
+                <td class="text-end">{% if a.avg_fill_rate_pct is none %}places non indiquées{% else %}{{ a.avg_fill_rate_pct }}%{% if a.sans_places %} <span class="text-muted">(sur {{ a.sessions - a.sans_places }} séance(s))</span>{% endif %}{% endif %}</td>
               </tr>
             {% endfor %}
           </tbody>

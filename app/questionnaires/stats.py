@@ -18,16 +18,7 @@ from app.models import (
     QuestionResponse,
     PresenceActivite,
 )
-
-
-def _options_for(question: Question) -> list[str]:
-    if not question.options_json:
-        return []
-    try:
-        opts = json.loads(question.options_json)
-        return [str(o) for o in opts] if isinstance(opts, list) else []
-    except Exception:
-        return []
+from app.questionnaires.saisie import avis_rempli, est_refus, options_de
 
 
 def compute_questionnaire_stats(questionnaire) -> dict:
@@ -37,7 +28,8 @@ def compute_questionnaire_stats(questionnaire) -> dict:
     if has_request_context():
         from app.services.access_scope import sector_filter
         query = query.filter(sector_filter(QuestionnaireResponseGroup.secteur))
-    groups = query.all()
+    groups = query.filter(avis_rempli()).all()
+    nb_vides = query.filter(~avis_rempli()).count()
     group_ids = [g.id for g in groups]
     nb_reponses = len(groups)
     nb_identifies = sum(1 for g in groups if g.participant_id)
@@ -70,9 +62,12 @@ def compute_questionnaire_stats(questionnaire) -> dict:
 
     q_stats = []
     for q in questions:
-        rs = responses_by_q.get(q.id, [])
+        toutes = responses_by_q.get(q.id, [])
+        # Un refus de répondre se compte à part : mêlé aux réponses, il
+        # diluerait les pourcentages.
+        rs = [r for r in toutes if not est_refus(r)]
         nb = len(rs)
-        item = {"question": q, "kind": q.kind, "nb": nb, "distribution": [], "moyenne": None, "textes": []}
+        item = {"question": q, "kind": q.kind, "nb": nb, "refus": len(toutes) - nb, "distribution": [], "moyenne": None, "textes": []}
 
         if q.kind == "scale":
             valeurs = [r.value_number for r in rs if r.value_number is not None]
@@ -96,7 +91,7 @@ def compute_questionnaire_stats(questionnaire) -> dict:
                 item["distribution"].append({"label": label, "count": c,
                                              "pct": round(c / total * 100, 1) if total else 0})
         elif q.kind == "multi":
-            buckets = {opt: 0 for opt in _options_for(q)}
+            buckets = {opt: 0 for opt in options_de(q)}
             for r in rs:
                 vals = []
                 if r.value_json:
@@ -116,6 +111,7 @@ def compute_questionnaire_stats(questionnaire) -> dict:
 
     return {
         "nb_reponses": nb_reponses,
+        "nb_vides": nb_vides,
         "nb_identifies": nb_identifies,
         "nb_anonymes": nb_anonymes,
         "taux_reponse": taux_reponse,

@@ -604,10 +604,11 @@ AIDE_PAGES: dict[str, dict] = {
     # ------------------------------------------------------------------
     "main.stats": {
         "titre": "Les statistiques",
-        "resume": "Les chiffres de fréquentation et d'activité, filtrables par année, secteur et projet.",
+        "resume": "L'argent des subventions, compte par compte et projet par projet, filtrable par année, secteur et projet.",
         "etapes": [
-            "Réglez les filtres en haut puis parcourez les indicateurs.",
-            "Ces chiffres viennent des émargements : leur fiabilité dépend du pointage des présences.",
+            "Réglez les filtres en haut puis parcourez les tableaux.",
+            "« Par compte » réunit les lignes qui portent le même numéro : « 62 » et « 62 - Autres services extérieurs » s'additionnent. Si « Aussi noté » affiche un nom sans rapport, une ligne a sans doute reçu le mauvais numéro.",
+            "Choisissez un projet pour voir aussi ses indicateurs de fréquentation.",
         ],
     },
     "main.stats_bilans": {
@@ -655,6 +656,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Réglez les filtres (période, secteur, ateliers).",
             "Les graphiques se mettent à jour automatiquement.",
             "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
+            "Taux de remplissage : seules les séances dont le nombre de places est indiqué comptent. Pour compter les autres, remplissez « Capacité défaut » dans la fiche de l'atelier.",
         ],
     },
     "statsimpact.exports": {
@@ -1363,7 +1365,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Retrouvez au même endroit l'identité, les présences, les orientations et le parcours d'une personne.",
         "etapes": [
             "Consultez d'abord les indicateurs et les points d'attention.",
-            "Parcourez les sections pour comprendre son activité.",
+            "Parcourez les sections pour comprendre son activité. Les totaux comptent les venues réelles : une absence excusée, une séance annulée ou à venir reste dans la liste, marquée « non comptée ».",
             "Utilisez « Modifier », « Insertion » ou « Passeport » pour compléter la fiche.",
         ],
         "astuce": "Seules les informations autorisées par votre rôle et votre secteur sont affichées.",
@@ -1911,6 +1913,7 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Réglez son type et les secteurs, ateliers ou projets concernés.",
             "Ajoutez les questions une par une. Pour une question à choix, écrivez une réponse possible par ligne.",
+            "« Obligatoire » sur Oui : l'enregistrement attend une réponse, ou « Ne souhaite pas répondre ».",
             "Vérifiez qu'il est « actif », sinon il ne sera proposé à personne.",
         ],
         "astuce": "Évitez de changer une question qui a déjà des réponses : dupliquez plutôt le questionnaire. Et au-delà de cinq questions, les gens répondent n'importe quoi pour en finir.",
@@ -1920,7 +1923,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Saisir les réponses d'une personne à un questionnaire, à la suite d'une séance.",
         "etapes": [
             "Choisissez le questionnaire et la personne, puis cliquez sur « Charger ». Seules les personnes pointées à cette séance sont proposées.",
-            "Remplissez les réponses avec elle, puis enregistrez.",
+            "Remplissez les réponses avec elle, puis enregistrez. S'il manque une réponse obligatoire, la question est signalée et rien de ce que vous avez saisi n'est perdu.",
         ],
         "astuce": "Lisez les questions telles qu'elles sont écrites, sans suggérer la réponse. Sinon, c'est votre avis qui finit dans le bilan.",
     },
@@ -1930,6 +1933,7 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Regardez d'abord le nombre de réponses et le taux : sur six réponses, on raconte, on ne fait pas de pourcentages.",
             "Lisez ensuite question par question.",
+            "Un envoi sans aucune réponse n'est pas compté : l'écran indique combien ont été laissés de côté.",
             "Exportez vers Excel ou imprimez pour votre bilan.",
         ],
         "astuce": "Ici, l'avant / après compare la moyenne de tout le monde, anonymes compris. Pour comparer les mêmes personnes entre le début et la fin, ouvrez « Bilan des acquis ».",
@@ -2761,7 +2765,7 @@ NOTICE: list[dict] = [
                 "Le type a son importance. « Satisfaction » pour un avis simple ; « Avant (état initial) » et « Après (état final) » si vous voulez mesurer un changement.",
                 "Secteurs et ateliers décident où il sera proposé. Rien de choisi : il est proposé partout. « Actif » sur Non : il n'est proposé nulle part.",
                 "Quatre sortes de questions : une échelle de 1 à 5, oui ou non, un choix multiple (écrivez une réponse possible par ligne) et un texte libre. Seules les échelles donnent une moyenne et permettent de comparer avant et après.",
-                "Restez court : cinq questions, avec des mots de tous les jours. « Obligatoire » affiche une étoile à côté de la question, mais n'empêche pas d'enregistrer sans y répondre.",
+                "Restez court : cinq questions, avec des mots de tous les jours. À une question « Obligatoire », il faut répondre, ou choisir « Ne souhaite pas répondre » : personne n'est forcé de se livrer. Ces refus sont comptés à part dans les résultats.",
                 "Une question ne se modifie pas : on la supprime et on la recrée. Relisez bien avant de lancer le questionnaire, et ne touchez plus aux questions une fois les premières réponses arrivées.",
             ]),
             ("Faire répondre", [
