@@ -281,20 +281,22 @@ def test_questionnaires_avant_apres(app, admin_client, seance):
         r = admin_client.post(f"/questionnaires/session/{seance['seance']}", data={
             "questionnaire_id": questionnaire, "participant_id": personne,
             f"question_{questions[questionnaire]}": valeur})
-        assert r.status_code == 302
+        assert r.status_code == (302 if valeur else 422)
 
     suivie = seance["gens"][0]
     repondre(qid, "2", suivie)
     repondre(cid, "4", suivie)
     repondre(cid, "1")                       # anonyme : hors du « Bilan des acquis »
-    repondre(qid, "")                        # « Obligatoire » n'empêche pas d'enregistrer
+    repondre(qid, "")                        # « Obligatoire » : refusé tel quel…
+    repondre(qid, "refus")                   # … accepté avec « Ne souhaite pas répondre »
 
     with app.app_context():
         assert QuestionnaireResponseGroup.query.filter_by(questionnaire_id=cid, participant_id=None).count() == 1
-        vides = (QuestionResponse.query.join(QuestionnaireResponseGroup)
+        refus = (QuestionResponse.query.join(QuestionnaireResponseGroup)
                  .filter(QuestionnaireResponseGroup.questionnaire_id == qid,
-                         QuestionResponse.value_number.is_(None)).count())
-        assert vides == 1
+                         QuestionResponse.value_text == "Ne souhaite pas répondre").count())
+        assert refus == 1
+        assert QuestionnaireResponseGroup.query.filter_by(questionnaire_id=qid).count() == 2
     with app.test_request_context():
         from flask_login import login_user
 

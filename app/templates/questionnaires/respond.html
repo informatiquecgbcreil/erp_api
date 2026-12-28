@@ -48,30 +48,38 @@
 
       <div class="stack" style="gap:12px;">
         {% for q in questions %}
-          <div class="card" style="padding:12px;"{% if q.kind == 'multi' %} role="group" aria-labelledby="question_titre_{{ q.id }}"{% endif %}>
-            <div id="question_titre_{{ q.id }}"><strong>{{ q.label }}</strong>{% if q.is_required %} <span class="muted">*</span>{% endif %}</div>
-            {% if q.kind == 'scale' %}
-              <select class="in" name="question_{{ q.id }}" aria-labelledby="question_titre_{{ q.id }}">
+          {% set saisie = saisies.get(q.id, {}) %}
+          {% set oubliee = q.id in oubliees %}
+          {% set erreur = ('aria-invalid="true" aria-describedby="question_erreur_%d"' % q.id)|safe if oubliee else '' %}
+          {% set focus = 'autofocus' if oubliee and q.id == oubliees[0] else '' %}
+          <div class="card{% if oubliee and q.kind == 'multi' %} is-invalid{% endif %}" style="padding:12px;"{% if q.kind == 'multi' %} role="group" aria-labelledby="question_titre_{{ q.id }}"{% if oubliee %} aria-describedby="question_erreur_{{ q.id }}"{% endif %}{% endif %}>
+            <div id="question_titre_{{ q.id }}"><strong>{{ q.label }}</strong>{% if q.is_required %} <span class="muted">(obligatoire)</span>{% endif %}</div>
+            {% if oubliee %}
+              <div class="field-error-text" style="margin-bottom:8px;" id="question_erreur_{{ q.id }}">Indiquez une réponse, ou « Ne souhaite pas répondre ».</div>
+            {% endif %}
+            {% if q.kind in ('scale', 'yesno') %}
+              <select class="in" name="question_{{ q.id }}" aria-labelledby="question_titre_{{ q.id }}" {{ erreur }} {{ focus }}>
                 <option value="">—</option>
-                {% for i in range(1,6) %}
-                  <option value="{{ i }}">{{ i }}</option>
+                {% for code, libelle in ([('1','1'),('2','2'),('3','3'),('4','4'),('5','5')] if q.kind == 'scale' else [('oui','Oui'),('non','Non')]) %}
+                  <option value="{{ code }}" {% if saisie.valeur == code %}selected{% endif %}>{{ libelle }}</option>
                 {% endfor %}
-              </select>
-            {% elif q.kind == 'yesno' %}
-              <select class="in" name="question_{{ q.id }}" aria-labelledby="question_titre_{{ q.id }}">
-                <option value="">—</option>
-                <option value="oui">Oui</option>
-                <option value="non">Non</option>
+                {% if q.is_required %}<option value="{{ refus }}" {% if saisie.refus %}selected{% endif %}>Ne souhaite pas répondre</option>{% endif %}
               </select>
             {% elif q.kind == 'multi' %}
               {% for opt in options_map.get(q.id, []) %}
                 <label class="inline" style="gap:6px;">
-                  <input type="checkbox" name="question_{{ q.id }}" value="{{ opt }}">
+                  <input type="checkbox" name="question_{{ q.id }}" value="{{ opt }}" {% if opt in saisie.get('valeur', []) %}checked{% endif %} {{ focus if loop.first }}>
                   <span>{{ opt }}</span>
                 </label>
               {% endfor %}
             {% else %}
-              <textarea class="in" name="question_{{ q.id }}" rows="3" aria-labelledby="question_titre_{{ q.id }}"></textarea>
+              <textarea class="in" name="question_{{ q.id }}" rows="3" aria-labelledby="question_titre_{{ q.id }}" {{ erreur }} {{ focus }}>{{ saisie.valeur }}</textarea>
+            {% endif %}
+            {% if q.is_required and q.kind not in ('scale', 'yesno') %}
+              <label class="inline" style="gap:6px; margin-top:8px;">
+                <input type="checkbox" name="refus_{{ q.id }}" value="1" {% if saisie.refus %}checked{% endif %}>
+                <span>Ne souhaite pas répondre</span>
+              </label>
             {% endif %}
           </div>
         {% endfor %}

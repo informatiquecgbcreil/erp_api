@@ -747,6 +747,15 @@ qu'affirment les chapitres Salles, Insertion, Questionnaires et Transitions, et
 vérifie que les libellés entre guillemets existent. S'il tombe après une
 modification, la règle a changé : relisez la notice, pas seulement le test.
 
+### 7.12 Questionnaires : obligatoire ne veut pas dire forcé
+
+Une question obligatoire attend une réponse **ou** « Ne souhaite pas
+répondre ». Les deux écrans de saisie (équipe et tablette) passent par
+`app/questionnaires/saisie.py` : ne pas y recopier la règle à la main. Un
+refus s'enregistre en toutes lettres dans `value_text`, se compte à part dans
+les résultats et n'entre dans aucun pourcentage. Un formulaire incomplet
+revient rempli : rien de ce que la personne a saisi n'est perdu.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

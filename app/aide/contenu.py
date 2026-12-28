@@ -1911,6 +1911,7 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Réglez son type et les secteurs, ateliers ou projets concernés.",
             "Ajoutez les questions une par une. Pour une question à choix, écrivez une réponse possible par ligne.",
+            "« Obligatoire » sur Oui : l'enregistrement attend une réponse, ou « Ne souhaite pas répondre ».",
             "Vérifiez qu'il est « actif », sinon il ne sera proposé à personne.",
         ],
         "astuce": "Évitez de changer une question qui a déjà des réponses : dupliquez plutôt le questionnaire. Et au-delà de cinq questions, les gens répondent n'importe quoi pour en finir.",
@@ -1920,7 +1921,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Saisir les réponses d'une personne à un questionnaire, à la suite d'une séance.",
         "etapes": [
             "Choisissez le questionnaire et la personne, puis cliquez sur « Charger ». Seules les personnes pointées à cette séance sont proposées.",
-            "Remplissez les réponses avec elle, puis enregistrez.",
+            "Remplissez les réponses avec elle, puis enregistrez. S'il manque une réponse obligatoire, la question est signalée et rien de ce que vous avez saisi n'est perdu.",
         ],
         "astuce": "Lisez les questions telles qu'elles sont écrites, sans suggérer la réponse. Sinon, c'est votre avis qui finit dans le bilan.",
     },
@@ -2761,7 +2762,7 @@ NOTICE: list[dict] = [
                 "Le type a son importance. « Satisfaction » pour un avis simple ; « Avant (état initial) » et « Après (état final) » si vous voulez mesurer un changement.",
                 "Secteurs et ateliers décident où il sera proposé. Rien de choisi : il est proposé partout. « Actif » sur Non : il n'est proposé nulle part.",
                 "Quatre sortes de questions : une échelle de 1 à 5, oui ou non, un choix multiple (écrivez une réponse possible par ligne) et un texte libre. Seules les échelles donnent une moyenne et permettent de comparer avant et après.",
-                "Restez court : cinq questions, avec des mots de tous les jours. « Obligatoire » affiche une étoile à côté de la question, mais n'empêche pas d'enregistrer sans y répondre.",
+                "Restez court : cinq questions, avec des mots de tous les jours. À une question « Obligatoire », il faut répondre, ou choisir « Ne souhaite pas répondre » : personne n'est forcé de se livrer. Ces refus sont comptés à part dans les résultats.",
                 "Une question ne se modifie pas : on la supprime et on la recrée. Relisez bien avant de lancer le questionnaire, et ne touchez plus aux questions une fois les premières réponses arrivées.",
             ]),
             ("Faire répondre", [

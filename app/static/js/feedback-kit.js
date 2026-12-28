@@ -92,7 +92,11 @@
       if(!input.id) input.id = `invalid-${Date.now()}-${i}`;
       const li = document.createElement('li');
       const a = document.createElement('a');
-      const label = document.querySelector(`label[for="${CSS.escape(input.id)}"]`)?.textContent?.trim() || input.name || 'Champ à corriger';
+      // Certains champs tirent leur nom d'un titre voisin (questionnaires) :
+      // sans lui, le résumé affichait « question_12 » à la personne.
+      const titre = document.getElementById(input.getAttribute('aria-labelledby') || '');
+      const label = document.querySelector(`label[for="${CSS.escape(input.id)}"]`)?.textContent?.trim()
+        || titre?.textContent?.trim() || input.name || 'Champ à corriger';
       a.href = `#${input.id}`;
       a.textContent = label;
       a.addEventListener('click', (ev)=>{

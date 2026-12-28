@@ -58,7 +58,7 @@
       <div class="qstat-q">
         <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
           <strong>{{ item.question.label }}</strong>
-          <span class="muted">{{ item.nb }} réponse(s){% if item.moyenne is not none %} · moyenne {{ item.moyenne }}/5{% endif %}</span>
+          <span class="muted">{{ item.nb }} réponse(s){% if item.moyenne is not none %} · moyenne {{ item.moyenne }}/5{% endif %}{% if item.refus %} · {{ item.refus }} {{ 'personne ne souhaite' if item.refus == 1 else 'personnes ne souhaitent' }} pas répondre{% endif %}</span>
         </div>
 
         {% if item.kind in ('scale', 'yesno', 'multi') %}
