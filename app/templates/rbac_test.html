@@ -1,16 +1,16 @@
 {% extends "layout.html" %}
-{% block title %}Test des droits (RBAC){% endblock %}
+{% block title %}Vérifier mes droits{% endblock %}
 {% block body %}
 <div class="container mt-4">
 
   <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
     <div>
-      <h1 class="mb-1">Test des droits (RBAC)</h1>
-      <div class="text-muted small">Diagnostic des rôles et permissions effectifs (utilisateur connecté).</div>
+      <h1 class="mb-1">Vérifier mes droits</h1>
+      <div class="text-muted small">Ce que le compte connecté peut faire, droit par droit.</div>
     </div>
     <div class="text-end">
-      <div class="badge bg-secondary">Permissions: {{ granted_perms }}/{{ total_perms }}</div>
-      <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('main.dashboard') }}">Retour dashboard</a>
+      <div class="badge bg-secondary">Droits accordés : {{ granted_perms }}/{{ total_perms }}</div>
+      <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('main.dashboard') }}">Retour à l'accueil</a>
     </div>
   </div>
 
@@ -21,16 +21,16 @@
           <div class="small text-muted">Utilisateur</div>
           <div><strong>{{ user_info.nom or "—" }}</strong></div>
           <div class="small">{{ user_info.email or "—" }}</div>
-          <div class="small text-muted">ID: {{ user_info.id }}</div>
+          <div class="small text-muted">Numéro de compte : {{ user_info.id }}</div>
         </div>
         <div class="col-md-4">
           <div class="small text-muted">Secteur assigné</div>
           <div><strong>{{ user_info.secteur_assigne or "—" }}</strong></div>
-          <div class="small text-muted mt-2">Legacy role (compat)</div>
+          <div class="small text-muted mt-2">Ancien rôle</div>
           <div><strong>{{ user_info.legacy_role or "—" }}</strong></div>
         </div>
         <div class="col-md-4">
-          <div class="small text-muted">Rôles RBAC</div>
+          <div class="small text-muted">Rôles</div>
           {% if user_info.role_codes and user_info.role_codes|length %}
             <div class="d-flex flex-wrap gap-1">
               {% for r in user_info.role_codes %}
@@ -43,8 +43,8 @@
 
           <div class="small text-muted mt-3">Astuce</div>
           <div class="small">
-            Si vous voyez des <span class="badge bg-danger">REFUS</span> alors que vous pensez avoir le droit,
-            c'est soit une permission manquante, soit un filtre "secteur" dans la route.
+            Si vous voyez des <span class="badge bg-danger">Refusé</span> alors que vous pensez avoir le droit,
+            c'est que le droit n'est pas accordé à votre rôle, ou que l'élément appartient à un autre secteur.
           </div>
         </div>
       </div>
@@ -66,7 +66,7 @@
               <table class="table table-sm align-middle">
                 <thead>
                   <tr>
-                    <th style="min-width: 220px;">Permission (code)</th>
+                    <th style="min-width: 220px;">Code du droit</th>
                     <th>Libellé</th>
                     <th class="text-end" style="min-width: 120px;">Statut</th>
                   </tr>
@@ -78,9 +78,9 @@
                       <td>{{ p.label }}</td>
                       <td class="text-end">
                         {% if p.granted %}
-                          <span class="badge bg-success">OK</span>
+                          <span class="badge bg-success">Accordé</span>
                         {% else %}
-                          <span class="badge bg-danger">REFUS</span>
+                          <span class="badge bg-danger">Refusé</span>
                         {% endif %}
                       </td>
                     </tr>
