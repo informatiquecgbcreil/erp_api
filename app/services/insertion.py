@@ -92,14 +92,48 @@ def _resolve_is_active(date_entree: date | None, date_sortie: date | None) -> bo
     return True
 
 
-def sync_legacy_insertion_fields(participant: Participant, actor_id: int | None = None) -> None:
+#: Les champs insertion de la fiche participant, et la partie du module que
+#: chacun alimente.
+CHAMPS_FICHE = {
+    "pays_origine": "profil",
+    "cir_obtenu": "profil",
+    "titre_sejour_type": "parcours",
+    "date_entree_dispositif": "parcours",
+    "date_sortie_dispositif": "parcours",
+    "diplome_obtenu": "certification",
+}
+
+
+def champs_insertion_fiche(participant: Participant) -> dict:
+    """Ce que la fiche participant doit afficher dans sa section insertion.
+
+    Le pays d'origine et le CIR se saisissent aussi dans le module Insertion :
+    c'est lui qui fait foi dès qu'un profil existe. Sans cela, la fiche les
+    montrait vides alors qu'ils étaient connus.
+    """
+    valeurs = {champ: getattr(participant, champ, None) for champ in CHAMPS_FICHE}
+    if participant.insertion_profile is not None:
+        valeurs["pays_origine"] = participant.insertion_profile.pays_origine
+        valeurs["cir_obtenu"] = participant.insertion_profile.cir_obtenu
+    return valeurs
+
+
+def sync_legacy_insertion_fields(participant: Participant, actor_id: int | None = None,
+                                 parties: set[str] | None = None) -> None:
     """Recopie en douceur les champs legacy de Participant vers le nouveau module insertion.
 
     On ne touche qu'aux enregistrements marqués legacy_source=True pour éviter d'écraser
     de futurs parcours/certifications saisis dans le nouveau module.
+
+    ``parties`` limite la recopie à ce qui a changé sur la fiche (voir
+    ``CHAMPS_FICHE``) ; None recopie tout, pour une fiche qu'on vient de créer.
+    Tout recopier à chaque enregistrement effaçait le profil saisi dans le
+    module dès qu'un collègue corrigeait un numéro de téléphone.
     """
     if not participant:
         return
+    if parties is None:
+        parties = set(CHAMPS_FICHE.values())
 
     pays_origine = _clean_label(getattr(participant, "pays_origine", None))
     cir_obtenu = getattr(participant, "cir_obtenu", None)
@@ -109,7 +143,9 @@ def sync_legacy_insertion_fields(participant: Participant, actor_id: int | None 
     diplome_obtenu = _clean_label(getattr(participant, "diplome_obtenu", None))
 
     # Profil 1:1
-    if pays_origine or cir_obtenu is not None:
+    if "profil" not in parties:
+        pass
+    elif pays_origine or cir_obtenu is not None:
         profile = participant.insertion_profile or ParticipantInsertionProfile(participant=participant)
         if not profile.created_by_user_id:
             profile.created_by_user_id = actor_id
@@ -127,7 +163,9 @@ def sync_legacy_insertion_fields(participant: Participant, actor_id: int | None 
         .order_by(ParticipantInsertionParcours.id.asc())
         .first()
     )
-    if titre_sejour_type or date_entree or date_sortie:
+    if "parcours" not in parties:
+        pass
+    elif titre_sejour_type or date_entree or date_sortie:
         titre_ref = get_or_create_reference(InsertionTitreSejourTypeRef, titre_sejour_type)
         parcours = legacy_parcours or ParticipantInsertionParcours(participant=participant, legacy_source=True)
         if not parcours.created_by_user_id:
@@ -148,7 +186,9 @@ def sync_legacy_insertion_fields(participant: Participant, actor_id: int | None 
         .order_by(ParticipantInsertionCertification.id.asc())
         .first()
     )
-    if diplome_obtenu:
+    if "certification" not in parties:
+        pass
+    elif diplome_obtenu:
         diplome_ref = get_or_create_reference(InsertionDiplomeRef, diplome_obtenu)
         cert = legacy_cert or ParticipantInsertionCertification(participant=participant, legacy_source=True)
         if not cert.created_by_user_id:

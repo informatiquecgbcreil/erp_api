@@ -229,7 +229,7 @@
         <div class="form-grid-2 stretch-input">
           <div class="field-stack">
             <label for="fiche-pays-origine">Pays d'origine</label>
-            <input class="in" type="text" id="fiche-pays-origine" name="pays_origine" value="{{ item.pays_origine if item and item.pays_origine else '' }}" {% if not can_edit_insertion %}disabled{% endif %}>
+            <input class="in" type="text" id="fiche-pays-origine" name="pays_origine" value="{{ insertion.pays_origine or '' if insertion else '' }}" {% if not can_edit_insertion %}disabled{% endif %}>
           </div>
           <div class="field-stack">
             <label for="fiche-titre-sejour-type">Type de titre de séjour</label>
@@ -260,9 +260,9 @@
           <div class="field-stack">
             <label for="fiche-cir-obtenu">CIR obtenu</label>
             <select class="in" id="fiche-cir-obtenu" name="cir_obtenu" {% if not can_edit_insertion %}disabled{% endif %}>
-              <option value="" {% if not item or item.cir_obtenu is none %}selected{% endif %}>Non renseigné</option>
-              <option value="1" {% if item and item.cir_obtenu is sameas true %}selected{% endif %}>Oui</option>
-              <option value="0" {% if item and item.cir_obtenu is sameas false %}selected{% endif %}>Non</option>
+              <option value="" {% if not insertion or insertion.cir_obtenu is none %}selected{% endif %}>Non renseigné</option>
+              <option value="1" {% if insertion and insertion.cir_obtenu is sameas true %}selected{% endif %}>Oui</option>
+              <option value="0" {% if insertion and insertion.cir_obtenu is sameas false %}selected{% endif %}>Non</option>
             </select>
           </div>
         </div>

@@ -29,8 +29,10 @@ from app.secteurs import get_secteur_labels
 from sqlalchemy import select, exists, func
 from app.utils.delete_guard import commit_delete
 from app.services.insertion import (
+    CHAMPS_FICHE as CHAMPS_INSERTION,
     can_edit_insertion as can_edit_insertion_module,
     can_view_insertion_sensitive as can_view_insertion_sensitive_module,
+    champs_insertion_fiche,
     sync_legacy_insertion_fields,
 )
 from app.services.purge_rgpd import NOM_ANONYME
@@ -136,6 +138,32 @@ def _parse_bool(raw: str | None) -> bool | None:
     if value in {"0", "false", "off", "non", "no"}:
         return False
     return None
+
+def _enregistrer_section_insertion(p: Participant) -> set[str]:
+    """Reporte la section insertion du formulaire ; renvoie ce qui a changé.
+
+    Un champ absent du formulaire (section masquée à qui n'a pas le droit de la
+    voir) n'est pas un champ vidé : on n'y touche pas.
+    """
+    if not (_can_edit_insertion() and _can_view_sensitive_insertion()):
+        return set()
+    avant = champs_insertion_fiche(p)
+    changees = set()
+    for champ, partie in CHAMPS_INSERTION.items():
+        if champ not in request.form:
+            continue
+        brut = request.form.get(champ)
+        if champ == "cir_obtenu":
+            valeur = _parse_bool(brut)
+        elif champ.startswith("date_"):
+            valeur = _parse_iso_date(brut)
+        else:
+            valeur = (brut or "").strip() or None
+        setattr(p, champ, valeur)
+        if valeur != avant[champ]:
+            changees.add(partie)
+    return changees
+
 
 def _distinct_participant_values(column_name: str, *, current_value: str | None = None) -> list[str]:
     """Liste triée de valeurs distinctes non vides déjà présentes sur Participant."""
@@ -1416,20 +1444,14 @@ def edit_participant(participant_id: int):
         else:
             p.date_naissance = None
 
-        if _can_edit_insertion():
-            p.pays_origine = (request.form.get("pays_origine") or "").strip() or None
-            p.titre_sejour_type = (request.form.get("titre_sejour_type") or "").strip() or None
-            p.diplome_obtenu = (request.form.get("diplome_obtenu") or "").strip() or None
-            p.cir_obtenu = _parse_bool(request.form.get("cir_obtenu"))
-            p.date_entree_dispositif = _parse_iso_date(request.form.get("date_entree_dispositif"))
-            p.date_sortie_dispositif = _parse_iso_date(request.form.get("date_sortie_dispositif"))
+        parties_insertion = _enregistrer_section_insertion(p)
 
         # finance/directrice peuvent requalifier created_secteur
         if can("scope:all_secteurs"):
             p.created_secteur = (request.form.get("created_secteur") or "").strip() or None
 
         _appliquer_droit_image(p)
-        sync_legacy_insertion_fields(p, actor_id=getattr(current_user, "id", None))
+        sync_legacy_insertion_fields(p, actor_id=getattr(current_user, "id", None), parties=parties_insertion)
         db.session.commit()
         from app.services.audit import journaliser
         journaliser("participant.edit", cible=f"participant #{p.id}")
@@ -1450,6 +1472,7 @@ def edit_participant(participant_id: int):
     return render_template(
         "participants/form.html",
         item=p,
+        insertion=champs_insertion_fiche(p),
         suppression_resume=suppression_resume,
         secteur=_current_secteur(),
         is_editable=is_editable,

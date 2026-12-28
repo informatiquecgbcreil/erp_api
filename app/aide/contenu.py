@@ -2601,7 +2601,7 @@ NOTICE: list[dict] = [
             ("Prêter ou louer une salle, de A à Z", [
                 "Étape 1, la fiche du preneur. « Mises à disposition » → « Preneurs », cherchez d'abord s'il existe déjà. Sinon créez-le : nom, contact, catégorie, et surtout la date de fin de son assurance responsabilité civile. Sans assurance valable jusqu'au dernier jour, impossible de passer le dossier à « Confirmée » ou d'éditer le contrat.",
                 "Étape 2, la demande. « Mises à disposition » → « Nouvelle » : le preneur, la salle, un intitulé, les dates et les heures. Pour une occupation régulière, donnez la première et la dernière date et cochez le ou les jours : « tous les mardis de septembre à juin » tient en une seule demande. Cochez « Ne pas retenir les jours fériés » si besoin.",
-                "Étape 3, l'option. La case « Poser une option » est cochée d'avance : laissez-la tant que tout n'est pas réglé. La salle est retenue. Décochée, elle confirme la réservation tout de suite, sans passer par les vérifications de l'étape 4. Mettez une date limite : passé ce jour, elle se libère quand un collègue ouvre la page « Mises à disposition ». Sans date limite, elle ne se libérera jamais seule.",
+                "Étape 3, l'option. La case « Poser une option » est cochée d'avance : laissez-la tant que tout n'est pas réglé. La salle est retenue. Décochée, elle confirme la réservation tout de suite, sauf si un point rouge s'y oppose : la demande reste alors en option. Mettez une date limite : passé ce jour, elle se libère quand un collègue ouvre la page « Mises à disposition ». Sans date limite, elle ne se libérera jamais seule.",
                 "Étape 4, les vérifications. Après l'enregistrement, le dossier s'ouvre avec « Points à vérifier avant de s'engager ». Un point rouge (assurance manquante, salle déjà prise, trop de monde…) bloque la confirmation et le contrat ; un simple avertissement ne bloque rien. Contrôlez aussi « Le prix, ligne par ligne ».",
                 "Étape 5, le contrat. « Éditer le contrat / la convention » télécharge le document à signer : une convention si c'est gratuit, un contrat si c'est payant. Au retour du papier, notez la date de signature dans « États des lieux et signature ».",
                 "Étape 6, la confirmation. Tout en bas, « Changer l'état » → « Confirmée ». La date limite de l'option disparaît : la salle est réservée pour de bon.",
@@ -2698,7 +2698,7 @@ NOTICE: list[dict] = [
         "sections": [
             ("À quoi ça sert, et qui le voit", [
                 "Le module Insertion complète la fiche participant pour les personnes suivies dans un dispositif : cours de français, accompagnement vers l'emploi, orientation par un partenaire. Il sert à montrer un parcours : d'où la personne est partie, où elle en est.",
-                "Menu Publics → « Insertion ». La liste montre seulement les personnes qui ont déjà un suivi.",
+                "Menu Publics → « Insertion ». La liste montre seulement les personnes qui ont déjà un suivi. Le pays d'origine n'y apparaît que si vous avez le droit de voir les données sensibles.",
                 "Ouvrir la fiche d'une personne demande un droit particulier, « Voir les données sensibles d'insertion ». Si la page répond « accès refusé », ce n'est pas une panne : demandez à la direction si votre travail le justifie.",
             ]),
             ("Commencer le suivi d'une personne", [
