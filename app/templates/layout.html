@@ -574,7 +574,7 @@
   <header class="topbar">
     <div class="wrap">
       <div class="nav">
-        <div class="brand" style="display:flex;align-items:center;gap:8px;">{% if APP_LOGO_URL %}<img src="{{ APP_LOGO_URL }}" alt="Logo application" style="height:28px;width:28px;object-fit:contain;border-radius:6px;">{% endif %}<span>{{ APP_NAME }}</span></div>
+        <div class="brand" style="display:flex;align-items:center;gap:8px;">{% if APP_LOGO_URL or ORGANIZATION_LOGO_URL %}<img src="{{ APP_LOGO_URL or ORGANIZATION_LOGO_URL }}" alt="" style="height:28px;max-width:72px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;">{% endif %}<span>{{ APP_NAME }}</span></div>
 
         {% if current_user.is_authenticated %}
           <button class="mobile-menu-toggle" type="button" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobileNavPanel shellOutils">

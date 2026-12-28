@@ -75,6 +75,7 @@
   <article class="doc-sheet">
     <header class="doc-header">
       <div>
+        {% include "_logo_structure.html" %}
         <div class="doc-brand">{{ ORGANIZATION_NAME or APP_NAME }}</div>
         <h1>Fiche projet · {{ projet.nom }}</h1>
         <div class="doc-subtitle">{{ projet.secteur }} · exercice {{ year }} · édition {{ generated_at.strftime("%d/%m/%Y") }}</div>

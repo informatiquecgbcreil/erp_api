@@ -1045,7 +1045,7 @@ AIDE_PAGES: dict[str, dict] = {
         "titre": "Identité de la structure",
         "resume": "Le nom, les logos, le territoire, l'adresse publique et la messagerie (SMTP) de votre structure.",
         "etapes": [
-            "Renseignez le nom et les logos : ils apparaissent dans l'application et sur les documents.",
+            "Renseignez le nom et les logos. Celui de la structure apparaît dans le menu, sur la page de connexion, sur les tablettes et en tête des documents à imprimer (inscriptions, reçus, attestations, fiches projet, passeport).",
             "Indiquez la ville siège et, si besoin, les QPV à suivre à part : le bilan SENACS, les indicateurs et la carte s'en servent.",
             "Configurez la messagerie (SMTP) pour activer l'envoi des emails (réinitialisation de mot de passe).",
         ],

@@ -33,6 +33,7 @@
       <div>
         <label for="inst_organization_logo">Logo de la structure (png/jpg/webp/svg)</label>
         <input id="inst_organization_logo" class="in" type="file" name="organization_logo" accept=".png,.jpg,.jpeg,.webp,.svg,image/*">
+        <div class="muted">Affiché dans le menu, sur la page de connexion, sur les tablettes et en tête des documents à imprimer : fiches d'inscription, reçus, attestations, fiches projet, passeport, bilan des acquis.</div>
         {% if ORGANIZATION_LOGO_URL %}
           <div style="margin-top:8px;"><img src="{{ ORGANIZATION_LOGO_URL }}" alt="Logo structure" style="height:56px; object-fit:contain;"></div>
         {% endif %}
