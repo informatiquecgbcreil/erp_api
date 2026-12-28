@@ -296,6 +296,13 @@ def _save_bilan_photos(files, year: int, scope_key: str) -> list[dict]:
     return uploads
 
 
+def _remplissage(activite: dict) -> str:
+    taux = activite.get("taux_remplissage_collectif")
+    if taux is None:
+        return "non calculable (nombre de places non indiqué)"
+    return f"{taux}%"
+
+
 @bp.route("/bilans/lourds", methods=["GET", "POST"])
 @login_required
 @require_perm("bilans:view")
@@ -365,7 +372,7 @@ def bilans_lourds():
         f"{stats['activite'].get('nb_sessions', 0)} sessions réalisées pour {stats['activite'].get('nb_presences', 0)} présences.",
         f"{stats['activite'].get('nb_participants_uniques', 0)} participants uniques, dont {stats['activite'].get('nb_participants_retour', 0)} reviennent au moins 2 fois ({stats['activite'].get('taux_fidelisation', 0)}%).",
         f"Intensité moyenne d'accompagnement : {stats['activite'].get('intensite_accompagnement', 0)} séance(s) par participant.",
-        f"Taux de remplissage collectif : {stats['activite'].get('taux_remplissage_collectif', 0)}% et {stats['activite'].get('nb_rdv', 0)} RDV individuels ({stats['activite'].get('minutes_rdv', 0)} min).",
+        f"Taux de remplissage collectif : {_remplissage(stats['activite'])} et {stats['activite'].get('nb_rdv', 0)} RDV individuels ({stats['activite'].get('minutes_rdv', 0)} min).",
         f"{stats['evaluations'].get('total', 0)} participant(s) évalué(s) sur {stats['evaluations'].get('nb_competences_uniques', 0)} compétence(s) unique(s) ({stats['evaluations'].get('total_items', 0)} évaluations enregistrées).",
         progression["texte"] or SANS_PROGRESSION,
     ]
@@ -426,7 +433,7 @@ def bilans_lourds_export_docx():
         ("Participants fidèles (>=2 venues)", activite.get("nb_participants_retour", 0)),
         ("Taux de fidélisation", f"{activite.get('taux_fidelisation', 0)}%"),
         ("Intensité d'accompagnement", f"{activite.get('intensite_accompagnement', 0)} séance(s)/participant"),
-        ("Taux de remplissage collectif", f"{activite.get('taux_remplissage_collectif', 0)}%"),
+        ("Taux de remplissage collectif", _remplissage(activite)),
         ("RDV individuels", activite.get("nb_rdv", 0)),
     ]:
         doc.add_paragraph(f"- {label} : {value}")

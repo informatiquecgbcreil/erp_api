@@ -77,6 +77,12 @@ def rien_de_rempli(saisies) -> bool:
     return not any(s["valeur"] or s["refus"] for s in saisies.values())
 
 
+def est_sans_reponse(reponse: QuestionResponse) -> bool:
+    """La question a été sautée : une ligne existe quand même (voir ``enregistrer_reponses``)."""
+    return (reponse.value_number is None and not (reponse.value_text or "").strip()
+            and (reponse.value_json or "") in ("", "[]", "null"))
+
+
 def lire_reponses(questions, options_map, form) -> tuple[dict[int, dict], list[Question]]:
     """Lit le formulaire. Renvoie les saisies et les questions oubliées.
 

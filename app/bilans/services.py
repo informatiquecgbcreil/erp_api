@@ -825,6 +825,7 @@ def _compute_bilans_lourds_core(year: int, scope: BilansScope) -> dict:
     total_places_collectif = 0
     nb_presences_collectif = 0
     nb_presences_collectif_capped = 0
+    nb_seances_sans_places = 0
     for sid, cap in coll_sessions:
         pres_count = int(pres_by_session.get(sid, 0))
         nb_presences_collectif += pres_count
@@ -832,8 +833,11 @@ def _compute_bilans_lourds_core(year: int, scope: BilansScope) -> dict:
         if cap_value > 0:
             total_places_collectif += cap_value
             nb_presences_collectif_capped += min(pres_count, cap_value)
+        else:
+            nb_seances_sans_places += 1
 
-    taux_remplissage_collectif = 0
+    # Aucune place indiquée : on ne sait pas, ce qui n'est pas « 0 % ».
+    taux_remplissage_collectif = None
     if total_places_collectif > 0:
         taux_remplissage_collectif = int(round((nb_presences_collectif_capped / total_places_collectif) * 100))
 
@@ -964,6 +968,8 @@ def _compute_bilans_lourds_core(year: int, scope: BilansScope) -> dict:
             "nb_presences": nb_presences,
             "nb_participants_uniques": nb_participants_uniques,
             "total_places_collectif": total_places_collectif,
+            "places_occupees_collectif": nb_presences_collectif_capped,
+            "nb_seances_sans_places": nb_seances_sans_places,
             "nb_presences_collectif": nb_presences_collectif,
             "taux_remplissage_collectif": taux_remplissage_collectif,
             "nb_rdv": nb_rdv,
