@@ -740,6 +740,13 @@ navigateur : il doit être différent d'une page à l'autre. Avant d'écrire une
 fiche, ouvrez l'écran et vérifiez ce que fait vraiment chaque bouton : une aide
 fausse est pire qu'une aide absente.
 
+La **notice** (page Aide) vient du registre `NOTICE`, dans le même fichier : un
+chapitre par domaine, qui raconte une démarche complète là où la fiche décrit
+une seule page. `tests/test_notice_dit_vrai.py` rejoue sur l'application ce
+qu'affirment les chapitres Salles, Insertion, Questionnaires et Transitions, et
+vérifie que les libellés entre guillemets existent. S'il tombe après une
+modification, la règle a changé : relisez la notice, pas seulement le test.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement
