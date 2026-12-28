@@ -247,6 +247,7 @@ def index():
         counts=counts,
         can_manage_refs=can_manage_insertion_refs(),
         can_edit=can_edit_insertion() and can_view_insertion_sensitive(),
+        peut_voir_sensible=can_view_insertion_sensitive(),
     )
 
 
@@ -278,6 +279,10 @@ def participant_edit(participant_id: int):
         cir_obtenu = _bool_or_none(request.form.get("cir_obtenu"))
         profile.pays_origine = pays_origine
         profile.cir_obtenu = cir_obtenu
+        # La fiche participant, les exports et l'export RGPD lisent ces deux
+        # informations sur la personne : on garde les deux copies d'accord.
+        participant.pays_origine = pays_origine
+        participant.cir_obtenu = cir_obtenu
         if not profile.created_by_user_id:
             profile.created_by_user_id = getattr(current_user, "id", None)
         profile.updated_by_user_id = getattr(current_user, "id", None)

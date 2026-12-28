@@ -656,3 +656,32 @@ def test_prix_impose_sans_motif_refuse_a_lenregistrement(admin_client, app, loc)
     assert "motivé" in reponse.get_data(as_text=True)
     with app.app_context():
         assert db.session.get(Reservation, rid).montant_manuel is None
+
+
+def test_confirmer_des_la_saisie_passe_par_les_memes_controles(admin_client, app, loc):
+    """Décocher « Poser une option » confirmait sans rien vérifier : une
+    association sans assurance se retrouvait avec une salle réservée ferme."""
+    def saisir(titre, jour):
+        page = admin_client.post("/salles/reservation/nouvelle", data={
+            "preneur_id": str(loc["preneur"]), "espace_id": str(loc["salle"]), "titre": titre,
+            "date_debut": jour.isoformat(), "heure_debut": "09:00", "heure_fin": "12:00",
+            "option_expire_le": (jour + timedelta(days=1)).isoformat(),
+        }, follow_redirects=True).get_data(as_text=True)
+        with app.app_context():
+            r = Reservation.query.filter_by(titre=titre).one()
+            return page, r.statut, r.option_expire_le, r.occupations[0].statut
+
+    page, statut, _, _ = saisir("Assurée", JEUDI)
+    assert statut == "confirmee" and "gardée en option" not in page
+
+    # Même créneau : la salle est déjà prise.
+    page, statut, limite, _ = saisir("Doublon", JEUDI)
+    assert statut == "option" and "gardée en option" in page
+    assert limite is None, "la personne voulait du ferme : la demande ne doit pas s'annuler toute seule"
+
+    with app.app_context():
+        db.session.get(Preneur, loc["preneur"]).assurance_rc_fin = None
+        db.session.commit()
+    page, statut, _, occupation = saisir("Sans assurance", JEUDI + timedelta(days=7))
+    assert statut == "option" and "Aucune attestation" in page
+    assert occupation == "confirme", "la salle reste retenue en attendant l'attestation"

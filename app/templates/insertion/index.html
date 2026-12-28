@@ -40,7 +40,7 @@
 
   <div class="card">
     <div class="section-title" style="margin-bottom:6px;">Résultats</div>
-    <div class="muted" style="margin-bottom:10px;">Ouvrez la fiche d'une personne pour voir son parcours, ses positionnements et ses certifications.</div>
+    <div class="muted" style="margin-bottom:10px;">{% if peut_voir_sensible %}Ouvrez la fiche d'une personne pour voir son parcours, ses positionnements et ses certifications.{% else %}Le détail des fiches demande le droit de voir les données sensibles d'insertion. Si votre travail le justifie, demandez-le à la direction.{% endif %}</div>
     {% if participants %}
       <div class="tablewrap clean">
         <table class="table">
@@ -48,7 +48,7 @@
             <tr>
               <th>Personne</th>
               <th>Ville</th>
-              <th>Pays d'origine</th>
+              {% if peut_voir_sensible %}<th>Pays d'origine</th>{% endif %}
               <th>Parcours</th>
               <th>Certifications</th>
               <th></th>
@@ -59,10 +59,10 @@
             <tr>
               <td><strong>{{ p.nom }}</strong> {{ p.prenom }}</td>
               <td>{{ p.ville or '—' }}</td>
-              <td>{{ p.insertion_profile.pays_origine if p.insertion_profile and p.insertion_profile.pays_origine else '—' }}</td>
+              {% if peut_voir_sensible %}<td>{{ p.insertion_profile.pays_origine if p.insertion_profile and p.insertion_profile.pays_origine else '—' }}</td>{% endif %}
               <td>{{ p.insertion_parcours|length }}</td>
               <td>{{ p.insertion_certifications|length }}</td>
-              <td style="text-align:right;"><a class="pill" href="{{ url_for('insertion.participant_detail', participant_id=p.id) }}">Voir la fiche</a></td>
+              <td style="text-align:right;">{% if peut_voir_sensible %}<a class="pill" href="{{ url_for('insertion.participant_detail', participant_id=p.id) }}">Voir la fiche</a>{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -76,12 +76,12 @@
             <span class="chip">{{ p.ville or '—' }}</span>
           </header>
           <dl class="responsive-card__grid">
-            <div><dt>Pays d'origine</dt><dd>{{ p.insertion_profile.pays_origine if p.insertion_profile and p.insertion_profile.pays_origine else '—' }}</dd></div>
+            {% if peut_voir_sensible %}<div><dt>Pays d'origine</dt><dd>{{ p.insertion_profile.pays_origine if p.insertion_profile and p.insertion_profile.pays_origine else '—' }}</dd></div>{% endif %}
             <div><dt>Parcours</dt><dd>{{ p.insertion_parcours|length }}</dd></div>
             <div><dt>Certifications</dt><dd>{{ p.insertion_certifications|length }}</dd></div>
           </dl>
           <div class="inline-actions">
-            <a class="pill" href="{{ url_for('insertion.participant_detail', participant_id=p.id) }}">Voir la fiche</a>
+            {% if peut_voir_sensible %}<a class="pill" href="{{ url_for('insertion.participant_detail', participant_id=p.id) }}">Voir la fiche</a>{% endif %}
           </div>
         </article>
         {% endfor %}

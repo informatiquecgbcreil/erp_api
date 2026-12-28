@@ -592,7 +592,22 @@ def reservation_nouvelle():
             for occupation in reservation.occupations:
                 alertes.extend(appliquer_ressources(occupation, besoins))
 
+        # Confirmer dès la saisie passe par les mêmes contrôles que le bouton
+        # « Confirmée » du dossier. Sans cela, décocher « Poser une option »
+        # réservait la salle à une association sans assurance.
+        empechements = bloquants(reservation) if reservation.statut == "confirmee" else []
+        if empechements:
+            reservation.statut = "option"
+            reservation.option_expire_le = None
+
         db.session.commit()
+        if empechements:
+            flash(
+                "La demande est gardée en option, elle n'est pas confirmée : " + empechements[0]["message"]
+                + (f" (et {len(empechements) - 1} autre(s) point(s))" if len(empechements) > 1 else "")
+                + " Réglez ce point, puis confirmez depuis le dossier.",
+                "warning",
+            )
         for alerte in list(dict.fromkeys(alertes))[:3]:
             flash(f"⚠️ {alerte}", "warning")
 
