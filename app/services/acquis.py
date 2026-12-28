@@ -32,6 +32,7 @@ from app.models import (
     QuestionResponse,
     SessionActivite,
 )
+from app.questionnaires.saisie import avis_rempli
 from app.rbac import can
 from app.services.access_scope import seances_du_secteur, sector_filter
 
@@ -212,7 +213,7 @@ def frise(participant, events, notes, hart, *, avec_questionnaires) -> list[dict
     if avec_questionnaires:
         groupes_q = (QuestionnaireResponseGroup.query
                      .filter(QuestionnaireResponseGroup.participant_id == participant.id,
-                             sector_filter(QuestionnaireResponseGroup.secteur)).all())
+                             avis_rempli(), sector_filter(QuestionnaireResponseGroup.secteur)).all())
         notes_q = defaultdict(list)
         if groupes_q:
             for r, q in (db.session.query(QuestionResponse, Question)

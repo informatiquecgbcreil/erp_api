@@ -1,3 +1,5 @@
+import re
+from collections import Counter
 from datetime import date
 
 
@@ -55,6 +57,40 @@ def _eco_conso_stats_for_context(selected_annee=None, selected_secteur=None, sel
             "by_atelier": [],
             "by_secteur": [],
         }
+
+
+def regrouper_par_compte(lignes) -> dict[str, dict]:
+    """Totaux par compte : « 62 » et « 62 - Autres services extérieurs » sont le même.
+
+    La saisie d'une ligne accepte le numéro seul ou le numéro et son nom ; le
+    tableau éparpillait alors un compte sur plusieurs lignes. On regroupe sur
+    le numéro entier : 62 et 6251 restent deux comptes. L'intitulé affiché est
+    le plus employé ; les autres sont rappelés (« autres_noms »), pour qu'un
+    numéro saisi par erreur se voie.
+    """
+    groupes: dict[str, dict] = {}
+    for ligne in lignes:
+        ecrit = " ".join((ligne.compte or "").split())
+        numero = re.match(r"\d+", ecrit)
+        g = groupes.setdefault(numero.group() if numero else ecrit.casefold(), {
+            "noms": Counter(), "reel": 0.0, "engage": 0.0, "reste": 0.0})
+        g["noms"][ecrit] += 1
+        g["reel"] += float(ligne.montant_reel or 0)
+        g["engage"] += float(ligne.engage or 0)
+        g["reste"] += float(ligne.reste or 0)
+    resultat = {}
+    for cle, g in groupes.items():
+        noms = [n for n, _ in g["noms"].most_common() if n and n != cle] or [cle or "Compte non indiqué"]
+        # « 62 - Fêtes » et « 62 fêtes » : une seule façon de l'écrire suffit.
+        vus, distincts = set(), []
+        for nom in noms:
+            reduit = re.sub(r"[\W_]+", " ", nom).strip().casefold()
+            if reduit not in vus:
+                vus.add(reduit)
+                distincts.append(nom)
+        resultat[distincts[0]] = {
+            **{k: round(g[k], 2) for k in ("reel", "engage", "reste")}, "autres_noms": distincts[1:]}
+    return resultat
 
 
 # --------- Stats ---------
@@ -148,17 +184,7 @@ def stats():
         vals["reste"] = round(vals.get("reste", 0.0), 2)
 
     # --- Agrégation par compte ---
-    by_compte: dict[str, dict[str, float]] = {}
-    for s in subs:
-        for l in s.lignes:
-            d = by_compte.setdefault(l.compte, {"reel": 0.0, "engage": 0.0, "reste": 0.0})
-            d["reel"] += float(l.montant_reel or 0)
-            d["engage"] += float(l.engage or 0)
-            d["reste"] += float(l.reste or 0)
-    for comp, vals in by_compte.items():
-        vals["reel"] = round(vals.get("reel", 0.0), 2)
-        vals["engage"] = round(vals.get("engage", 0.0), 2)
-        vals["reste"] = round(vals.get("reste", 0.0), 2)
+    by_compte = regrouper_par_compte(l for s in subs for l in s.lignes)
 
     # --- Détails par projet ---
     by_projet: list[dict[str, float | str]] = []

@@ -222,7 +222,7 @@
           {% for presence in latest_presences %}
             <div class="person-row">
               <strong>{{ presence.session.atelier.nom if presence.session and presence.session.atelier else "Atelier" }}</strong>
-              <div class="person-meta">{{ format_date(session_date_value(presence.session)) }} · {{ presence.session.secteur if presence.session else "Secteur ?" }}{% if presence.motif %} · {{ presence.motif }}{% endif %}</div>
+              <div class="person-meta">{{ format_date(session_date_value(presence.session)) }} · {{ presence.session.secteur if presence.session else "Secteur ?" }}{% if presence.motif %} · {{ presence.motif }}{% endif %}{% if non_comptee(presence) %} · <strong>{{ non_comptee(presence) }}</strong>, non comptée{% endif %}</div>
             </div>
           {% endfor %}
         </div>

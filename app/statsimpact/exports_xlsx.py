@@ -176,19 +176,19 @@ def _build_statsimpact_scope_workbook(flt) -> Workbook:
     fill_rows = [
         ['Sessions collectives', occupancy.get('collective_sessions', 0)],
         ['Présences collectives', occupancy.get('collective_presences', 0)],
-        ['Remplissage moyen (%)', occupancy.get('avg_fill_rate_pct', '')],
-        ['Capacité par défaut', occupancy.get('default_capacity', '')],
-        ['Bucket <50%', (occupancy.get('buckets') or {}).get('<50%', 0)],
-        ['Bucket 50-79%', (occupancy.get('buckets') or {}).get('50-79%', 0)],
-        ['Bucket 80-99%', (occupancy.get('buckets') or {}).get('80-99%', 0)],
-        ['Bucket 100%+', (occupancy.get('buckets') or {}).get('100%+', 0)],
+        ['Remplissage moyen (%)', occupancy.get('avg_fill_rate_pct')],
+        ['Séances sans nombre de places (hors calcul)', occupancy.get('sessions_sans_places', 0)],
+        ['Séances remplies à moins de 50 %', (occupancy.get('buckets') or {}).get('<50%', 0)],
+        ['Séances remplies de 50 à 79 %', (occupancy.get('buckets') or {}).get('50-79%', 0)],
+        ['Séances remplies de 80 à 99 %', (occupancy.get('buckets') or {}).get('80-99%', 0)],
+        ['Séances complètes (100 % et plus)', (occupancy.get('buckets') or {}).get('100%+', 0)],
     ]
     row = _append_section(ws_fill, 'Synthèse remplissage', ['Indicateur', 'Valeur'], fill_rows, start_row=1)
     row += 1
     occ_rows = []
     for r in occupancy.get('per_atelier', []) or []:
-        occ_rows.append([r.get('secteur', ''), r.get('nom', ''), r.get('sessions', 0), r.get('presences', 0), r.get('capacity_total', 0), r.get('avg_fill_rate_pct', 0)])
-    _append_section(ws_fill, 'Remplissage par atelier', ['Secteur','Atelier','Sessions','Présences','Capacité cumulée','Remplissage moyen (%)'], occ_rows, start_row=row)
+        occ_rows.append([r.get('secteur', ''), r.get('nom', ''), r.get('sessions', 0), r.get('presences', 0), r.get('capacity_total') or None, r.get('avg_fill_rate_pct'), r.get('sans_places', 0)])
+    _append_section(ws_fill, 'Remplissage par atelier', ['Secteur','Atelier','Sessions','Présences','Capacité cumulée','Remplissage moyen (%)','Séances sans nombre de places'], occ_rows, start_row=row)
 
     if can('participants:view') or can('participants:view_all'):
         ws_part = wb.create_sheet('Participants')

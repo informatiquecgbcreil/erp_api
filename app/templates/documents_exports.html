@@ -203,7 +203,7 @@
             <strong>{{ questionnaire.nom }}</strong>
             <span class="status-badge">{{ "Actif" if questionnaire.is_active else "Inactif" }}</span>
           </div>
-          <div class="docs-card-meta">{{ questionnaire.response_groups|length }} réponse(s)</div>
+          <div class="docs-card-meta">{{ avis_par_questionnaire.get(questionnaire.id, 0) }} réponse(s)</div>
           <div class="docs-row-actions">
             <a class="btn ok" href="{{ url_for('questionnaires.index') }}">Ouvrir</a>
             <a class="btn" href="{{ url_for('questionnaires.export_csv', questionnaire_id=questionnaire.id) }}">CSV</a>

@@ -18,7 +18,7 @@ from app.models import (
     QuestionResponse,
     PresenceActivite,
 )
-from app.questionnaires.saisie import est_refus, options_de
+from app.questionnaires.saisie import avis_rempli, est_refus, options_de
 
 
 def compute_questionnaire_stats(questionnaire) -> dict:
@@ -28,7 +28,8 @@ def compute_questionnaire_stats(questionnaire) -> dict:
     if has_request_context():
         from app.services.access_scope import sector_filter
         query = query.filter(sector_filter(QuestionnaireResponseGroup.secteur))
-    groups = query.all()
+    groups = query.filter(avis_rempli()).all()
+    nb_vides = query.filter(~avis_rempli()).count()
     group_ids = [g.id for g in groups]
     nb_reponses = len(groups)
     nb_identifies = sum(1 for g in groups if g.participant_id)
@@ -110,6 +111,7 @@ def compute_questionnaire_stats(questionnaire) -> dict:
 
     return {
         "nb_reponses": nb_reponses,
+        "nb_vides": nb_vides,
         "nb_identifies": nb_identifies,
         "nb_anonymes": nb_anonymes,
         "taux_reponse": taux_reponse,

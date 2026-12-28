@@ -162,7 +162,7 @@
             <tbody>
               {% for c, v in by_compte.items() %}
                 <tr>
-                  <td><strong>{{ c }}</strong></td>
+                  <td><strong>{{ c }}</strong>{% if v.autres_noms %}<div class="muted">Aussi noté : {{ v.autres_noms|join(', ') }}</div>{% endif %}</td>
                   <td>{{ "%.2f"|format(v.reel or 0) }}€</td>
                   <td>{{ "%.2f"|format(v.engage or 0) }}€</td>
                   <td>{{ "%.2f"|format(v.reste or 0) }}€</td>

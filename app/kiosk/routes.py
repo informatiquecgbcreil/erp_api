@@ -58,11 +58,14 @@ from app.services.doublons import (  # noqa: E402
     squelette_nom as _squelette_nom,
 )
 from app.questionnaires.saisie import (  # noqa: E402
+    MESSAGE_VIDE,
     REFUS,
+    avis_rempli,
     enregistrer_reponses,
     lire_reponses,
     message_oublis,
     questions_et_options,
+    rien_de_rempli,
 )
 
 
@@ -637,6 +640,9 @@ def kiosk_feedback(token: str):
         if oubliees:
             flash(message_oublis(oubliees), "warning")
             return _page(participant_id, saisies, oubliees), 422
+        if rien_de_rempli(saisies):
+            flash(MESSAGE_VIDE, "warning")
+            return _page(participant_id, saisies), 422
         if not _AVIS.autoriser(f"{s.id}:{_adresse_client()}"):
             abort(429)
         # Avis comptés dans les bilans : une personne nommée répond une fois
@@ -644,7 +650,7 @@ def kiosk_feedback(token: str):
         # séance reste à la mesure du groupe (audit, mineur kiosque : le
         # questionnaire se remplissait en boucle sans participant).
         deja = QuestionnaireResponseGroup.query.filter_by(
-            questionnaire_id=selected_questionnaire.id, session_id=s.id)
+            questionnaire_id=selected_questionnaire.id, session_id=s.id).filter(avis_rempli())
         if participant_id is not None and deja.filter_by(participant_id=participant_id).first():
             flash("Votre avis sur ce questionnaire est déjà enregistré. Merci !", "info")
             return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id))

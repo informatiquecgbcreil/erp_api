@@ -6,6 +6,7 @@ from flask import (
 )
 from flask_login import login_required, current_user
 from app.services.contexte import annee_travail
+from app.questionnaires.saisie import avis_rempli
 from app.rbac import can, require_perm
 from app.secteurs import get_secteurs_filtre
 
@@ -16,6 +17,7 @@ from app.models import (
     ProjetAction,
     OrientationAccesDroit,
     Questionnaire,
+    QuestionnaireResponseGroup,
     DepenseAffectation,
     SessionActivite,
 )
@@ -463,6 +465,10 @@ def documents_exports():
     projects = _documents_projects(selected_secteur)
     actions = _documents_actions(year, selected_secteur)
     questionnaires = _documents_questionnaires(selected_secteur)
+    avis_par_questionnaire = dict(
+        db.session.query(QuestionnaireResponseGroup.questionnaire_id, db.func.count(QuestionnaireResponseGroup.id))
+        .filter(QuestionnaireResponseGroup.questionnaire_id.in_([q.id for q in questionnaires]), avis_rempli())
+        .group_by(QuestionnaireResponseGroup.questionnaire_id).all()) if questionnaires else {}
 
     return render_template(
         "documents_exports.html",
@@ -474,6 +480,7 @@ def documents_exports():
         projects=projects,
         actions=actions,
         questionnaires=questionnaires,
+        avis_par_questionnaire=avis_par_questionnaire,
         summary={
             "sorties": sum(len(group["cards"]) for group in groups),
             "subventions": len(subventions),

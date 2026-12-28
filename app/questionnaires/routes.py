@@ -24,12 +24,15 @@ from app.models import (
     Projet,
 )
 from app.questionnaires.saisie import (
+    MESSAGE_VIDE,
     REFUS,
+    avis_rempli,
     enregistrer_reponses,
     lire_reponses,
     message_oublis,
     options_de,
     questions_et_options,
+    rien_de_rempli,
 )
 from app.questionnaires.stats import compute_questionnaire_stats, compute_projet_comparison
 from app.utils.delete_guard import commit_delete
@@ -391,6 +394,9 @@ def respond(session_id: int):
         if oubliees:
             flash(message_oublis(oubliees), "warning")
             return _page(participant_id, saisies, oubliees), 422
+        if rien_de_rempli(saisies):
+            flash(MESSAGE_VIDE, "warning")
+            return _page(participant_id, saisies), 422
 
         group = QuestionnaireResponseGroup(
             questionnaire_id=selected_questionnaire.id,
@@ -432,7 +438,7 @@ def export_csv(questionnaire_id: int):
         .join(QuestionnaireResponseGroup, QuestionResponse.response_group_id == QuestionnaireResponseGroup.id)
         .join(Question, QuestionResponse.question_id == Question.id)
         .filter(QuestionnaireResponseGroup.questionnaire_id == questionnaire.id)
-        .filter(sector_filter(QuestionnaireResponseGroup.secteur))
+        .filter(sector_filter(QuestionnaireResponseGroup.secteur), avis_rempli())
         .order_by(QuestionnaireResponseGroup.created_at.asc())
         .all()
     )
@@ -496,7 +502,7 @@ def export_xlsx(questionnaire_id: int):
     groups = (
         QuestionnaireResponseGroup.query
         .filter_by(questionnaire_id=questionnaire.id)
-        .filter(sector_filter(QuestionnaireResponseGroup.secteur))
+        .filter(sector_filter(QuestionnaireResponseGroup.secteur), avis_rempli())
         .order_by(QuestionnaireResponseGroup.created_at.asc())
         .all()
     )

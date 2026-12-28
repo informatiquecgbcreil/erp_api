@@ -24,6 +24,8 @@ from app.models import (
     InsertionTitreSejourTypeRef,
     InsertionDiplomeRef,
 )
+from app.questionnaires.saisie import avis_rempli
+from app.services.presences_comptees import non_comptee, seance_tenue, venue_reelle
 from app.services.quartiers import normalize_quartier_for_ville
 from app.secteurs import get_secteur_labels
 from sqlalchemy import select, exists, func
@@ -940,15 +942,19 @@ def synthese_participant(participant_id: int):
     if not _is_global_role():
         presences_base = presences_base.filter(SessionActivite.secteur == _current_secteur())
 
+    # Les chiffres ne comptent que les venues, comme partout ailleurs : ni les
+    # absences excusées, ni les séances annulées ou à venir. La liste, elle,
+    # les garde avec leur nom, pour ne rien cacher à l'équipe.
+    venues = presences_base.filter(venue_reelle(), seance_tenue())
     latest_presences = (
         presences_base
         .order_by(session_date.desc(), PresenceActivite.created_at.desc())
         .limit(10)
         .all()
     )
-    presence_count = presences_base.count()
-    first_presence = presences_base.order_by(session_date.asc(), PresenceActivite.created_at.asc()).first()
-    last_presence = presences_base.order_by(session_date.desc(), PresenceActivite.created_at.desc()).first()
+    presence_count = venues.count()
+    first_presence = venues.order_by(session_date.asc(), PresenceActivite.created_at.asc()).first()
+    last_presence = venues.order_by(session_date.desc(), PresenceActivite.created_at.desc()).first()
 
     count_expr = db.func.count(PresenceActivite.id)
     atelier_stats_query = (
@@ -957,6 +963,7 @@ def synthese_participant(participant_id: int):
         .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
         .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
         .filter(PresenceActivite.participant_id == participant.id)
+        .filter(venue_reelle(), seance_tenue())
         .filter(SessionActivite.is_deleted.is_(False))
         .filter(AtelierActivite.is_deleted.is_(False))
         .group_by(AtelierActivite.id)
@@ -968,6 +975,7 @@ def synthese_participant(participant_id: int):
         .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
         .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
         .filter(PresenceActivite.participant_id == participant.id)
+        .filter(venue_reelle(), seance_tenue())
         .filter(SessionActivite.is_deleted.is_(False))
         .filter(AtelierActivite.is_deleted.is_(False))
         .group_by(SessionActivite.secteur)
@@ -993,7 +1001,7 @@ def synthese_participant(participant_id: int):
     orientation_open_count = sum(1 for row in orientations if row.statut not in {"resolu", "non_abouti"})
 
     show_questionnaires = can("questionnaires:view")
-    questionnaire_query = QuestionnaireResponseGroup.query.filter(QuestionnaireResponseGroup.participant_id == participant.id)
+    questionnaire_query = QuestionnaireResponseGroup.query.filter(QuestionnaireResponseGroup.participant_id == participant.id, avis_rempli())
     if not _is_global_role():
         questionnaire_query = questionnaire_query.filter(QuestionnaireResponseGroup.secteur == _current_secteur())
     questionnaire_groups = questionnaire_query.order_by(QuestionnaireResponseGroup.created_at.desc()).limit(8).all() if show_questionnaires else []
@@ -1029,7 +1037,7 @@ def synthese_participant(participant_id: int):
     cutoff_12m = today - timedelta(days=365)
     presence_dates = [
         row[0]
-        for row in presences_base.with_entities(session_date.label("date_ref")).all()
+        for row in venues.with_entities(session_date.label("date_ref")).all()
         if row[0]
     ]
     presences_12m = [value for value in presence_dates if value >= cutoff_12m]
@@ -1148,8 +1156,8 @@ def synthese_participant(participant_id: int):
         session = presence.session
         event_date = _session_date_value(session)
         timeline_events.append({
-            "type": "Presence",
-            "tone": "blue",
+            "type": non_comptee(presence) or "Présence",
+            "tone": "slate" if non_comptee(presence) else "blue",
             "date": event_date,
             "date_label": _event_date_label(event_date),
             "title": session.atelier.nom if session and session.atelier else "Presence atelier",
@@ -1255,6 +1263,7 @@ def synthese_participant(participant_id: int):
         can_edit_cotisations=can("cotisations:edit"),
         **cotisations_ctx,
         latest_presences=latest_presences,
+        non_comptee=non_comptee,
         atelier_stats=atelier_stats,
         secteur_stats=secteur_stats,
         orientations=orientations,

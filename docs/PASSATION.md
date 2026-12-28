@@ -712,8 +712,8 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   du moteur (`_apply_common_filters`) et les tests comparent chaque chiffre au
   sien. La comparaison s'arrête au même jour un an plus tôt ; les nouvelles
   personnes ne se comparent qu'avec un an d'historique avant.
-- **Taux de remplissage** : seulement si le nombre de places est renseigné.
-  L'analyse détaillée suppose 12 places par défaut, pas cet écran.
+- **Taux de remplissage** : seulement si le nombre de places est renseigné, ici
+  comme dans l'analyse détaillée (qui supposait 12 places jusqu'en décembre 2026).
 - **Ateliers arrêtés** : le moteur les écarte, y compris du passé. L'écran les
   nomme et propose de les compter.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
@@ -755,6 +755,11 @@ répondre ». Les deux écrans de saisie (équipe et tablette) passent par
 refus s'enregistre en toutes lettres dans `value_text`, se compte à part dans
 les résultats et n'entre dans aucun pourcentage. Un formulaire incomplet
 revient rempli : rien de ce que la personne a saisi n'est perdu.
+
+Un avis sans aucune réponse n'est plus enregistré. Ceux que la tablette a créés
+avant décembre 2026 (changer de questionnaire dans le menu en envoyait un)
+restent en base mais ne comptent nulle part : tout nouveau comptage d'avis doit
+filtrer avec `avis_rempli()`.
 
 ## 8. Développer et mettre à jour
 

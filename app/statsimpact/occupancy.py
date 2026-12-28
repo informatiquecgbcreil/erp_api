@@ -10,9 +10,6 @@ from app.models import AtelierActivite, PresenceActivite, SessionActivite
 from .engine import _apply_common_filters
 
 
-DEFAULT_COLLECTIF_CAPACITY = 12
-
-
 def _session_date_expr():
     # Use rdv_date for individuel, date_session for collectif
     return func.coalesce(SessionActivite.rdv_date, SessionActivite.date_session)
@@ -23,7 +20,10 @@ def compute_occupancy_stats(flt) -> Dict[str, Any]:
 
     Rules:
     - Only sessions with session_type == 'COLLECTIF' are considered.
-    - capacity_effective = session.capacite if set else atelier.capacite_defaut if set else DEFAULT_COLLECTIF_CAPACITY.
+    - Places = session.capacite, sinon atelier.capacite_defaut. Si aucun des deux
+      n'est renseigné, la séance ne compte pas dans le taux (le calcul supposait
+      12 places : le chiffre annoncé ne reposait sur rien). Elle est signalée
+      dans ``sessions_sans_places``.
     - RDV / individuel sessions are excluded (as requested).
 
     Returns safe aggregated numbers (no participant identities).
@@ -47,6 +47,7 @@ def compute_occupancy_stats(flt) -> Dict[str, Any]:
             "avg_fill_rate_pct": None,
             "buckets": {"<50%": 0, "50-79%": 0, "80-99%": 0, "100%+": 0},
             "per_atelier": [],
+            "sessions_sans_places": 0,
         }
 
     session_ids = [s.id for s, _a in sessions_rows]
@@ -75,15 +76,24 @@ def compute_occupancy_stats(flt) -> Dict[str, Any]:
         "presences": 0,
         "capacity_total": 0,
         "fill_rates": [],
+        "sans_places": 0,
     })
 
     for session, atelier in sessions_rows:
         cap = session.capacite if session.capacite is not None else atelier.capacite_defaut
-        if cap is None or cap <= 0:
-            cap = DEFAULT_COLLECTIF_CAPACITY
-
         pres = int(pres_by_session.get(session.id, 0))
-        rate = (pres / float(cap)) if cap else 0.0
+
+        a = per_atelier[atelier.id]
+        a["atelier_id"] = atelier.id
+        a["secteur"] = atelier.secteur
+        a["nom"] = atelier.nom
+        a["sessions"] += 1
+        a["presences"] += pres
+        if cap is None or cap <= 0:
+            a["sans_places"] += 1
+            continue
+
+        rate = pres / float(cap)
         fill_rates.append(rate)
 
         pct = rate * 100.0
@@ -96,21 +106,15 @@ def compute_occupancy_stats(flt) -> Dict[str, Any]:
         else:
             bucket_counts["100%+"] += 1
 
-        a = per_atelier[atelier.id]
-        a["atelier_id"] = atelier.id
-        a["secteur"] = atelier.secteur
-        a["nom"] = atelier.nom
-        a["sessions"] += 1
-        a["presences"] += pres
         a["capacity_total"] += int(cap)
         a["fill_rates"].append(rate)
 
-    avg_fill = (sum(fill_rates) / len(fill_rates)) if fill_rates else 0.0
+    avg_fill = (sum(fill_rates) / len(fill_rates)) if fill_rates else None
 
     per_atelier_list = []
     for aid, a in per_atelier.items():
         rates = a["fill_rates"]
-        avg_a = (sum(rates) / len(rates)) if rates else 0.0
+        avg_a = (sum(rates) / len(rates)) if rates else None
         per_atelier_list.append({
             "atelier_id": a["atelier_id"],
             "secteur": a["secteur"],
@@ -118,16 +122,17 @@ def compute_occupancy_stats(flt) -> Dict[str, Any]:
             "sessions": a["sessions"],
             "presences": a["presences"],
             "capacity_total": a["capacity_total"],
-            "avg_fill_rate_pct": round(avg_a * 100.0, 1),
+            "avg_fill_rate_pct": None if avg_a is None else round(avg_a * 100.0, 1),
+            "sans_places": a["sans_places"],
         })
 
-    per_atelier_list.sort(key=lambda x: (-x["avg_fill_rate_pct"], -x["sessions"], x["nom"]))
+    per_atelier_list.sort(key=lambda x: (x["avg_fill_rate_pct"] is None, -(x["avg_fill_rate_pct"] or 0), -x["sessions"], x["nom"]))
 
     return {
         "collective_sessions": len(sessions_rows),
         "collective_presences": int(total_presences),
-        "avg_fill_rate_pct": round(avg_fill * 100.0, 1),
+        "avg_fill_rate_pct": None if avg_fill is None else round(avg_fill * 100.0, 1),
         "buckets": dict(bucket_counts),
         "per_atelier": per_atelier_list,
-        "default_capacity": DEFAULT_COLLECTIF_CAPACITY,
+        "sessions_sans_places": sum(a["sans_places"] for a in per_atelier_list),
     }

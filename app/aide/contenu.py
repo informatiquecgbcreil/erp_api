@@ -604,10 +604,11 @@ AIDE_PAGES: dict[str, dict] = {
     # ------------------------------------------------------------------
     "main.stats": {
         "titre": "Les statistiques",
-        "resume": "Les chiffres de fréquentation et d'activité, filtrables par année, secteur et projet.",
+        "resume": "L'argent des subventions, compte par compte et projet par projet, filtrable par année, secteur et projet.",
         "etapes": [
-            "Réglez les filtres en haut puis parcourez les indicateurs.",
-            "Ces chiffres viennent des émargements : leur fiabilité dépend du pointage des présences.",
+            "Réglez les filtres en haut puis parcourez les tableaux.",
+            "« Par compte » réunit les lignes qui portent le même numéro : « 62 » et « 62 - Autres services extérieurs » s'additionnent. Si « Aussi noté » affiche un nom sans rapport, une ligne a sans doute reçu le mauvais numéro.",
+            "Choisissez un projet pour voir aussi ses indicateurs de fréquentation.",
         ],
     },
     "main.stats_bilans": {
@@ -655,6 +656,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Réglez les filtres (période, secteur, ateliers).",
             "Les graphiques se mettent à jour automatiquement.",
             "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
+            "Taux de remplissage : seules les séances dont le nombre de places est indiqué comptent. Pour compter les autres, remplissez « Capacité défaut » dans la fiche de l'atelier.",
         ],
     },
     "statsimpact.exports": {
@@ -1363,7 +1365,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Retrouvez au même endroit l'identité, les présences, les orientations et le parcours d'une personne.",
         "etapes": [
             "Consultez d'abord les indicateurs et les points d'attention.",
-            "Parcourez les sections pour comprendre son activité.",
+            "Parcourez les sections pour comprendre son activité. Les totaux comptent les venues réelles : une absence excusée, une séance annulée ou à venir reste dans la liste, marquée « non comptée ».",
             "Utilisez « Modifier », « Insertion » ou « Passeport » pour compléter la fiche.",
         ],
         "astuce": "Seules les informations autorisées par votre rôle et votre secteur sont affichées.",
@@ -1931,6 +1933,7 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Regardez d'abord le nombre de réponses et le taux : sur six réponses, on raconte, on ne fait pas de pourcentages.",
             "Lisez ensuite question par question.",
+            "Un envoi sans aucune réponse n'est pas compté : l'écran indique combien ont été laissés de côté.",
             "Exportez vers Excel ou imprimez pour votre bilan.",
         ],
         "astuce": "Ici, l'avant / après compare la moyenne de tout le monde, anonymes compris. Pour comparer les mêmes personnes entre le début et la fin, ouvrez « Bilan des acquis ».",

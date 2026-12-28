@@ -12,14 +12,19 @@ from __future__ import annotations
 
 import json
 
+from sqlalchemy import and_, func, or_
+from sqlalchemy.orm import aliased
+
 from app.extensions import db
-from app.models import Question, QuestionResponse
+from app.models import Question, QuestionnaireResponseGroup, QuestionResponse
 from app.utils.montants import nombre_fini
 
 #: Valeur envoyée par le formulaire quand la personne refuse de répondre.
 REFUS = "refus"
 #: Ce qu'on enregistre et ce qui se lit dans les exports (CSV, Excel, RGPD).
 TEXTE_REFUS = "Ne souhaite pas répondre"
+MESSAGE_VIDE = ("Aucune question n'a reçu de réponse : rien n'est enregistré. "
+                "Répondez à au moins une question, puis enregistrez.")
 
 
 def questions_et_options(questionnaire) -> tuple[list[Question], dict[int, list[str]]]:
@@ -41,6 +46,35 @@ def options_de(question: Question) -> list[str]:
 
 def est_refus(reponse: QuestionResponse) -> bool:
     return reponse.value_text == TEXTE_REFUS
+
+
+def avis_rempli():
+    """Clause SQL : l'avis contient au moins une réponse (un refus en est une).
+
+    La tablette a longtemps enregistré un avis vide quand on changeait de
+    questionnaire dans le menu. Ces avis restent en base, mais ils gonflaient
+    le nombre de réponses et empêchaient la personne nommée de donner son vrai
+    avis (« déjà enregistré »).
+    """
+    # Un alias : l'export CSV interroge déjà les réponses de son côté.
+    r = aliased(QuestionResponse)
+    return (
+        db.session.query(r.id)
+        .filter(
+            r.response_group_id == QuestionnaireResponseGroup.id,
+            or_(
+                r.value_number.isnot(None),
+                func.trim(func.coalesce(r.value_text, "")) != "",
+                # « multi » sans case cochée s'enregistre comme une liste vide.
+                and_(r.value_json.isnot(None), r.value_json.notin_(("", "[]", "null"))),
+            ),
+        )
+        .exists()
+    )
+
+
+def rien_de_rempli(saisies) -> bool:
+    return not any(s["valeur"] or s["refus"] for s in saisies.values())
 
 
 def lire_reponses(questions, options_map, form) -> tuple[dict[int, dict], list[Question]]:
