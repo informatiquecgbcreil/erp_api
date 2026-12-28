@@ -1,0 +1,11 @@
+{#- Le logo de la structure, en tête d'un document ou de la connexion.
+
+    Rien n'apparaît tant qu'aucun logo n'est déposé (Administration →
+    Instance). Même règle partout : celui de la structure, à défaut celui de
+    l'application. Texte de remplacement vide : le nom de la structure est
+    toujours écrit à côté, un lecteur d'écran le dirait deux fois.
+    Les tailles sont écrites ici, pas dans une feuille de style : le document
+    doit s'imprimer pareil depuis les deux interfaces.
+    logo_plaque : fond blanc, là où le logo tombe sur une couleur ou peut
+    s'afficher en mode sombre (la plupart sont dessinés pour le papier). -#}
+{% if ORGANIZATION_LOGO_URL or APP_LOGO_URL %}<img class="logo-structure" src="{{ ORGANIZATION_LOGO_URL or APP_LOGO_URL }}" alt="" style="display:block; max-height:64px; max-width:200px; object-fit:contain; margin:{{ logo_marge|default('0 0 10px') }};{% if logo_plaque %} background:#fff; padding:6px 10px; border-radius:8px;{% endif %}">{% endif %}

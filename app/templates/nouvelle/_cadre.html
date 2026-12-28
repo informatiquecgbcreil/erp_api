@@ -6,6 +6,9 @@
 {% set ni_m = ni_menu(current_user) %}
 {% set ni_expert = UI_MODE == 'expert' %}
 <nav class="ni-menu" id="ni-menu" aria-label="Menu principal">
+  {#- Sur une plaque blanche : la plupart des logos sont faits pour le papier
+      et disparaîtraient sur le fond sombre du menu. -#}
+  {% if ORGANIZATION_LOGO_URL %}<div class="ni-menu__logo"><img src="{{ ORGANIZATION_LOGO_URL }}" alt="{{ ORGANIZATION_NAME }}"></div>{% endif %}
   <div class="ni-menu__centre">
     {% if APP_LOGO_URL %}<img src="{{ APP_LOGO_URL }}" alt="">{% endif %}
     <span>{{ APP_NAME }}</span>

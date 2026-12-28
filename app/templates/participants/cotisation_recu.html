@@ -36,6 +36,7 @@
   </div>
 
   <div class="recu-feuille">
+    {% with logo_marge = "0 auto 10px" %}{% include "_logo_structure.html" %}{% endwith %}
     <h2>REÇU DE RÈGLEMENT</h2>
     <div class="sous">
       {{ cotisation.type_label }} · année scolaire {{ cotisation.libelle_annee }}

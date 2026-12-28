@@ -18,6 +18,7 @@
   </form>
 
   <div>
+    {% with logo_plaque = true %}{% include "_logo_structure.html" %}{% endwith %}
     <h1>{% if b.progresses %}{{ b.progresses }} personne{{ s(b.progresses) }} sur {{ b.comptes }} {{ ont(b.progresses) }} acquis au moins une nouvelle compétence{% elif b.comptes %}Aucun nouvel acquis constaté sur cette période{% else %}Pas encore de quoi comparer{% endif %}</h1>
     <p class="muted" style="margin-top:6px;">{{ structure }}{{ ', ' if structure }}{{ atelier.nom if atelier else (secteur or 'toutes les activités visibles') }}, du {{ b.du.strftime('%d/%m/%Y') }} au {{ b.au.strftime('%d/%m/%Y') }}</p>
   </div>

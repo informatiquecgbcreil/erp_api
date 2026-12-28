@@ -17,7 +17,7 @@
 
   <article class="feuille">
     <header class="feuille__tete">
-      <div><div>{{ structure }}</div><h1>Mon passeport</h1></div>
+      <div>{% with logo_plaque = true %}{% include "_logo_structure.html" %}{% endwith %}<div>{{ structure }}</div><h1>Mon passeport</h1></div>
       <div><strong style="font-size:24px;">{{ participant.prenom }} {{ participant.nom }}</strong>{% if premiere %}<div>Ma première séance : {{ premiere.strftime('%d/%m/%Y') }}</div>{% endif %}</div>
     </header>
     <div class="feuille__corps">
