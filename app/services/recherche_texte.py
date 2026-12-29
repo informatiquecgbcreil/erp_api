@@ -267,22 +267,26 @@ def _chiffres_du_numero(texte: str) -> str:
     return chiffres.removeprefix("0")
 
 
-def filtre_personnes(query, texte, *, email: bool = False):
+def filtre_personnes(query, texte, *, email: bool = False, modele=None):
     """Une personne par son nom ou son téléphone, quelle que soit la façon de l'écrire.
+
+    ``modele`` : une autre table qui porte nom, prénom, téléphone et e-mail (les
+    bulletins d'inscription) ; par défaut, les fiches.
 
     Le numéro est comparé chiffre à chiffre : dicté d'un trait à l'accueil,
     il restait introuvable s'il avait été enregistré avec des espaces.
     """
     from app.extensions import db
-    from app.models import Participant
+    if modele is None:
+        from app.models import Participant as modele
     chiffres = _chiffres_du_numero(texte or "")
     if len(chiffres) >= 3 and _NUMERO.fullmatch(texte or ""):
-        numero = db.func.coalesce(Participant.telephone, "")
+        numero = db.func.coalesce(modele.telephone, "")
         for signe in (" ", ".", "-", "/", "(", ")", "\u00a0", "\u202f"):
             numero = db.func.replace(numero, signe, "")
         return query.filter(numero.like(f"%{chiffres}%"))
     if email and "@" in (texte or ""):
         # Tel quel : filtre_mots retire les « _ » du mot cherché, pas de l'adresse.
-        return query.filter(db.func.lower(Participant.email).contains(texte.strip().lower(), autoescape=True))
-    colonnes = [Participant.nom, Participant.prenom, Participant.telephone]
-    return filtre_mots(query, texte, colonnes + [Participant.email] if email else colonnes)
+        return query.filter(db.func.lower(modele.email).contains(texte.strip().lower(), autoescape=True))
+    colonnes = [modele.nom, modele.prenom, modele.telephone]
+    return filtre_mots(query, texte, colonnes + [modele.email] if email else colonnes)

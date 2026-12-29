@@ -1,0 +1,11 @@
+{#- « Déjà connue ? », pendant la saisie du nom : renvoyé seul par « inscription_ressemblances ». -#}
+{% if gens %}
+<div class="ni-suite">
+  <h3>Déjà venue au centre&nbsp;?</h3>
+  {% for g in gens %}
+  <div><p><strong>{{ g.nom }}</strong>{% if g.detail %}<br>{{ g.detail }}{% endif %}</p>
+    {% if g.accessible %}<a class="ni-bouton" href="{{ url_for('inscriptions_annuelles.nouvelle', annee=annee, participant_id=g.id) }}">Reprendre sa fiche</a>
+    {% else %}<p>Fiche suivie par {{ g.secteur or 'un autre secteur' }}.</p>{% endif %}</div>
+  {% endfor %}
+</div>
+{% endif %}

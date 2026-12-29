@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% block title %}Inscription enregistrée{% endblock %}
+{% block body %}
+<div class="ni-page ni-ajouter">
+  <header><h1>{{ f.phrase }}</h1><p class="ni-sous-titre">{{ f.compte }}</p></header>
+  {% if f.sans_fiche and f.peut_editer %}{{ guichet.relier(f, 'faite') }}{% endif %}
+  <div class="ni-gestes">
+    {% if f.peut_editer %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('inscriptions_annuelles.nouvelle', annee=f.annee) }}">Inscrire une autre personne</a>{% endif %}
+    <a class="ni-bouton" href="{{ url_for('inscriptions_annuelles.fiche', inscription_id=f.id) }}">Imprimer son bulletin</a>
+    <a class="ni-bouton" href="{{ url_for('inscriptions_annuelles.index', annee=f.annee, i=f.id) }}">Voir les inscriptions</a>
+  </div>
+</div>
+{% endblock %}

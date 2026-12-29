@@ -1056,6 +1056,7 @@ def encaisser(
     commentaire: str | None = None,
     user_id: int | None = None,
     jeton: str | None = None,
+    numero_cheque: str | None = None,
 ) -> tuple[float, str]:
     """Enregistre une somme reçue à l'accueil — totale ou partielle.
 
@@ -1078,6 +1079,7 @@ def encaisser(
             commentaire=commentaire,
             user_id=user_id,
             jeton=jeton,
+            numero_cheque=numero_cheque,
         )
     except EncaissementErreur as exc:
         raise InscriptionAnnuelleErreur(str(exc)) from None

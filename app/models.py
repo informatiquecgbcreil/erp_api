@@ -2997,6 +2997,9 @@ class Don(db.Model):
     # rétroactivement, une correction datée du jour l'équilibre (et ce lien).
     annulation_mouvement_id = db.Column(db.Integer, db.ForeignKey("caisse_mouvement.id", ondelete="SET NULL"),
                                         nullable=True)
+    # Don par chèque : le dépôt avec lequel il est parti (comme Encaissement.depot_id).
+    depot_id = db.Column(db.Integer, db.ForeignKey("caisse_mouvement.id", ondelete="SET NULL", name="fk_don_depot"),
+                         nullable=True, index=True)
 
     created_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
@@ -3650,6 +3653,13 @@ class Encaissement(db.Model):
     libelle = db.Column(db.String(160), nullable=True)
     commentaire = db.Column(db.String(255), nullable=True)
 
+    # Chèque : son numéro (facultatif), et le dépôt avec lequel il est parti à
+    # la banque. Vide = encore dans la caisse, ou parti par un dépôt global qui
+    # ne disait pas quels chèques il contenait (voir caisse.cheques_a_deposer).
+    numero_cheque = db.Column(db.String(40), nullable=True)
+    depot_id = db.Column(db.Integer, db.ForeignKey("caisse_mouvement.id", ondelete="SET NULL",
+                                                   name="fk_encaissement_depot"), nullable=True, index=True)
+
     # Contre-passation : l'encaissement corrigé, et pourquoi.
     origine_id = db.Column(db.Integer, db.ForeignKey("encaissement.id"),
                            nullable=True, index=True)
@@ -3801,6 +3811,8 @@ class CaisseMouvement(db.Model):
     montant = db.Column(db.Float, nullable=False, default=0.0)
     ecart = db.Column(db.Float, nullable=True)          # comptage uniquement
     nb_cheques = db.Column(db.Integer, nullable=True)   # dépôt de chèques
+    # Comptage pièce par pièce : {"valeur en centimes": quantité}, en JSON.
+    detail = db.Column(db.Text, nullable=True)
     # Jeton du formulaire : un double envoi ne crée pas deux mouvements.
     jeton = db.Column(db.String(64), nullable=True, unique=True)
     date_mouvement = db.Column(db.Date, nullable=False, index=True)

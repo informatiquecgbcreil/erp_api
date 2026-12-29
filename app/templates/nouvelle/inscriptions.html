@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% block title %}Inscriptions{% endblock %}
+{% block body %}
+<div class="ni-page ni-guichet{{ ' ni-guichet--ouvert' if page.choisie }}" data-ni-guichet>
+  <header class="ni-tete">
+    <div><h1>Inscriptions</h1>{{ guichet.annees(page, url_for('inscriptions_annuelles.index')) }}</div>
+    {% if page.peut_inscrire %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('inscriptions_annuelles.nouvelle', annee=page.annee) }}">Inscrire quelqu'un</a>{% endif %}
+  </header>
+  {% if not page.synchronisee %}<p class="ni-message ni-message--erreur">Les derniers paiements et les dernières venues n'ont pas pu être relus : la liste peut avoir un peu de retard.</p>{% endif %}
+  <form class="ni-quoi" method="get" action="{{ url_for('inscriptions_annuelles.index') }}" role="search" data-ni-qui="{{ url_for('nouvelle.inscriptions_chercher') }}">
+    <label for="ni-qui">Prénom, nom ou téléphone</label>
+    <input id="ni-qui" name="q" type="search" autocomplete="off" value="{{ page.recherche.q }}">
+    <input type="hidden" name="annee" value="{{ page.annee }}">
+    <button class="ni-bouton" type="submit" data-ni-sans-js>Chercher</button>
+  </form>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-cote">
+    <div class="ni-guichet__liste" data-ni-gens>{% with r = page.recherche %}{% include "nouvelle/_inscriptions_liste.html" %}{% endwith %}</div>
+    <aside class="ni-apercu" aria-label="L'inscription choisie" data-ni-apercu{% if not page.choisie %} data-vide{% endif %}>
+      {%- if page.choisie %}{% with f = page.choisie, modes = page.modes %}{% include "nouvelle/_inscription_resume.html" %}{% endwith %}
+      {%- elif page.numero %}<p>Cette inscription n'existe plus, ou elle est suivie par un autre secteur.</p>
+      {%- else %}<p>Choisissez une inscription : elle s'affiche ici.</p>{% endif -%}
+    </aside>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  <section>
+    <h2>Autour des inscriptions</h2>
+    <ul class="ni-suites">
+      {% for nom, lien in page.liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}
+      <li><a class="ni-lien" href="{{ url_for('inscriptions_annuelles.index', annee=page.annee, vue='complete') }}">Écran complet</a></li>
+    </ul>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270104') }}" defer></script>
+{% endblock %}

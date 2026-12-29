@@ -32,6 +32,17 @@ AIDE_STATISTIQUES = {
     "astuce": "Une présence, c'est une venue ; une personne venue dix fois compte pour dix présences et une seule personne. Les excusés et les séances annulées ne comptent pas. Les tableaux, les horaires et les comparaisons plus fines sont dans l'analyse détaillée, en bas de page.",
 }
 
+AIDE_CAISSE = {
+    "titre": "La caisse",
+    "resume": "Ce qu'il doit y avoir en espèces et en chèques, compter la caisse, préparer un dépôt en banque.",
+    "etapes": [
+        "Pour compter : écrivez combien vous avez de chaque billet et de chaque pièce. Le total et l'écart s'affichent tout seuls.",
+        "Pour la banque : les espèces à déposer sont déjà calculées, la monnaie reste dans la caisse. Décochez les chèques que vous n'emportez pas.",
+        "« Préparer le bordereau » enregistre le dépôt et ouvre la feuille à imprimer, avec le détail des chèques.",
+    ],
+    "astuce": "Un écart se note, il ne se cache pas : recomptez une fois, puis enregistrez. Un dépôt enregistré ne s'annule pas : vérifiez le total avant. La saisie directe d'un total et les corrections sont dans l'écran complet, en bas de page.",
+}
+
 AIDE_PAGES: dict[str, dict] = {
     # ------------------------------------------------------------------
     # Accueil et navigation
@@ -108,6 +119,44 @@ AIDE_PAGES: dict[str, dict] = {
             "« Inscrire à » propose vos ateliers et leurs prochaines séances. Si c'est complet, la personne passe en liste d'attente.",
         ],
         "astuce": "Les venues comptées sont celles des statistiques : une absence excusée ou une séance annulée n'en est pas une. Notes, questionnaires, famille et règlements sont dans la fiche complète, en bas de page.",
+    },
+    "nouvelle.inscriptions_chercher": {
+        "titre": "Inscriptions",
+        "resume": "Toutes les inscriptions de l'année, et le détail de celle que vous choisissez.",
+        "etapes": [
+            "Tapez un prénom, un nom ou un téléphone. Les boutons au-dessus de la liste disent combien d'inscriptions restent à régler, à relier à une fiche, ou attendent une première venue.",
+            "Touchez une inscription : son détail s'affiche à côté (sur un téléphone, à la place de la liste).",
+            "« Encaisser » note la somme reçue, même une partie seulement. Elle se répartit toute seule entre l'adhésion et la participation.",
+        ],
+        "astuce": "« Une fiche lui ressemble » : comparez avant de choisir. « C'est la même personne » relie l'inscription à la fiche existante ; « C'est quelqu'un d'autre » en crée une nouvelle. Les bénévoles, les ateliers demandés et les filtres par secteur sont dans l'écran complet, en bas de page.",
+    },
+    "nouvelle.inscription_ressemblances": {
+        "titre": "Inscrire quelqu'un",
+        "resume": "L'inscription, la fiche et le paiement en une seule fois.",
+        "etapes": [
+            "Tapez le prénom et le nom. Si une fiche existe déjà, elle est proposée : « Reprendre sa fiche » évite de créer un doublon.",
+            "Pour une famille, ajoutez chaque personne : le prix se met à jour à droite.",
+            "Choisissez comment la personne paie, ou « Plus tard ». La somme due est déjà écrite : corrigez-la si elle n'en règle qu'une partie.",
+        ],
+        "astuce": "Le prénom et le nom suffisent : le reste se complète plus tard. Le lien de parenté et les disponibilités des bénévoles se saisissent dans le formulaire complet, en bas de page.",
+    },
+    "nouvelle.inscription_faite": {
+        "titre": "Inscription enregistrée",
+        "resume": "Ce qui vient d'être noté, et la suite.",
+        "etapes": [
+            "Si une fiche ressemble à la personne, dites si c'est elle : sinon elle n'apparaîtra pas à l'appel.",
+            "« Imprimer son bulletin » sort la feuille à lui remettre.",
+        ],
+    },
+    "nouvelle.paiements_chercher": {
+        "titre": "Qui doit payer",
+        "resume": "Une ligne par personne ou par famille, la plus grosse somme en premier.",
+        "etapes": [
+            "Cherchez par le nom de n'importe quel membre de la famille, ou par téléphone.",
+            "Écrivez la somme reçue et le moyen de paiement, puis « Encaisser ». Une seule somme règle toute la famille : l'adhésion d'abord, puis les participations.",
+            "« Noter une relance » écrit la date dans la liste et la rappelle dans « À traiter » deux semaines plus tard. L'application n'envoie rien : c'est à vous d'appeler ou d'écrire.",
+        ],
+        "astuce": "Erreur de saisie ? Ouvrez la fiche complète de la personne : chaque paiement s'y corrige, sans rien effacer. Le total par secteur est dans l'écran complet, en bas de page.",
     },
     "nouvelle.toutes_les_pages": {
         "titre": "Toutes les pages",

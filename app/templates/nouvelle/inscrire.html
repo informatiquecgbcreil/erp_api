@@ -1,0 +1,119 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "_genre.html" as genre_nv with context %}
+{% block title %}Inscrire quelqu'un{% endblock %}
+{% block body %}
+{% set sa = page.saisie %}
+{% macro membre(m, n) %}
+<div class="ni-membre" role="group" aria-label="Une autre personne">
+  <label>Prénom<input name="membre_prenom" maxlength="120" autocomplete="off" value="{{ m.prenom }}"></label>
+  <label>Nom, s'il est différent<input name="membre_nom" maxlength="120" autocomplete="off" value="{{ m.nom }}"></label>
+  <label>Date de naissance<input type="date" name="membre_date_naissance" min="1900-01-01" value="{{ m.ne }}"></label>
+  <button class="ni-lien" type="button" data-ni-retirer hidden>Retirer</button>
+</div>
+{% endmacro %}
+<div class="ni-page ni-ajouter ni-inscription">
+  <header>
+    <a class="ni-lien" href="{{ url_for('inscriptions_annuelles.index', annee=page.annee) }}">Retour aux inscriptions</a>
+    <h1>Inscrire quelqu'un</h1>
+    <p class="ni-sous-titre">Année {{ page.libelle }}. Un prénom et un nom suffisent pour commencer.</p>
+  </header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur" role="alert">{{ page.probleme }}</p>{% endif %}
+  {% if page.deja %}
+  <section class="ni-suite" role="alert" aria-labelledby="ni-deja">
+    <h2 id="ni-deja">{{ page.deja.nom_complet }} a déjà une inscription cette année</h2>
+    <p>Rien n'est encore enregistré. Si c'est la même personne, ouvrez son inscription : vous pourrez y encaisser ou la modifier.</p>
+    <a class="ni-bouton ni-bouton--fort" href="{{ url_for('inscriptions_annuelles.index', annee=page.annee, i=page.deja.id) }}">Ouvrir son inscription</a>
+  </section>
+  {% endif %}
+  <form method="post" action="{{ url_for('inscriptions_annuelles.nouvelle') }}" class="ni-inscription__cadre" data-ni-inscrire
+        data-tarifs="{{ page.tarifs | tojson | forceescape }}" data-ressemblances="{{ url_for('nouvelle.inscription_ressemblances') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="ecran" value="simple">
+    <input type="hidden" name="annee" value="{{ page.annee }}">
+    <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
+    {% if page.participant %}<input type="hidden" name="participant_id" value="{{ page.participant.id }}">{% endif %}
+    {% if page.deja %}<input type="hidden" name="meme_nom" value="1">{% endif %}
+    <div class="ni-colonne">
+      <section class="ni-formulaire">
+        <h2>Qui&nbsp;?</h2>
+        {% if page.participant %}<p class="ni-manque">Sa fiche est reprise. Si son téléphone ou son adresse a changé, corrigez-le aussi sur <a href="{{ url_for('participants.edit_participant', participant_id=page.participant.id) }}">sa fiche</a>.</p>{% endif %}
+        <div class="ni-champs">
+          <label>Prénom<input name="prenom" required autocomplete="off" maxlength="120" value="{{ sa.prenom or '' }}"></label>
+          <label>Nom<input name="nom" required autocomplete="off" maxlength="120" value="{{ sa.nom or '' }}"></label>
+          <label>Téléphone<input type="tel" name="telephone" autocomplete="off" maxlength="60" value="{{ sa.telephone or '' }}"></label>
+          <label>Date de naissance<input type="date" name="date_naissance" min="1900-01-01" value="{{ sa.date_naissance or '' }}"></label>
+        </div>
+        <div data-ni-connue aria-live="polite"></div>
+      </section>
+      <section class="ni-formulaire">
+        <h2 id="ni-combien">Pour combien de personnes&nbsp;?</h2>
+        <div class="ni-choix ni-choix--large" role="radiogroup" aria-labelledby="ni-combien">
+          <label><input type="radio" name="type_inscription" value="individuelle"{% if not page.famille %} checked{% endif %}>Une personne</label>
+          <label><input type="radio" name="type_inscription" value="familiale"{% if page.famille %} checked{% endif %}>Une famille</label>
+        </div>
+        <div class="ni-famille">
+          <p>Ajoutez les autres personnes de la famille. Chacune aura sa fiche.</p>
+          <div data-ni-membres>
+            {% for m in page.membres %}{{ membre(m, loop.index) }}{% endfor %}
+            {# Sans JavaScript, « Ajouter » ne peut rien : trois lignes vides attendent. #}
+            {% for n in range([1, 3 - page.membres | length] | max) %}{{ membre({'prenom': '', 'nom': '', 'ne': ''}, n) }}{% endfor %}
+          </div>
+          <button class="ni-bouton" type="button" data-ni-ajouter hidden>Ajouter une personne</button>
+        </div>
+      </section>
+      <section class="ni-formulaire">
+        <h2>Quels ateliers&nbsp;?</h2>
+        {% for g in page.ateliers %}
+        {% if page.plusieurs_secteurs %}<details class="ni-creer"{% if g.ouvert %} open{% endif %}><summary>{{ g.nom }}</summary>{% endif %}
+        <div class="ni-choix ni-choix--large" role="group" aria-label="Ateliers {{ g.nom }}">
+          {% for a in g.liste %}<label><input type="checkbox" name="ateliers" value="{{ a.id }}"{% if a.id | string in page.cochees %} checked{% endif %}>{{ a.nom }}</label>{% endfor %}
+        </div>
+        {% if page.plusieurs_secteurs %}</details>{% endif %}
+        {% else %}<p>Aucun atelier ouvert pour le moment.</p>{% endfor %}
+        <div class="ni-champs"><label>Un autre souhait<input name="ateliers_libre" autocomplete="off" value="{{ sa.ateliers_libre or '' }}"></label></div>
+      </section>
+      <details class="ni-creer"{% if page.plus %} open{% endif %}>
+        <summary>Compléter maintenant : adresse, e-mail, bénévolat, remarque</summary>
+        <div class="ni-formulaire">
+          <div class="ni-champs">
+            <label>Adresse<input name="adresse" autocomplete="off" maxlength="255" value="{{ sa.adresse or '' }}"></label>
+            <label>Code postal<input name="code_postal" inputmode="numeric" autocomplete="off" maxlength="10" value="{{ sa.code_postal or '' }}"></label>
+            <label>Ville<input name="ville" autocomplete="off" maxlength="120" list="ni-villes" value="{{ sa.ville or '' }}"></label>
+            <datalist id="ni-villes">{% for v in valeurs_deja_saisies('Participant', 'ville') %}<option value="{{ v }}">{% endfor %}</datalist>
+            <label>E-mail<input type="email" name="email" autocomplete="off" maxlength="180" value="{{ sa.email or '' }}"></label>
+            <label>Genre, pour les bilans{{ genre_nv.champ(sa.genre or none) }}</label>
+            <label>Secteur qui fait venir<select name="secteur_orienteur"><option value="">À préciser</option>{% for s in page.secteurs %}<option value="{{ s }}"{% if page.secteur == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+          </div>
+          <label class="ni-bascule"><span>Voudrait aider comme bénévole</span><input type="checkbox" name="benevolat_souhaite" value="1"{% if sa.benevolat_souhaite == '1' %} checked{% endif %}></label>
+          <input type="hidden" name="benevolat_dispo_inconnue" value="1">
+          <div class="ni-champs">
+            <label class="ni-benevole">Pour quoi faire ?<input name="benevolat_mission" autocomplete="off" value="{{ sa.benevolat_mission or '' }}"></label>
+            <label>Remarque<input name="commentaire" autocomplete="off" value="{{ sa.commentaire or '' }}"></label>
+          </div>
+        </div>
+      </details>
+    </div>
+    <aside class="ni-apercu" aria-label="Prix et paiement">
+      {% if page.manque %}<p class="ni-manque">Le tarif de l'année n'est pas complet : prévenez la direction. L'inscription, elle, peut se faire.</p>{% endif %}
+      <div class="ni-compte">
+        <p class="ni-compte__reste" data-ni-total hidden></p>
+        <ul class="ni-prix" data-ni-prix>
+          {% if page.dits.adhesion_individuelle %}<li>Adhésion simple : {{ page.dits.adhesion_individuelle }}</li>{% endif %}
+          {% if page.dits.adhesion_familiale %}<li>Adhésion famille : {{ page.dits.adhesion_familiale }}</li>{% endif %}
+          {% if page.dits.participation %}<li>Participation : {{ page.dits.participation }} par personne</li>{% endif %}
+        </ul>
+      </div>
+      {% if page.peut_encaisser and page.dits %}
+      {{ guichet.choix_du_mode(page.modes, tard=true, choisi=sa.mode or 'especes') }}
+      <div class="ni-champs ni-somme"><label>Somme reçue, en euros<input name="montant" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" value="{{ sa.montant or '' }}"></label>{{ guichet.numero_cheque(sa.numero_cheque or '') }}</div>
+      <p data-ni-apres role="status"></p>
+      {% endif %}
+      <button class="ni-bouton ni-bouton--fort" type="submit" data-ni-bouton="Inscrire et encaisser">{{ 'Ce n’est pas la même personne : inscrire' if page.deja else 'Inscrire' }}</button>
+    </aside>
+  </form>
+  <p><a class="ni-lien" href="{{ url_for('inscriptions_annuelles.nouvelle', annee=page.annee, participant_id=page.participant.id if page.participant else none, vue='complete') }}">Formulaire complet</a></p>
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270104') }}" defer></script>
+{% endblock %}

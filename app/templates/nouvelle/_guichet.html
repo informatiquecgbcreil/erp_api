@@ -1,0 +1,79 @@
+{#- Ce que partagent les écrans d'inscription, de paiement et de caisse. -#}
+
+{% macro onglets(liste) %}{% if liste | length > 1 %}
+<nav class="ni-periodes" aria-label="Paiements"><ul>
+  {% for o in liste %}<li><a href="{{ o.lien }}"{% if o.ici %} aria-current="page"{% endif %}>{{ o.nom }}</a></li>{% endfor %}
+</ul></nav>{% endif %}{% endmacro %}
+
+{#- Le reste en grand, et une jauge : la partie pleine est ce qui est payé. -#}
+{% macro compte(f) %}
+{% if f.du <= 0 %}<p><strong>Montant à préciser.</strong> Le tarif de l'année n'est pas enregistré : prévenez la direction.</p>
+{% else %}
+<div class="ni-compte">
+  <p class="ni-compte__reste">{% if f.reste > 0.009 %}Reste {{ f.reste_dit }}{% else %}Tout est réglé{% endif %}</p>
+  <span class="ni-jauge" style="--part:{{ f.part }}" aria-hidden="true"><span></span></span>
+  <p>{{ f.regle_dit }} payés sur {{ f.du_dit }}</p>
+</div>
+{% endif %}
+{% endmacro %}
+
+{#- « modes » vient de MODES_PAIEMENT ; « tard » ajoute « Plus tard » (au guichet seulement). -#}
+{% macro choix_du_mode(modes, tard=false, choisi="especes") %}
+<fieldset class="ni-groupe"><legend>Payer comment&nbsp;?</legend>
+  <div class="ni-choix">
+    {% for code, nom in modes %}<label><input type="radio" name="mode" value="{{ code }}"{% if code == choisi %} checked{% endif %}>{{ nom }}</label>{% endfor %}
+    {% if tard %}<label><input type="radio" name="mode" value="plus_tard"{% if choisi == 'plus_tard' %} checked{% endif %}>Plus tard</label>{% endif %}
+  </div>
+</fieldset>
+{% endmacro %}
+
+{% macro numero_cheque(valeur="") %}
+<label class="ni-numero">Numéro du chèque, si vous voulez le noter<input name="numero_cheque" maxlength="40" autocomplete="off" inputmode="numeric" value="{{ valeur }}"></label>
+{% endmacro %}
+
+{% macro encaissement(f, modes, ecran) %}
+<form method="post" action="{{ f.action }}" class="ni-encaisser" data-ni-encaisser data-reste="{{ f.reste }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
+  <input type="hidden" name="ecran" value="{{ ecran }}">
+  <input type="hidden" name="annee" value="{{ f.annee }}">
+  <div class="ni-champs"><label>Somme reçue, en euros<input name="montant" inputmode="decimal" autocomplete="off" required data-money-input data-mini="0.01" value="{{ f.reste_champ }}"></label></div>
+  {{ choix_du_mode(modes) }}
+  <div class="ni-champs">{{ numero_cheque() }}</div>
+  <p data-ni-apres role="status"></p>
+  <button class="ni-bouton ni-bouton--fort" type="submit" data-ni-bouton="Encaisser">Encaisser</button>
+</form>
+{% endmacro %}
+
+{% macro telephone(f) %}{% if f.telephone %}<ul class="ni-contacts"><li><a class="ni-lien" href="tel:{{ f.appeler }}">{{ f.telephone }}</a></li></ul>{% endif %}{% endmacro %}
+
+{#- « Une fiche lui ressemble » : choisir l'existante, ou dire que c'est quelqu'un d'autre. -#}
+{% macro relier(f, ecran) %}
+<section class="ni-suite" aria-labelledby="ni-relier">
+  {% if f.doublons %}
+  <h3 id="ni-relier">{{ 'Une fiche lui ressemble' if f.doublons | length == 1 else 'Des fiches lui ressemblent' }}</h3>
+  {% for g in f.doublons %}
+  <div>
+    <p><strong>{{ g.nom }}</strong>{% if g.detail %}<br>{{ g.detail }}{% endif %}{% if g.secteur %}<br>Secteur {{ g.secteur }}{% endif %}</p>
+    {% if g.accessible %}
+    <form method="post" action="{{ url_for('inscriptions_annuelles.rattacher_fiche', inscription_id=f.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="{{ ecran }}">
+      <input type="hidden" name="participant_id" value="{{ g.id }}">
+      <button class="ni-bouton ni-bouton--fort" type="submit">C'est la même personne</button>
+    </form>
+    {% else %}<p>Cette fiche est suivie par un autre secteur. Si c'est la même personne, demandez-lui de relier l'inscription.</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% else %}<h3 id="ni-relier">Pas encore de fiche</h3><p>Sans fiche, cette personne n'apparaît ni à l'appel, ni dans les statistiques.</p>{% endif %}
+  <form method="post" action="{{ url_for('inscriptions_annuelles.creer_fiche', inscription_id=f.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="{{ ecran }}">
+    <button class="ni-bouton" type="submit">{{ "C'est quelqu'un d'autre : créer sa fiche" if f.doublons else 'Créer sa fiche' }}</button>
+  </form>
+</section>
+{% endmacro %}
+
+{% macro annees(page, adresse) %}{% if page.annees | length > 1 %}
+<form method="get" action="{{ adresse }}" class="ni-annee">
+  <label>Année<select name="annee" data-ni-envoyer>{% for a, nom in page.annees %}<option value="{{ a }}"{% if a == page.annee %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label>
+  <button class="ni-bouton" type="submit" data-ni-sans-js>Changer</button>
+</form>{% else %}<p>Année {{ page.libelle }}</p>{% endif %}{% endmacro %}

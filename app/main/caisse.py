@@ -14,7 +14,8 @@ from app.main.common import bp
 from app.models import CaisseMouvement
 from app.rbac import can, require_perm
 from app.services.audit import journaliser
-from app.services.caisse import ajuster, enregistrer_comptage, etat_caisse, journal, verrouiller_caisse
+from app.services.caisse import (ajuster, cheques_a_deposer, cheques_du_depot, enregistrer_comptage, etat_caisse,
+                                 journal, lire_quantites, total_quantites, verrouiller_caisse)
 from app.utils.montants import MontantIllisible, lire_montant_strict, parse_montant
 
 
@@ -44,6 +45,10 @@ def _date_form(champ: str) -> date:
 @login_required
 @require_perm("caisse:view")
 def caisse():
+    from app.nouvelle_interface import caisse as nouvelle_vue
+    if nouvelle_vue.demandee():
+        from app.aide.contenu import AIDE_CAISSE
+        return render_template("nouvelle/caisse.html", page=nouvelle_vue.page(), AIDE_PAGE=AIDE_CAISSE)
     return render_template(
         "caisse.html",
         etat=etat_caisse(),
@@ -82,7 +87,17 @@ def caisse_fond():
 @login_required
 @require_perm("caisse:edit")
 def caisse_comptage():
-    montant = _montant_form("montant_constate")
+    quantites = None
+    if request.form.get("par_piece") == "1":
+        # Le total est refait ici : celui de l'écran n'est qu'un affichage.
+        try:
+            quantites = lire_quantites(request.form)
+        except ValueError as erreur:
+            flash(str(erreur), "danger")
+            return redirect(url_for("main.caisse"))
+        montant = total_quantites(quantites)
+    else:
+        montant = _montant_form("montant_constate")
     if montant is None or montant < 0:
         flash("Montant compté invalide.", "danger")
         return redirect(url_for("main.caisse"))
@@ -92,7 +107,7 @@ def caisse_comptage():
     comptage = enregistrer_comptage(
         montant, jeton=_jeton(),
         commentaire=(request.form.get("commentaire") or "").strip() or None,
-        user_id=getattr(current_user, "id", None),
+        user_id=getattr(current_user, "id", None), quantites=quantites,
     )
     journaliser("caisse.comptage", cible=f"constaté {montant:.2f} €, écart {comptage.ecart:+.2f} €")
     if abs(comptage.ecart or 0) < 0.01:
@@ -133,6 +148,19 @@ def caisse_depot():
         nb_cheques = int(request.form.get("nb_cheques") or 0)
     except Exception:
         nb_cheques = 0
+    coches = []
+    if request.form.get("cheques_coches") == "1":
+        # Lu APRÈS le verrou : un chèque déposé entre-temps depuis un autre
+        # poste ne part pas deux fois sur deux bordereaux.
+        etat_cheques = cheques_a_deposer()
+        connus = {c["cle"]: c for c in etat_cheques["liste"] + etat_cheques["anciens"]}
+        cles = list(dict.fromkeys(request.form.getlist("cheque")))
+        coches = [connus[cle] for cle in cles if cle in connus]
+        if len(coches) != len(cles):
+            flash("Un des chèques cochés n'attend plus : il vient d'être déposé ou annulé. Rien n'est enregistré, "
+                  "vérifiez la liste.", "danger")
+            return redirect(url_for("main.caisse"))
+        cheques, nb_cheques = round(sum(c["montant"] for c in coches), 2), len(coches)
 
     if especes <= 0 and cheques <= 0:
         flash("Indiquez au moins un montant (espèces ou chèques) à déposer.", "danger")
@@ -178,6 +206,9 @@ def caisse_depot():
                             created_by_user_id=getattr(current_user, "id", None))
         db.session.add(m)
         ids.append(m)
+        db.session.flush()
+        for c in coches:
+            c["ligne"].depot_id = m.id
     db.session.commit()
     journaliser("caisse.depot", cible=f"espèces {especes:.2f} € + chèques {cheques:.2f} € ({nb_cheques})")
     flash("Dépôt enregistré. Vous pouvez imprimer le bordereau pour l'apporter à la banque.", "success")
@@ -205,7 +236,8 @@ def caisse_bordereau(mouvement_id: int):
     if m not in lignes:
         lignes = [m]
     total = round(sum(x.montant for x in lignes), 2)
-    return render_template("caisse_bordereau.html", lignes=lignes, depot=m, total=total)
+    return render_template("caisse_bordereau.html", lignes=lignes, depot=m, total=total,
+                           cheques=cheques_du_depot(x.id for x in lignes if x.canal == "cheque"))
 
 
 @bp.post("/caisse/ajustement")
@@ -218,6 +250,9 @@ def caisse_ajustement():
     if montant is None:
         flash("Montant invalide.", "danger")
         return redirect(url_for("main.caisse"))
+    if request.form.get("sens") == "sortie":
+        # « J'ai pris 12 € » : personne n'écrit spontanément « -12 ».
+        montant = -abs(montant)
     if _deja_traite():
         flash("Cet ajustement a déjà été enregistré.", "info")
         return redirect(url_for("main.caisse"))

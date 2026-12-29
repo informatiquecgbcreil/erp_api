@@ -29,17 +29,9 @@ def _a_vue_globale() -> bool:
     return current_user.has_perm("scope:all_secteurs")
 
 
-@bp.route("/impayes")
-@login_required
-@require_perm("cotisations:view")
-def impayes():
-    try:
-        annee = int(request.args.get("annee") or annee_scolaire_courante())
-    except Exception:
-        annee = annee_scolaire_courante()
-    secteur_filtre = (request.args.get("secteur") or "").strip() or None
-
-    # Somme des règlements par cotisation, en une seule requête (pas de N+1).
+def cotisations_et_reglements(annee: int):
+    """(cotisation, déjà réglé) de l'année, en une seule requête (pas de N+1).
+    Renvoie aussi la colonne « réglé », pour filtrer."""
     regle_subq = (
         db.session.query(
             Paiement.cotisation_id.label("cid"),
@@ -49,15 +41,32 @@ def impayes():
         .subquery()
     )
     regle_col = db.func.coalesce(regle_subq.c.regle, 0.0)
-
     q = (
         db.session.query(Cotisation, regle_col.label("regle"))
         .outerjoin(regle_subq, regle_subq.c.cid == Cotisation.id)
-        .filter(
-            Cotisation.annee_scolaire == annee,
-            Cotisation.montant_du - regle_col > 0.009,  # non soldé (tolérance centime)
-        )
+        .filter(Cotisation.annee_scolaire == annee)
     )
+    return q, regle_col
+
+
+@bp.route("/impayes")
+@login_required
+@require_perm("cotisations:view")
+def impayes():
+    from app.nouvelle_interface import paiements as nouvelle_vue
+    if nouvelle_vue.demandee():
+        from app.aide.contenu import AIDE_PAGES
+        return render_template("nouvelle/paiements.html", page=nouvelle_vue.page(),
+                               AIDE_PAGE=AIDE_PAGES["nouvelle.paiements_chercher"])
+
+    try:
+        annee = int(request.args.get("annee") or annee_scolaire_courante())
+    except Exception:
+        annee = annee_scolaire_courante()
+    secteur_filtre = (request.args.get("secteur") or "").strip() or None
+
+    q, regle_col = cotisations_et_reglements(annee)
+    q = q.filter(Cotisation.montant_du - regle_col > 0.009)  # non soldé (tolérance centime)
 
     # Bornage secteur : un rôle sans vue globale ne voit que son secteur.
     if not _a_vue_globale():

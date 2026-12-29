@@ -17,7 +17,7 @@ from __future__ import annotations
 import importlib.util
 import threading
 import uuid
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -460,7 +460,7 @@ def test_a_mise_a_jour_depuis_l_etat_exact_de_la_pr59(fresh_app):
     encaissement et une qualification postérieurs : la mise à jour classe
     les bulletins sans toucher à ce qui existe."""
     from flask_migrate import downgrade, upgrade
-    from sqlalchemy import inspect, text
+    from sqlalchemy import MetaData, Table, inspect, text
     from app.extensions import db
     with fresh_app.app_context():
         downgrade(revision="b8d0f2a4c593")
@@ -473,8 +473,11 @@ def test_a_mise_a_jour_depuis_l_etat_exact_de_la_pr59(fresh_app):
         db.session.commit()
         _migration("b5d8e3a1f264").reprendre_donnees(db.session.connection())   # la reprise publiée
         db.session.commit()
-        from app.services.encaissements import enregistrer
-        enregistrer(5.0, "especes", date_encaissement=date(ANNEE, 10, 1), inscription=sans_fiche)
+        # Écrit dans la table telle qu'elle était : le modèle d'aujourd'hui a
+        # des colonnes (numéro de chèque, dépôt) que cette version n'avait pas.
+        db.session.execute(Table("encaissement", MetaData(), autoload_with=db.session.connection()).insert().values(
+            montant=5.0, mode="especes", date_encaissement=date(ANNEE, 10, 1), inscription_annuelle_id=sans_fiche.id,
+            a_qualifier=False, hors_caisse=False, created_at=datetime(ANNEE, 10, 1)))
         db.session.commit()
         bid, sans_fiche_id = b.id, sans_fiche.id
         avant = db.session.execute(text(

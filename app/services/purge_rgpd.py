@@ -353,6 +353,7 @@ def anonymiser_participant(p: Participant, actor_id: int | None = None) -> None:
         conditions.append(m.Encaissement.inscription_annuelle_id.in_(ids_bulletins))
     for row in m.Encaissement.query.filter(db.or_(*conditions)).all():
         row.commentaire = None
+        row.numero_cheque = None  # il désigne un compte bancaire
     for row in (m.Paiement.query.join(m.Cotisation, m.Cotisation.id == m.Paiement.cotisation_id)
                 .filter(m.Cotisation.participant_id == p.id).all()):
         row.commentaire = None

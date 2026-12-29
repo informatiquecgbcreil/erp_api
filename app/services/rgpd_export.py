@@ -296,10 +296,10 @@ def _feuilles_complementaires(wb: Workbook, participant: Participant) -> None:
                     ["Année", "Bulletin", "Nom inscrit", "Prénom inscrit", "Date de naissance", "Lien"], lignes)
 
     # Sommes reçues de la personne.
-    lignes = [[e.date_encaissement, e.montant, m.MODES_PAIEMENT_LABELS.get(e.mode, e.mode), e.libelle,
+    lignes = [[e.date_encaissement, e.montant, m.MODES_PAIEMENT_LABELS.get(e.mode, e.mode), e.numero_cheque or "", e.libelle,
                "contre-passation" if e.origine_id else ""]
               for e in m.Encaissement.query.filter_by(participant_id=participant.id).all()]
-    _ecrire_feuille(wb, "Encaissements", ["Date", "Montant", "Mode", "Libellé", "Nature"], lignes)
+    _ecrire_feuille(wb, "Encaissements", ["Date", "Montant", "Mode", "Numéro du chèque", "Libellé", "Nature"], lignes)
 
     # Destinataires des orientations.
     lignes = [[o.date_orientation, o.demande, o.partenaire.nom if o.partenaire else ""]
