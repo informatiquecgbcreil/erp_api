@@ -121,6 +121,9 @@ def rh():
         if bilan["liees"]:
             noms = ", ".join(f.nom_complet for f, _ in bilan["liees"])
             flash(f"Comptes reliés automatiquement à leur fiche : {noms}.", "success")
+    from app.nouvelle_interface import equipe
+    if equipe.demandee():
+        return equipe.repondre()
     stats = stats_rh(annee)
     return render_template(
         "rh.html",

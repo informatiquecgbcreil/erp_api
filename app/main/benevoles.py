@@ -34,6 +34,9 @@ def _annee_demandee() -> int:
 @login_required
 @require_perm("participants:view")
 def benevolat():
+    from app.nouvelle_interface import benevoles as simple
+    if simple.demandee():
+        return simple.repondre()
     annee = _annee_demandee()
     secteur = (request.args.get("secteur") or "").strip() or None
     if not can("scope:all_secteurs"):
@@ -79,11 +82,34 @@ def benevolat_taux_update():
     return redirect(url_for("main.benevolat", annee=_annee_demandee()))
 
 
+def ajouter_heures(participant, jour: date, heures: float, mission, secteur=None, commentaire=None) -> BenevoleHeures:
+    """Une ligne d'heures, sans valider : l'appelant peut en noter pour tout un groupe."""
+    from app.services.access_scope import require_participant
+
+    require_participant(participant)
+    ligne = BenevoleHeures(
+        participant_id=participant.id, date_action=jour, heures=heures,
+        mission=(mission or "").strip() or None,
+        secteur=effective_sector((secteur or "").strip() or None),
+        commentaire=(commentaire or "").strip() or None,
+        created_by_user_id=getattr(current_user, "id", None),
+    )
+    # La saisie d'heures vaut déclaration de bénévolat.
+    participant.est_benevole = True
+    db.session.add(ligne)
+    return ligne
+
+
+def tracer_heures(ligne: BenevoleHeures) -> None:
+    journaliser("benevolat.heures", cible=f"participant#{ligne.participant_id}",
+                details={"heures": ligne.heures, "date": ligne.date_action.isoformat(), "mission": ligne.mission})
+
+
 @bp.route("/benevolat/heures", methods=["POST"])
 @login_required
 @require_perm("participants:edit")
 def benevolat_heures_create():
-    from app.services.access_scope import require_participant, effective_sector
+    from app.services.access_scope import require_participant
     try:
         participant_id = int(request.form.get("participant_id") or 0)
     except Exception:
@@ -104,21 +130,10 @@ def benevolat_heures_create():
     except Exception:
         date_action = date.today()
 
-    ligne = BenevoleHeures(
-        participant_id=participant.id,
-        date_action=date_action,
-        heures=heures,
-        mission=(request.form.get("mission") or "").strip() or None,
-        secteur=effective_sector((request.form.get("secteur") or "").strip() or None),
-        commentaire=(request.form.get("commentaire") or "").strip() or None,
-        created_by_user_id=getattr(current_user, "id", None),
-    )
-    # La saisie d'heures vaut déclaration de bénévolat.
-    participant.est_benevole = True
-    db.session.add(ligne)
+    ligne = ajouter_heures(participant, date_action, heures, request.form.get("mission"),
+                           request.form.get("secteur"), request.form.get("commentaire"))
     db.session.commit()
-    journaliser("benevolat.heures", cible=f"participant#{participant.id}",
-                details={"heures": heures, "date": date_action.isoformat(), "mission": ligne.mission})
+    tracer_heures(ligne)
     flash(f"{heures:g} h de bénévolat enregistrées pour {participant.prenom} {participant.nom}.", "success")
     return redirect(url_for("main.benevolat", annee=date_action.year))
 

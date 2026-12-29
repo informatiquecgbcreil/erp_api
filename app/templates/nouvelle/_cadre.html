@@ -44,7 +44,7 @@
     </form>
     <div class="ni-menu__personne">
       {% if can('salarie:espace') %}
-        <a href="{{ url_for('main.dashboard', espace='salarie') }}"><strong>{{ current_user.nom }}</strong><span>Heures, frais, papiers</span></a>
+        <a href="{{ url_for('salaries.mes_recuperations') if module_enabled('rh') else url_for('main.dashboard') }}"><strong>{{ current_user.nom }}</strong><span>Heures, frais, papiers</span></a>
       {% else %}
         <p><strong>{{ current_user.nom }}</strong></p>
       {% endif %}

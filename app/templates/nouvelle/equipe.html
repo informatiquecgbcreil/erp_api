@@ -1,0 +1,45 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% import "nouvelle/_moi.html" as moi with context %}
+{% block title %}Équipe{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi">
+  <header class="ni-tete"><h1>Équipe</h1>{% if page.exporter %}<a class="ni-bouton" href="{{ page.exporter }}">Exporter pour la paie</a>{% endif %}</header>
+  {% if page.repond %}<section class="ni-suite" aria-label="Ce qui vous attend"><div><h2>{{ page.titre }}</h2>{% if page.sous %}<p>{{ page.sous }}</p>{% endif %}</div></section>{% endif %}
+  <div class="ni-deux">
+    {% if page.demandes %}
+    <section class="ni-bloc" aria-labelledby="ni-veulent"><h2 id="ni-veulent">Ils veulent récupérer</h2>
+      {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+      <form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.equipe_repondre') }}" data-ni-reponses data-ni-signer data-ni-une-fois>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <ul class="ni-demandes">{% for d in page.demandes %}<li><fieldset class="ni-groupe ni-demande"><legend>{{ d.qui }}, {{ d.duree }}</legend>
+          <p>{{ d.quand }}{% if d.motif %}. {{ d.motif }}{% endif %}</p>
+          <p>{{ d.reste }}{% if d.libre %} Aucune séance de son secteur ce jour-là.{% endif %}</p>
+          {% if d.occupe %}<p class="ni-manque"><strong>Dans son secteur ce jour-là&nbsp;:</strong> {{ d.occupe }}.</p>{% endif %}
+          {% if d.soi %}<p><strong>C'est votre propre demande&nbsp;:</strong> votre réponse sera marquée comme telle.</p>{% endif %}
+          <div class="ni-choix">{% for cle, nom in page.choix %}<label><input type="radio" name="rep_{{ d.id }}" value="{{ cle }}"{% if cle == d.reponse %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div>
+          <div class="ni-champs ni-si-refus"><label>Pourquoi&nbsp;? {{ d.prenom }} lira votre réponse.<input name="raison_{{ d.id }}" maxlength="500" autocomplete="off" value="{{ d.raison }}"></label></div></fieldset></li>{% endfor %}</ul>
+        {{ moi.signature("Une seule signature pour toutes vos réponses.") }}
+        <div><button class="ni-bouton ni-bouton--fort" type="submit" data-ni-bouton>Envoyer mes réponses</button></div></form>
+    </section>{% endif %}
+    <div class="ni-bloc ni-equipe__cote">
+      {% if page.lire %}<section class="ni-bloc" aria-labelledby="ni-lire"><h2 id="ni-lire">Réponses de la direction</h2>
+        <p>{% if page.lire > 1 %}{{ page.lire }} demandes ont reçu leur réponse.{% else %}Une demande a reçu sa réponse.{% endif %} Les personnes sont déjà prévenues.</p>
+        <div class="ni-gestes"><form method="post" action="{{ url_for('nouvelle.equipe_lu') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-bouton" type="submit">J'en ai pris connaissance</button></form>
+          <a class="ni-lien" href="{{ url_for('salaries.equipe_recuperations', vue='complete', statut='a_traiter') }}">Les lire</a></div></section>{% endif %}
+      <section class="ni-bloc" aria-labelledby="ni-bientot"><h2 id="ni-bientot">Qui récupère bientôt</h2>
+        {% if page.bientot %}<ul class="ni-liste">{% for k in page.bientot %}<li><div><strong>{{ k.qui }}</strong><br>{{ k.quand }}</div><strong>{{ k.duree }}</strong></li>{% endfor %}</ul>
+        {% else %}<p>Personne dans les trente jours.</p>{% endif %}</section>
+      {% if page.points %}<section class="ni-bloc" aria-labelledby="ni-points"><h2 id="ni-points">À ne pas oublier</h2>
+        <ul class="ni-liste">{% for k in page.points %}<li><div><strong>{{ k.quoi }}</strong><br>{{ k.dit }}</div><a class="ni-lien" href="{{ k.lien }}">{{ k.geste }}</a></li>{% endfor %}</ul></section>{% endif %}
+    </div>
+  </div>
+  {% if page.equipe %}<section class="ni-bloc" aria-labelledby="ni-toute"><h2 id="ni-toute">Toute l'équipe</h2>
+    <div class="ni-tableau ni-tableau--large" role="region" aria-labelledby="ni-toute" tabindex="0"><table><thead><tr><th scope="col">Qui</th><th scope="col">Métier</th><th scope="col">Temps de travail</th><th scope="col">Heures à récupérer</th></tr></thead>
+      <tbody>{% for k in page.equipe %}<tr><th scope="row">{{ k.qui }}</th><td>{{ k.metier }}</td><td>{{ k.temps }}</td><td>{{ k.solde }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='js/signature-rh.js') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/equipe.js', v='20270115') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

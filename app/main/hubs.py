@@ -166,6 +166,9 @@ def hub_bilans():
     from app.services.bilans_destinataires import portes
 
     annee = _documents_selected_year()
+    from app.nouvelle_interface import bilans as simple
+    if simple.demandee():
+        return simple.repondre(annee)
     contenu = portes(annee)
     if not any(contenu.values()):
         abort(403)

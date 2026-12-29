@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% import "nouvelle/_moi.html" as moi with context %}
+{% block title %}Préparer un bilan{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi">
+  <header class="ni-bloc"><h1>Préparer un bilan</h1>
+    <nav class="ni-periodes" aria-label="Année"><ul>{% for a in page.annees %}<li><a href="{{ a.lien }}"{% if a.ici %} aria-current="true"{% endif %}>{{ a.nom }}</a></li>{% endfor %}</ul></nav></header>
+  {% if page.portes %}<section class="ni-bloc" aria-labelledby="ni-pour"><h2 id="ni-pour">Pour qui est ce bilan&nbsp;?</h2>
+    <ul class="ni-puces-liens ni-puces-liens--larges">{% for p in page.portes %}<li><a href="{{ p.lien }}"{% if p.ici %} aria-current="true"{% endif %}><strong>{{ p.nom }}</strong><span>{{ p.dit }}</span></a></li>{% endfor %}</ul></section>
+  <section class="ni-suite ni-suite--ligne" aria-label="Où en est ce bilan"><div><h2>{{ page.titre }}</h2><p>{{ page.sous }}</p></div><a class="ni-bouton ni-bouton--fort" href="{{ page.ou }}">{{ page.geste }}</a></section>
+  {% if page.points or page.chiffres or page.barres %}<div class="ni-deux">
+    {% if page.points %}<section class="ni-bloc" aria-labelledby="ni-avant"><h2 id="ni-avant">Avant d'envoyer</h2>
+      <ul class="ni-points ni-points--bilan">{% for p in page.points %}<li>{{ f.coche(p.ok) }}<div><strong>{{ p.nom }}</strong>{% if not p.ok %}<span class="sr-only"> (à faire)</span>{% endif %}<br>{{ p.dit }}{% if p.geste %}<br><a class="ni-lien" href="{{ p.lien }}" aria-label="{{ p.geste }} : {{ p.nom }}">{{ p.geste }}</a>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
+    {% if page.chiffres or page.barres %}<section class="ni-bloc" aria-labelledby="ni-lire"><h2 id="ni-lire">{{ page.lire }}</h2>
+      {% if page.chiffres %}{{ moi.gros(page.chiffres) }}{% endif %}
+      {% if page.barres %}<div><h3>{{ page.barres_titre }}</h3>{{ moi.barres(page.barres) }}</div>{% endif %}</section>{% endif %}
+  </div>{% endif %}
+  <section class="ni-bloc" aria-labelledby="ni-docs"><h2 id="ni-docs">Les documents à joindre</h2>
+    <ul class="ni-liste">{% for d in page.documents %}<li><div><strong>{{ d.nom }}</strong>{% if d.dit %}<br>{{ d.dit }}{% endif %}</div>
+      <span class="ni-gestes ni-gestes--liens"><a class="ni-lien" href="{{ d.lien }}" aria-label="Ouvrir : {{ d.nom }}">Ouvrir</a>{% for x in d.fichiers %}<a class="ni-lien" href="{{ x.lien }}" aria-label="{{ x.nom }} : {{ d.nom }}">{{ x.nom }}</a>{% endfor %}</span></li>{% endfor %}</ul></section>{% endif %}
+  {% if page.autres %}<details class="ni-creer"{% if not page.portes %} open{% endif %}><summary>Toutes les autres pages</summary><ul class="ni-suites">{% for d in page.autres %}<li><a class="ni-lien" href="{{ d.lien }}">{{ d.nom }}</a></li>{% endfor %}</ul></details>{% endif %}
+  {{ f.pied(page.liens) }}
+</div>
+{% endblock %}

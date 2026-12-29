@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% import "nouvelle/_moi.html" as moi with context %}
+{% set v = page.v %}
+{% block title %}Mes déplacements{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi">
+  <header class="ni-bloc"><h1>Mon espace</h1>{{ guichet.onglets(page.onglets, "Mon espace") }}</header>
+  <section class="ni-suite" aria-label="À rembourser"><div><h2>{{ page.gros }}</h2><p>{{ page.sous }}</p></div></section>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-trajet"><h2 id="ni-trajet">Quel trajet avez-vous fait&nbsp;?</h2>
+      {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+      {% if page.voitures %}
+      <form class="ni-bloc ni-moi__form" method="post" enctype="multipart/form-data" action="{{ url_for('nouvelle.trajet_noter') }}" data-ni-suivi="{{ url_for('nouvelle.trajet_relire') }}" data-ni-une-fois data-ni-signer data-ni-trajet>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if page.habituels %}<div class="ni-choix ni-choix--large" role="radiogroup" aria-label="Trajets habituels">
+          {% for t in page.habituels %}<label><input type="radio" name="trajet" value="{{ t.id }}" data-km="{{ t.km }}" data-motif="{{ t.motif }}"{% if t.id == v.trajet %} checked{% endif %}>{{ t.lieu }}<span>{{ t.km }} km</span></label>{% endfor %}
+          <label><input type="radio" name="trajet" value="ailleurs" data-km="" data-motif=""{% if page.ailleurs %} checked{% endif %}>Ailleurs</label></div>
+        {% else %}<input type="hidden" name="trajet" value="ailleurs">{% endif %}
+        <div class="ni-champs {{ 'ni-si-ailleurs' if page.habituels }}" data-ni-libre><label>Le lieu<input name="lieu" maxlength="120" autocomplete="off" value="{{ v.lieu or '' }}"></label></div>
+        <div class="ni-champs"><label>Aller-retour, en km<input name="distance_km" inputmode="numeric" autocomplete="off" value="{{ v.distance_km or '' }}"></label>
+          <label>Le<input type="date" name="date_trajet" required max="{{ page.aujourd_hui }}" value="{{ v.date_trajet or '' }}"></label></div>
+        <div class="ni-champs" data-ni-libre><label>Pour quoi faire<input name="motif" maxlength="300" autocomplete="off" value="{{ v.motif or '' }}"></label></div>
+        <details class="ni-creer"{% if not page.voiture %} open{% endif %}><summary>{% if page.voiture %}Votre voiture&nbsp;: {{ page.voiture }}{{ ', électrique' if page.electrique }}. Changer{% else %}Votre voiture{% endif %}</summary>
+          <div class="ni-champs"><label>Type et puissance, inscrite sur la carte grise (P.6)<select name="voiture" required><option value="">Choisir</option>{% for cle, nom in page.voitures %}<option value="{{ cle }}"{% if cle == v.voiture %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label></div>
+          <label class="ni-bascule">Elle est électrique<input type="checkbox" name="electrique" value="1"{% if page.electrique %} checked{% endif %}></label></details>
+        {% with p = page.prix %}{% include "nouvelle/_deplacement_parts.html" %}{% endwith %}
+        <details class="ni-creer" data-ni-libre><summary>Joindre un ticket de péage ou de parking</summary><input class="ni-fichier" type="file" name="justificatif" accept=".pdf,.jpg,.jpeg,.png,.heic,.webp" aria-label="Photo ou fichier du ticket"></details>
+        {{ moi.signature("pour certifier que vous avez fait ce trajet.", ailleurs=true) }}
+        <div><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer ce trajet</button></div></form>
+      {% else %}<p><strong>Le barème des remboursements n'est pas encore enregistré.</strong> Demandez à la comptabilité ou à la direction de le saisir&nbsp;: vous pourrez ensuite noter vos trajets.</p>
+        {% if can('frais_km:baremes') %}<p><a class="ni-lien" href="{{ url_for('salaries.baremes_km') }}">Saisir le barème</a></p>{% endif %}{% endif %}
+    </section>
+    <section class="ni-bloc" aria-labelledby="ni-trajets"><h2 id="ni-trajets">Mes trajets</h2>
+      {% if page.trajets %}<ul class="ni-liste">{% for t in page.trajets %}<li><div><strong>{{ t.ou }}</strong><br><span class="ni-discret">{{ t.quand }}{% if t.quoi %}. {{ t.quoi }}{% endif %}</span></div><span class="ni-moi__somme"><strong>{{ t.prix }}</strong><br>{{ t.etat }}</span></li>{% endfor %}</ul>
+      {% else %}<p>Aucun trajet pour le moment.</p>{% endif %}</section>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='js/signature-rh.js') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/equipe.js', v='20270115') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270113') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

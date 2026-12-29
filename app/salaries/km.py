@@ -74,6 +74,10 @@ def _vehicule_habituel(salarie_id: int) -> dict:
 @require_perm("salarie:espace")
 @ma_fiche_ou_explication
 def mes_frais_km(salarie):
+    from app.nouvelle_interface import mon_espace
+    # Une année demandée, ou l'aperçu de l'ancien formulaire : écran complet.
+    if request.method == "GET" and "annee" not in request.args and mon_espace.demandee():
+        return mon_espace.repondre_deplacements(salarie)
     annee = request.args.get("annee", type=int) or date.today().year
     notes = (FraisKilometrique.query.filter_by(salarie_id=salarie.id, annee=annee)
              .order_by(FraisKilometrique.date_trajet.desc(), FraisKilometrique.id.desc()).all())
@@ -106,29 +110,36 @@ def mes_frais_km(salarie):
 @ma_fiche_ou_explication
 def enregistrer_frais_km(salarie):
     try:
-        champs = _lire_formulaire(request.form)
-        session_id, _ = es.lien_agenda_valide(current_user, champs["date_trajet"], champs["lien"])
-        # Recalcul serveur : le montant affiché à l'écran n'est jamais repris tel quel.
-        calcul = fk.calculer(salarie.id, champs["date_trajet"].year, champs["type_vehicule"],
-                             champs["puissance_fiscale"], champs["distance_km"], champs["electrique"])
+        note = noter_trajet(salarie, request.form, request.files.get("justificatif"))
     except ValueError as exc:
+        db.session.rollback()
         return erreur(str(exc), _url_mes())
-    signature_data = (request.form.get("signature_data") or "").strip()
-    je_signe = request.form.get("je_signe") == "1"
-    if not signature_data and not je_signe:
-        return erreur("Signez la note (ou cochez « je signe » si le cadre ne fonctionne pas).", _url_mes())
+    flash(f"Note signée et enregistrée : {es.format_euros(note.montant_centimes)}.", "success")
+    return redirect(_url_mes())
 
-    justificatif = request.files.get("justificatif")
+
+def noter_trajet(salarie, form, justificatif) -> FraisKilometrique:
+    """Le trajet signé, son montant au barème. ``ValueError`` : la phrase à montrer."""
+    champs = _lire_formulaire(form)
+    session_id, _ = es.lien_agenda_valide(current_user, champs["date_trajet"], champs["lien"])
+    # Recalcul serveur : le montant affiché à l'écran n'est jamais repris tel quel.
+    calcul = fk.calculer(salarie.id, champs["date_trajet"].year, champs["type_vehicule"],
+                         champs["puissance_fiscale"], champs["distance_km"], champs["electrique"])
+    signature_data = (form.get("signature_data") or "").strip()
+    je_signe = form.get("je_signe") == "1"
+    if not signature_data and not je_signe:
+        raise ValueError("Signez la note (ou cochez « je signe » si le cadre ne fonctionne pas).")
+
     chemin_justif = nom_justif = None
     if justificatif and justificatif.filename:
         extension = justificatif.filename.rsplit(".", 1)[-1].lower() if "." in justificatif.filename else ""
         if extension not in EXTENSIONS_JUSTIFICATIF:
-            return erreur("Justificatif : PDF ou photo (JPG, PNG) uniquement.", _url_mes())
+            raise ValueError("Justificatif : PDF ou photo (JPG, PNG) uniquement.")
         justificatif.stream.seek(0, os.SEEK_END)
         taille = justificatif.stream.tell()
         justificatif.stream.seek(0)
         if taille > TAILLE_MAX:
-            return erreur("Justificatif trop lourd (10 Mo au plus).", _url_mes())
+            raise ValueError("Justificatif trop lourd (10 Mo au plus).")
         dossier = es.dossier_rh("frais_km", str(salarie.id))
         nom_stocke = f"{utcnow().strftime('%Y%m%d%H%M%S%f')}_{secure_filename(justificatif.filename) or 'justificatif'}"
         justificatif.save(str(dossier / nom_stocke))
@@ -149,19 +160,14 @@ def enregistrer_frais_km(salarie):
     )
     db.session.add(note)
     db.session.flush()
-    try:
-        sig = es.enregistrer_signature(signature_data, contexte="frais_km_signature",
-                                       objet_type="frais_kilometrique", objet_id=note.id,
-                                       vide_autorise=je_signe)
-    except ValueError as exc:
-        db.session.rollback()
-        return erreur(str(exc), _url_mes())
+    sig = es.enregistrer_signature(signature_data, contexte="frais_km_signature",
+                                   objet_type="frais_kilometrique", objet_id=note.id,
+                                   vide_autorise=je_signe)
     note.signature_id = sig.id
     db.session.commit()
     journaliser("rh.frais_km", cible=f"frais_kilometrique#{note.id}",
                 details={"km": note.distance_km, "montant_centimes": note.montant_centimes})
-    flash(f"Note signée et enregistrée : {es.format_euros(note.montant_centimes)}.", "success")
-    return redirect(_url_mes())
+    return note
 
 
 @bp.route("/frais-km/<int:note_id>/justificatif")

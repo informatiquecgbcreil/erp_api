@@ -216,6 +216,76 @@ AIDE_NOUVELLE = {
         ],
         "astuce": "Le carnet est ce qui sauve un bilan : une phrase le jour même vaut mieux qu'une page six mois après. N'y mettez pas de nom de participant, il se retrouve dans les documents du projet. Modifier, archiver ou supprimer un projet se fait dans l'écran complet.",
     },
+    "mes_heures": {
+        "titre": "Mes heures",
+        "resume": "Noter vos heures en plus, demander à récupérer, suivre la réponse.",
+        "etapes": [
+            "« J'ai travaillé en plus » : le jour, pour quoi, combien de temps. L'agenda propose ce qui était prévu ce jour-là.",
+            "« Je veux récupérer » : le jour et la durée. L'écran vous dit ce qu'il vous restera et s'il y a une séance. Signez, puis envoyez.",
+            "« Mes demandes » : envoyée, transmise, puis acceptée ou refusée. Un refus est toujours expliqué.",
+        ],
+        "astuce": "Une séance ce jour-là n'empêche pas de demander : la direction le verra aussi. Vous pouvez récupérer par avance, votre compteur passe alors en dessous de zéro. Une erreur dans vos heures ? La direction ou l'assistant·e les corrige, avec la raison.",
+    },
+    "mes_deplacements": {
+        "titre": "Mes déplacements",
+        "resume": "Noter un trajet fait avec votre voiture, pour être remboursé.",
+        "etapes": [
+            "Touchez un trajet que vous faites souvent, ou « Ailleurs ».",
+            "Vérifiez la distance, aller et retour, et la date. Le montant s'affiche tout seul.",
+            "Signez pour certifier le trajet, puis « Enregistrer ce trajet ».",
+        ],
+        "astuce": "Le montant suit le barème officiel, d'après les chevaux fiscaux (case P.6 de la carte grise). « À rembourser » devient « Transmis à la comptabilité » quand votre trajet est passé en dépense. L'état de frais à imprimer se trouve en bas.",
+    },
+    "equipe": {
+        "titre": "L'équipe",
+        "resume": "Répondre aux demandes de récupération, et voir qui est là.",
+        "etapes": [
+            "Pour chaque demande, choisissez. « Plus tard » la laisse dans la liste.",
+            "Un refus s'explique : la personne lira votre raison.",
+            "Signez une seule fois, puis « Envoyer ». Chaque personne est prévenue.",
+        ],
+        "astuce": "Votre signature est gardée sur chacune des demandes auxquelles vous répondez. La direction peut répondre sans attendre la transmission. « Dans son secteur ce jour-là » vous dit ce qui est prévu : rien n'est bloqué. Les salaires n'apparaissent jamais ici.",
+    },
+    "partenaires": {
+        "titre": "Qui peut aider ?",
+        "resume": "Trouver le bon partenaire, et noter vers qui vous orientez la personne.",
+        "etapes": [
+            "Choisissez le besoin, ou cherchez un nom.",
+            "Touchez un partenaire : son téléphone, son adresse, comment y aller. « Imprimer pour la personne » en fait une feuille.",
+            "« Orienter une personne » : qui, pour quoi, et quand reprendre des nouvelles.",
+        ],
+        "astuce": "Écrivez le prénom et le nom comme sur la fiche : l'orientation y est reliée toute seule, et compte dans vos bilans. Sans fiche, elle est gardée avec le nom. Un partenaire ne sort pas pour un besoin ? Cochez ce besoin dans sa fiche.",
+    },
+    "suites": {
+        "titre": "Suites à donner",
+        "resume": "Reprendre des nouvelles des personnes que vous avez orientées.",
+        "etapes": [
+            "Appelez la personne : où en est-elle ?",
+            "« Réglé » ou « Pas abouti » : c'est terminé. « Plus tard » : elle revient dans une semaine.",
+            "« Rendez-vous » : indiquez le jour, elle revient le lendemain.",
+        ],
+        "astuce": "Une orientation sans date de suite revient au bout de deux semaines, pendant trois mois. « Annuler », juste après votre réponse, remet la personne dans la liste. L'export sans aucun nom ne contient que des totaux : c'est lui qui se donne à un financeur.",
+    },
+    "benevoles": {
+        "titre": "Les bénévoles",
+        "resume": "Noter les heures de tout un groupe en une seule fois.",
+        "etapes": [
+            "Pour quoi, quel jour, combien de temps.",
+            "Cochez toutes les personnes qui étaient là.",
+            "« Noter » : chacune reçoit la même durée.",
+        ],
+        "astuce": "Quelqu'un est parti plus tôt ? Notez ses heures à part. Une personne ajoutée par son nom doit avoir une fiche ; elle rejoint ensuite la liste. Une erreur se corrige dans « Toutes les heures notées ». Ces heures comptent dans le bilan de la CAF.",
+    },
+    "bilans": {
+        "titre": "Préparer un bilan",
+        "resume": "Pour qui, ce qui manque encore, et les documents à envoyer.",
+        "etapes": [
+            "Choisissez l'année, puis à qui le bilan est destiné.",
+            "« Avant d'envoyer » : réglez ce qui n'est pas coché.",
+            "Ouvrez ou téléchargez les documents, en bas.",
+        ],
+        "astuce": "Vous ne voyez que les bilans que vos droits vous permettent d'ouvrir. Rien n'empêche d'envoyer un bilan incomplet : l'écran prévient, il ne bloque pas. Les chiffres sont ceux des documents eux-mêmes.",
+    },
 }
 
 AIDE_PAGES: dict[str, dict] = {

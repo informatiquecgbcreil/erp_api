@@ -778,6 +778,21 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   total qui fait foi. Une somme déjà comptée peut être datée après coup sans
   être ajoutée une seconde fois (`deja_compte`).
 - **Justificatif** : aucun nom, et pas d'âge ni de genre sous cinq personnes.
+- **Récupérations** : le circuit (transmettre, décider, signer, prévenir) est
+  écrit une fois, dans `app/salaries/recup.py` ; les deux écrans l'appellent.
+  Répondre à plusieurs demandes d'un coup garde la signature sur chacune, et
+  tout passe ou rien. « Plus tard » laisse la demande où elle est.
+- **Une séance le jour demandé prévient, sans bloquer.** L'agenda d'une personne
+  est celui de son secteur : l'application ne sait pas qui anime une séance.
+  Sans secteur (direction, accueil), rien n'est annoncé.
+- **Équipe** : temps de travail et heures seulement, jamais un salaire. C'est
+  testé, comme sur l'écran « Préparer un bilan ».
+- **Trajets** : lieu et motif sont rangés dans `motif` (« Mairie : réunion »),
+  pour que l'état de frais et l'export ne changent pas.
+- **Orientations** : `suite_prevue` est la date où la personne revient dans
+  « Suites à donner » (deux semaines par défaut) ; un rendez-vous revient le
+  lendemain. L'export `?sans_noms=1` ne contient que des totaux.
+- **Bénévoles** : même durée pour tous ceux qu'on coche, une ligne par personne.
 - **Papier** : `nouvelle.css` impose à l'impression les couleurs claires et les
   fonds des graphiques. Ce qui ne doit pas sortir porte `no-print` ; sur la
   feuille remise à la personne et le bilan pour un financeur, c'est testé.
@@ -801,7 +816,9 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_questionnaires.py`,
 `tests/test_nouvelle_interface_apprentissages_navigateur.py`,
 `tests/test_nouvelle_interface_finances.py`,
-`tests/test_nouvelle_interface_finances_navigateur.py`.
+`tests/test_nouvelle_interface_finances_navigateur.py`,
+`tests/test_nouvelle_interface_equipe.py`,
+`tests/test_nouvelle_interface_equipe_navigateur.py`.
 
 ### 7.11 Chaque page a sa fiche d'aide
 

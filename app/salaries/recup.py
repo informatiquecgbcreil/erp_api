@@ -38,6 +38,9 @@ from . import bp
 from .commun import erreur, ma_fiche_ou_explication, retour
 
 
+REFUS_SANS_RAISON = "Un refus doit être justifié : écrivez la raison."
+
+
 def _url_mes():
     return url_for("salaries.mes_recuperations")
 
@@ -51,6 +54,133 @@ def _equipe() -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Les gestes, communs à ces pages et à la nouvelle interface
+#
+# Chacun lève ``ValueError`` avec une phrase à montrer telle quelle. Rien
+# n'est validé en base ici, sauf ``noter_heures`` : c'est l'appelant qui
+# décide, pour qu'une réponse à plusieurs demandes passe en entier ou pas du
+# tout.
+# ---------------------------------------------------------------------------
+
+def noter_heures(salarie, jour: date | None, duree: str | None, lien: str | None, motif: str | None) -> HeureSupplementaire:
+    if jour is None:
+        raise ValueError("Indiquez la date à laquelle vous avez fait ces heures.")
+    if jour > date.today() + timedelta(days=1):
+        raise ValueError("On ne déclare pas d'heures supplémentaires à l'avance.")
+    minutes = es.parse_heures(duree)
+    if minutes <= 0:
+        raise ValueError("La durée doit être positive.")
+    session_id, creneau_id = es.lien_agenda_valide(current_user, jour, lien)
+    motif = (motif or "").strip()
+    if not motif and not (session_id or creneau_id):
+        raise ValueError("Précisez pour quoi (un mot suffit), ou choisissez l'activité dans votre agenda.")
+    ligne = HeureSupplementaire(
+        salarie_id=salarie.id, saisi_par_user_id=current_user.id, date_travail=jour,
+        minutes=minutes, motif=motif, session_id=session_id, creneau_id=creneau_id, secteur=salarie.secteur,
+    )
+    db.session.add(ligne)
+    db.session.commit()
+    journaliser("rh.heures_declarees", cible=f"salarie#{salarie.id}",
+                details={"minutes": minutes, "date": jour.isoformat(), "heure_sup_id": ligne.id})
+    return ligne
+
+
+def preparer_demande(salarie, jour: date | None, duree: str | None, motif: str | None) -> DemandeRecuperation:
+    """La demande, en brouillon : elle ne part qu'une fois signée (``soumettre``)."""
+    if jour is None:
+        raise ValueError("Indiquez le jour où vous voulez récupérer.")
+    minutes = es.parse_heures(duree)
+    if minutes <= 0:
+        raise ValueError("La durée doit être positive.")
+    demande = DemandeRecuperation(
+        salarie_id=salarie.id, demandeur_user_id=current_user.id, date_recuperation=jour,
+        minutes=minutes, motif=(motif or "").strip(), statut="brouillon",
+        secteur=salarie.secteur,
+    )
+    db.session.add(demande)
+    db.session.flush()
+    return demande
+
+
+def _signer(demande, contexte: str, signature: str | None):
+    return es.enregistrer_signature(signature, contexte=contexte, objet_type="demande_recuperation", objet_id=demande.id)
+
+
+def soumettre(demande, signature: str | None) -> None:
+    demande.signature_salarie_id = _signer(demande, "recup_soumission", signature).id
+    demande.statut = "soumise"
+    courriels_rh.demande_soumise(demande, current_user)
+
+
+def tracer_demande(demande) -> None:
+    journaliser("rh.recup_demande", cible=f"demande_recuperation#{demande.id}",
+                details={"minutes": demande.minutes, "date": demande.date_recuperation.isoformat(), "statut": demande.statut})
+
+
+def transmettre(demande, refus: bool, commentaire: str, signature: str | None) -> None:
+    """Premier niveau (assistant·e) : transmettre à la direction, ou refuser avec la raison."""
+    if demande.statut != "soumise":
+        raise ValueError("Cette demande n'attend pas de transmission.")
+    if refus and not commentaire:
+        raise ValueError(REFUS_SANS_RAISON)
+    demande.signature_transmission_id = _signer(demande, "recup_refus_relais" if refus else "recup_transmission", signature).id
+    if refus:
+        maintenant = utcnow()
+        demande.statut = "refusee"
+        # Un refus au premier niveau par quelqu'un qui a aussi le pouvoir de
+        # décider (direction) est affiché comme un refus de la direction.
+        demande.refusee_par_relais = not can("recup:decider")
+        demande.commentaire_direction = commentaire
+        demande.decidee_par_user_id = current_user.id
+        demande.decidee_le = maintenant
+        # L'assistant·e a pris la décision : il·elle en a forcément connaissance.
+        demande.notifiee_par_user_id = current_user.id
+        demande.notifiee_le = maintenant
+        demande.decision_par_interesse = es.est_l_interesse(demande, current_user)
+        courriels_rh.demande_refusee_relais(demande, current_user)
+    else:
+        demande.statut = "transmise"
+        demande.transmise_par_user_id = current_user.id
+        demande.transmise_le = utcnow()
+        courriels_rh.demande_transmise(demande, current_user)
+
+
+def tracer_transmission(demande) -> None:
+    """Au journal, une fois la réponse en base (``journaliser`` valide la transaction)."""
+    cible = f"demande_recuperation#{demande.id}"
+    if demande.statut == "refusee":
+        journaliser("rh.recup_auto_decision" if demande.decision_par_interesse else "rh.recup_refus_relais", cible=cible,
+                    details={"decision": "refusee", "niveau": "assistant", "par_l_interesse": demande.decision_par_interesse})
+    else:
+        journaliser("rh.recup_transmise", cible=cible)
+
+
+def decider(demande, accord: bool, commentaire: str, signature: str | None) -> None:
+    """Direction : accepter, ou refuser avec la raison, sans forcément attendre la transmission."""
+    if demande.statut not in es.EN_ATTENTE:
+        raise ValueError("Cette demande n'attend pas de décision.")
+    if not accord and not commentaire:
+        raise ValueError(REFUS_SANS_RAISON)
+    demande.signature_decision_id = _signer(demande, "recup_decision", signature).id
+    demande.statut = "acceptee" if accord else "refusee"
+    demande.commentaire_direction = commentaire or None
+    demande.decidee_par_user_id = current_user.id
+    demande.decidee_le = utcnow()
+    # Décider de sa propre demande reste possible (petite structure, pas
+    # d'autre décideur), mais n'est jamais discret : la demande est marquée,
+    # le journal a une action dédiée, l'accueil de la direction la compte.
+    demande.decision_par_interesse = es.est_l_interesse(demande, current_user)
+    courriels_rh.demande_decidee(demande, current_user)
+
+
+def tracer_decision(demande) -> None:
+    journaliser("rh.recup_auto_decision" if demande.decision_par_interesse else "rh.recup_decision",
+                cible=f"demande_recuperation#{demande.id}",
+                details={"decision": demande.statut, "sans_transmission": demande.transmise_le is None,
+                         "par_l_interesse": demande.decision_par_interesse})
+
+
+# ---------------------------------------------------------------------------
 # Côté salarié
 # ---------------------------------------------------------------------------
 
@@ -59,6 +189,9 @@ def _equipe() -> bool:
 @require_perm("salarie:espace")
 @ma_fiche_ou_explication
 def mes_recuperations(salarie):
+    from app.nouvelle_interface import mon_espace
+    if mon_espace.demandee():
+        return mon_espace.repondre_heures(salarie)
     heures = (HeureSupplementaire.query.filter_by(salarie_id=salarie.id)
               .order_by(HeureSupplementaire.date_travail.desc(), HeureSupplementaire.id.desc()).all())
     demandes = (DemandeRecuperation.query.filter_by(salarie_id=salarie.id)
@@ -82,30 +215,12 @@ def mes_recuperations(salarie):
 @require_perm("salarie:espace")
 @ma_fiche_ou_explication
 def declarer_heures(salarie):
-    jour = es.parse_date(request.form.get("date_travail"))
-    if jour is None:
-        return erreur("Indiquez la date à laquelle vous avez fait ces heures.", _url_mes())
-    if jour > date.today() + timedelta(days=1):
-        return erreur("On ne déclare pas d'heures supplémentaires à l'avance.", _url_mes())
     try:
-        minutes = es.parse_heures(request.form.get("duree"))
-        if minutes <= 0:
-            raise ValueError("La durée doit être positive.")
-        session_id, creneau_id = es.lien_agenda_valide(current_user, jour, request.form.get("lien"))
+        ligne = noter_heures(salarie, es.parse_date(request.form.get("date_travail")), request.form.get("duree"),
+                             request.form.get("lien"), request.form.get("motif"))
     except ValueError as exc:
         return erreur(str(exc), _url_mes())
-    motif = (request.form.get("motif") or "").strip()
-    if not motif and not (session_id or creneau_id):
-        return erreur("Précisez pour quoi (un mot suffit), ou choisissez l'activité dans votre agenda.", _url_mes())
-    ligne = HeureSupplementaire(
-        salarie_id=salarie.id, saisi_par_user_id=current_user.id, date_travail=jour,
-        minutes=minutes, motif=motif, session_id=session_id, creneau_id=creneau_id, secteur=salarie.secteur,
-    )
-    db.session.add(ligne)
-    db.session.commit()
-    journaliser("rh.heures_declarees", cible=f"salarie#{salarie.id}",
-                details={"minutes": minutes, "date": jour.isoformat(), "heure_sup_id": ligne.id})
-    flash(f"{es.format_minutes(minutes)} d'heures supplémentaires enregistrées.", "success")
+    flash(f"{es.format_minutes(ligne.minutes)} d'heures supplémentaires enregistrées.", "success")
     return redirect(_url_mes())
 
 
@@ -114,39 +229,23 @@ def declarer_heures(salarie):
 @require_perm("salarie:espace")
 @ma_fiche_ou_explication
 def demander_recuperation(salarie):
-    jour = es.parse_date(request.form.get("date_recuperation"))
-    if jour is None:
-        return erreur("Indiquez le jour où vous voulez récupérer.", _url_mes())
     try:
-        minutes = es.parse_heures(request.form.get("duree"))
-        if minutes <= 0:
-            raise ValueError("La durée doit être positive.")
+        demande = preparer_demande(salarie, es.parse_date(request.form.get("date_recuperation")),
+                                   request.form.get("duree"), request.form.get("motif"))
     except ValueError as exc:
         return erreur(str(exc), _url_mes())
-    demande = DemandeRecuperation(
-        salarie_id=salarie.id, demandeur_user_id=current_user.id, date_recuperation=jour,
-        minutes=minutes, motif=(request.form.get("motif") or "").strip(), statut="brouillon",
-        secteur=salarie.secteur,
-    )
-    db.session.add(demande)
-    db.session.flush()
     message = "Demande créée en brouillon : signez-la pour l'envoyer."
     if request.form.get("signature_data"):
         try:
-            sig = es.enregistrer_signature(request.form.get("signature_data"), contexte="recup_soumission",
-                                           objet_type="demande_recuperation", objet_id=demande.id)
+            soumettre(demande, request.form.get("signature_data"))
         except ValueError as exc:
             db.session.commit()
             flash(f"Demande gardée en brouillon : {exc}", "warning")
             return redirect(_url_mes())
-        demande.signature_salarie_id = sig.id
-        demande.statut = "soumise"
         message = "Demande signée et envoyée à l'assistant·e de direction."
-        courriels_rh.demande_soumise(demande, current_user)
     db.session.commit()
     courriels_rh.expedier_en_attente()
-    journaliser("rh.recup_demande", cible=f"demande_recuperation#{demande.id}",
-                details={"minutes": minutes, "date": jour.isoformat(), "statut": demande.statut})
+    tracer_demande(demande)
     flash(message, "success")
     return redirect(_url_mes())
 
@@ -168,14 +267,10 @@ def envoyer_demande(salarie, demande_id: int):
         flash("Cette demande est déjà envoyée.", "warning")
         return redirect(_url_mes())
     try:
-        sig = es.enregistrer_signature(request.form.get("signature_data"), contexte="recup_soumission",
-                                       objet_type="demande_recuperation", objet_id=demande.id)
+        soumettre(demande, request.form.get("signature_data"))
     except ValueError as exc:
         db.session.rollback()
         return erreur(str(exc), _url_mes())
-    demande.signature_salarie_id = sig.id
-    demande.statut = "soumise"
-    courriels_rh.demande_soumise(demande, current_user)
     db.session.commit()
     courriels_rh.expedier_en_attente()
     journaliser("rh.recup_soumise", cible=f"demande_recuperation#{demande.id}")
@@ -233,6 +328,9 @@ def demande_detail(demande_id: int):
 def equipe_recuperations():
     if not _equipe():
         abort(403)
+    from app.nouvelle_interface import equipe
+    if equipe.demandee():
+        return equipe.repondre()
     f_salarie = (request.args.get("salarie_id") or "").strip()
     f_statut = (request.args.get("statut") or "").strip()
     f_periode = (request.args.get("periode") or "tout").strip()
@@ -283,11 +381,6 @@ def _corrections_par_origine(origines) -> dict[int, list[HeureSupplementaire]]:
     return resultat
 
 
-def _signer_etape(demande, contexte: str):
-    return es.enregistrer_signature(request.form.get("signature_data"), contexte=contexte,
-                                    objet_type="demande_recuperation", objet_id=demande.id)
-
-
 @bp.route("/equipe/recuperations/<int:demande_id>/transmettre", methods=["POST"])
 @login_required
 @require_perm("recup:transmettre")
@@ -296,47 +389,17 @@ def transmettre_demande(demande_id: int):
     avec une justification. Dans les deux cas l'étape est signée et le
     salarié est prévenu."""
     demande = db.get_or_404(DemandeRecuperation, demande_id)
-    if demande.statut != "soumise":
-        return erreur("Cette demande n'attend pas de transmission.", _url_equipe())
     refus = request.form.get("decision") == "refuser"
-    commentaire = (request.form.get("commentaire") or "").strip()
-    if refus and not commentaire:
-        return erreur("Un refus doit être justifié : écrivez la raison.", _url_equipe())
     try:
-        sig = _signer_etape(demande, "recup_refus_relais" if refus else "recup_transmission")
+        transmettre(demande, refus, (request.form.get("commentaire") or "").strip(), request.form.get("signature_data"))
     except ValueError as exc:
         db.session.rollback()
         return erreur(str(exc), _url_equipe())
-    demande.signature_transmission_id = sig.id
-    if refus:
-        maintenant = utcnow()
-        demande.statut = "refusee"
-        # Un refus au premier niveau par quelqu'un qui a aussi le pouvoir de
-        # décider (direction) est affiché comme un refus de la direction.
-        demande.refusee_par_relais = not can("recup:decider")
-        demande.commentaire_direction = commentaire
-        demande.decidee_par_user_id = current_user.id
-        demande.decidee_le = maintenant
-        # L'assistant·e a pris la décision : il·elle en a forcément connaissance.
-        demande.notifiee_par_user_id = current_user.id
-        demande.notifiee_le = maintenant
-        demande.decision_par_interesse = es.est_l_interesse(demande, current_user)
-        courriels_rh.demande_refusee_relais(demande, current_user)
-    else:
-        demande.statut = "transmise"
-        demande.transmise_par_user_id = current_user.id
-        demande.transmise_le = utcnow()
-        courriels_rh.demande_transmise(demande, current_user)
     db.session.commit()
     courriels_rh.expedier_en_attente()
-    if refus:
-        journaliser("rh.recup_auto_decision" if demande.decision_par_interesse else "rh.recup_refus_relais",
-                    cible=f"demande_recuperation#{demande.id}",
-                    details={"decision": "refusee", "niveau": "assistant", "par_l_interesse": demande.decision_par_interesse})
-        flash("Demande refusée ; le salarié est prévenu avec votre justification.", "success")
-    else:
-        journaliser("rh.recup_transmise", cible=f"demande_recuperation#{demande.id}")
-        flash("Demande transmise à la direction ; le salarié est prévenu.", "success")
+    tracer_transmission(demande)
+    flash("Demande refusée ; le salarié est prévenu avec votre justification." if refus
+          else "Demande transmise à la direction ; le salarié est prévenu.", "success")
     return retour(_url_equipe())
 
 
@@ -348,33 +411,15 @@ def decider_demande(demande_id: int):
     obligatoire). Elle peut décider sans attendre la transmission (absence de
     l'assistant·e). Le salarié et l'assistant·e sont prévenus."""
     demande = db.get_or_404(DemandeRecuperation, demande_id)
-    if demande.statut not in es.EN_ATTENTE:
-        return erreur("Cette demande n'attend pas de décision.", _url_equipe())
     accord = request.form.get("decision") == "accepter"
-    commentaire = (request.form.get("commentaire") or "").strip()
-    if not accord and not commentaire:
-        return erreur("Un refus doit être justifié : écrivez la raison.", _url_equipe())
     try:
-        sig = _signer_etape(demande, "recup_decision")
+        decider(demande, accord, (request.form.get("commentaire") or "").strip(), request.form.get("signature_data"))
     except ValueError as exc:
         db.session.rollback()
         return erreur(str(exc), _url_equipe())
-    demande.signature_decision_id = sig.id
-    demande.statut = "acceptee" if accord else "refusee"
-    demande.commentaire_direction = commentaire or None
-    demande.decidee_par_user_id = current_user.id
-    demande.decidee_le = utcnow()
-    # Décider de sa propre demande reste possible (petite structure, pas
-    # d'autre décideur), mais n'est jamais discret : la demande est marquée,
-    # le journal a une action dédiée, l'accueil de la direction la compte.
-    demande.decision_par_interesse = es.est_l_interesse(demande, current_user)
-    courriels_rh.demande_decidee(demande, current_user)
     db.session.commit()
     courriels_rh.expedier_en_attente()
-    journaliser("rh.recup_auto_decision" if demande.decision_par_interesse else "rh.recup_decision",
-                cible=f"demande_recuperation#{demande.id}",
-                details={"decision": demande.statut, "sans_transmission": demande.transmise_le is None,
-                         "par_l_interesse": demande.decision_par_interesse})
+    tracer_decision(demande)
     message = "Récupération acceptée." if accord else "Récupération refusée."
     if demande.decision_par_interesse:
         message += " C'est votre propre demande : elle est marquée « décidée par l'intéressé·e » et tracée au journal."

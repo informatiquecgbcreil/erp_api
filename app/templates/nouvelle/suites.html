@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% import "nouvelle/_moi.html" as moi with context %}
+{% block title %}Suites à donner{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi">
+  <header class="ni-bloc"><h1>Partenaires</h1>{{ guichet.onglets(page.onglets, "Partenaires") }}</header>
+  <section class="ni-suite" aria-label="À recontacter"><div><h2>{{ page.titre }}</h2><p>{{ page.sous }}</p></div></section>
+  {% if page.faite %}<div class="ni-fait" role="status"><p><strong>{{ page.faite.dit }}</strong></p>
+    <form method="post" action="{{ url_for('nouvelle.suite_revenir', orientation_id=page.faite.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="avant" value="{{ page.faite.avant }}"><input type="hidden" name="suite" value="{{ page.faite.suite }}"><button class="ni-lien" type="submit">Annuler</button></form></div>{% endif %}
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-ou"><h2 id="ni-ou">Où en sont-elles&nbsp;?</h2>
+      {% if page.lignes %}<ul class="ni-demandes">{% for l in page.lignes %}<li class="ni-demande">
+        <p><strong class="ni-demande__qui">{{ l.qui }}</strong>{% if l.urgent %} <strong>(prioritaire)</strong>{% endif %}<br>{{ l.quoi }}<br><span class="ni-discret">{{ l.quand }}</span></p>
+        {% if page.peut %}<form method="post" action="{{ url_for('nouvelle.suite_repondre', orientation_id=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-suites__choix">{% for cle, nom in page.reponses if cle != 'rdv_pris' %}<button class="ni-puce" type="submit" name="reponse" value="{{ cle }}" formnovalidate aria-label="{{ nom }} : {{ l.qui }}">{{ nom }}</button>{% endfor %}
+            <details class="ni-creer"><summary>Rendez-vous</summary><div class="ni-champs"><label>Quel jour&nbsp;?<input type="date" name="jour" min="{{ page.demain }}" required></label></div>
+              <button class="ni-bouton" type="submit" name="reponse" value="rdv_pris">Noter ce rendez-vous</button></details></div></form>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p>Rien à faire pour le moment. Les personnes que vous orientez reviendront ici à la date choisie.</p>{% endif %}</section>
+    <section class="ni-bloc" aria-labelledby="ni-annee"><h2 id="ni-annee">Depuis janvier</h2>
+      {{ moi.gros(page.chiffres) }}
+      {% if page.demandes %}<div><h3>Ce que les gens demandent</h3>{{ moi.barres(page.demandes) }}</div>{% endif %}</section>
+  </div>
+  {{ f.pied(page.liens) }}
+</div>
+{% endblock %}
