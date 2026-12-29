@@ -65,7 +65,7 @@
       <div class="inline" style="gap:8px; flex-wrap:wrap;">
         <button class="btn ok" type="button" onclick="window.print()">🖨️ Imprimer</button>
         <a class="btn" href="{{ url_for('salles.planning_mensuel', site_id=site.id) }}">Vue mois</a>
-        {% if can('salles:edit') %}
+        {% if can('salles:reserver') %}
           <a class="btn" href="{{ url_for('salles.occuper_form') }}">📌 Occuper une salle</a>
         {% endif %}
       </div>
@@ -138,7 +138,7 @@
                 {% for cellule in ligne.cellules %}
                   <td class="pl-case {% if cellule.jour in feries %}ferie{% elif cellule.jour.weekday() >= 5 %}week-end{% endif %}"
                       data-jour="{{ cellule.jour.strftime('%a %d/%m') }}">
-                    {% if can('salles:edit') %}
+                    {% if can('salles:reserver') %}
                       <a class="pl-ajout no-print"
                          title="Occuper {{ ligne.espace.nom }} le {{ cellule.jour.strftime('%d/%m') }}"
                          aria-label="Occuper {{ ligne.espace.nom }} le {{ cellule.jour.strftime('%d/%m') }}"
@@ -154,7 +154,7 @@
                         <span class="h">{{ ev.occupation.heure_debut }}</span>
                         {{ ev.occupation.titre or ev.occupation.origine_label }}
                         {%- if not ev.direct %} <em>({{ ev.occupation.espace.nom }})</em>{% endif %}
-                        {%- if can('salles:edit') and ev.direct and not ev.occupation.pilotee %}
+                        {%- if can('salles:reserver') and ev.direct and not ev.occupation.pilotee %}
                           <a class="no-print" style="float:right; text-decoration:none; opacity:.5;"
                              title="Lever cette occupation" aria-label="Lever l'occupation « {{ ev.occupation.titre or ev.occupation.origine_label }} »"
                              href="#" onclick="event.preventDefault();
@@ -170,7 +170,7 @@
         </table>
       </div>
 
-      {% if can('salles:edit') %}
+      {% if can('salles:reserver') %}
         <div hidden>
           {% for ligne in lignes %}{% for cellule in ligne.cellules %}{% for ev in cellule.evenements %}
             {%- if ev.direct and not ev.occupation.pilotee %}

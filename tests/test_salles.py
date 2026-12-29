@@ -512,7 +512,7 @@ def test_les_droits_arrivent_sur_une_installation_existante(app):
     from app.rbac import PERMS_AUTO_GRANT, bootstrap_rbac
 
     with app.app_context():
-        codes = ("salles:view", "salles:edit")
+        codes = ("salles:view", "salles:edit", "salles:reserver")
         for code in codes:
             assert code in PERMS_AUTO_GRANT, f"{code} n'atteindrait aucun rôle existant"
 

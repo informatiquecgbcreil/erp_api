@@ -124,11 +124,33 @@ def test_les_droits_et_l_ecran_complet(app, accueil, jeu):  # noqa: F811
         assert "pl-grille" in page and "ni-salles" not in page
 
 
-def test_l_accueil_loue_mais_ne_note_pas_de_reunion(app, jeu):  # noqa: F811
+def test_l_accueil_reserve_et_loue_sans_toucher_aux_batiments(app, jeu):  # noqa: F811
     guichet = _essayer(app, "accueil", None)[0]
-    assert f'name="prendre" value="{jeu["cuisine"]}"' in _libres(guichet, _demande(jeu))
     page = _libres(guichet, _demande(jeu, prendre=jeu["cuisine"]))
+    assert "Réserver la salle" in page and 'value="location"' in page
+    champs = dict(re.findall(r'type="hidden" name="(\w+)" value="([^"]*)"', page))
+    guichet.post("/salles/occuper", data=_demande(jeu, origine="reunion", titre="Équipe", **champs))
+    assert _occupations(app, jeu["cuisine"], jeu["mardi"]) == [("Équipe", "reunion", 840, 960, None)]
+    page = _texte(guichet.get(_planning(jeu)))
+    assert "Fermer une salle pour travaux" in page and "Régler les salles" not in page
+    assert guichet.get("/salles/occuper").status_code == 200
+    for chemin in (f"/salles/site/{jeu['site']}/supprimer", f"/salles/espace/{jeu['cuisine']}/supprimer"):
+        assert guichet.post(chemin).status_code == 403
+    assert guichet.get(f"/salles/site/{jeu['site']}/modifier").status_code == 403
+
+
+def test_louer_sans_le_droit_de_reserver(app, jeu):  # noqa: F811
+    client = _client_droits(app, "salles:view", "locations:view", "locations:edit")
+    client.post("/nouvelle-interface", data={"choix": "nouvelle"})
+    page = _libres(client, _demande(jeu, prendre=jeu["cuisine"]))
     assert "Préparer la location" in page and 'value="location" checked' in page and 'value="reunion"' not in page
+    assert client.post("/salles/occuper", data=_demande(jeu)).status_code == 403
+
+
+def test_qui_gerait_les_salles_les_reserve_toujours(app, jeu):  # noqa: F811
+    """Un rôle réglé à la main avant ce droit n'a que « salles:edit » : rien ne lui est retiré."""
+    client = _client_droits(app, "salles:view", "salles:edit")
+    assert client.get("/salles/occuper").status_code == 200
 
 
 def test_les_conflits_en_lot_disent_comme_un_par_un(app, jeu):  # noqa: F811

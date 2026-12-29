@@ -739,8 +739,10 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   (`services/vacances.py`), jamais écrites dans le code : elles changent selon
   l'académie et chaque année. Non saisies, l'écran le dit au lieu de se taire.
 - **Salles** : `salles.planning` ; la recherche (`nouvelle.salles_libres`)
-  n'écrit rien. Le droit de louer (`locations:edit`) et celui de noter une
-  réunion (`salles:edit`) sont distincts : l'accueil a le premier, pas le second.
+  n'écrit rien. Trois droits distincts : louer (`locations:edit`), poser
+  une réunion ou une fermeture (`salles:reserver`), modifier les bâtiments et
+  les salles (`salles:edit`, qui vaut aussi le précédent). L'accueil a les deux
+  premiers, pas le troisième.
 - **Louer** : le prix et les points à vérifier affichés avant de confirmer sont
   ceux des moteurs (`recalculer`, `controles`) appliqués à un brouillon jamais
   enregistré (`locations.brouillon`). Une salle prise y est refusée d'emblée.

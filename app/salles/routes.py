@@ -614,7 +614,7 @@ def planning_jour():
 
 @bp.route("/blocage", methods=["GET", "POST"])
 @login_required
-@require_perm("salles:edit")
+@require_perm("salles:reserver")
 def blocage_redirection():
     """Ancienne adresse de l'écran, conservée pour les liens déjà partagés.
 
@@ -627,7 +627,7 @@ def blocage_redirection():
 
 @bp.route("/occuper", methods=["GET", "POST"])
 @login_required
-@require_perm("salles:edit")
+@require_perm("salles:reserver")
 def occuper_form():
     """Poser une occupation à la main : « cette salle, ce jour, ce créneau ».
 
@@ -747,7 +747,7 @@ def occuper_form():
 
 @bp.route("/occupation/<int:occupation_id>/supprimer", methods=["POST"])
 @login_required
-@require_perm("salles:edit")
+@require_perm("salles:reserver")
 def occupation_supprimer(occupation_id: int):
     """Lever une indisponibilité posée à la main.
 

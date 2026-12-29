@@ -88,8 +88,8 @@ def recherche(v, site, lundi: date | None = None) -> dict:
     else:
         n = len(libres)
         titre = (f"{n} salles libres" if n > 1 else "Une salle libre" if n else "Aucune salle libre") + f" {quand}"
-    # L'accueil loue des salles sans avoir le droit de noter une réunion ou une fermeture.
-    noter, louer = can("salles:edit"), can("locations:edit")
+    # Deux droits distincts : on peut louer sans noter de réunion, et l'inverse.
+    noter, louer = can("salles:reserver"), can("locations:edit")
     natures = [(cle, nom) for cle, nom in NATURES if (louer if cle == "location" else noter)]
     decrire = lambda e: {"id": e.id, "nom": noms[e.id], "places": e.capacite_affichee}  # noqa: E731
     return {
@@ -157,7 +157,7 @@ def _note(site) -> dict | None:
         return None
     return {"titre": o.titre or o.origine_label, "note": o.note or "", "agenda": o.pilotee,
             "detail": f"{_majuscule(jour_en_toutes_lettres(o.date_jour))}, de {heure(o.minute_debut)} à {heure(o.minute_fin)}, {o.espace.nom}",
-            "liberer": url_for("salles.occupation_supprimer", occupation_id=o.id) if can("salles:edit") and not o.pilotee else ""}
+            "liberer": url_for("salles.occupation_supprimer", occupation_id=o.id) if can("salles:reserver") and not o.pilotee else ""}
 
 
 def page(site, donnees=None, v=None) -> dict:
@@ -171,7 +171,7 @@ def page(site, donnees=None, v=None) -> dict:
     ateliers, locations = _sources(toutes.values())
     dimanche = any(c["evenements"] for li in donnees["lignes"] for c in li["cellules"] if c["jour"].weekday() == 6)
     jours = donnees["jours"] if dimanche else donnees["jours"][:6]
-    noter = can("salles:edit")
+    noter = can("salles:reserver")
     peut = noter or can("locations:edit")
 
     lignes = []
@@ -195,6 +195,7 @@ def page(site, donnees=None, v=None) -> dict:
              ("Imprimer la semaine", url_for(PAGE, semaine=lundi.isoformat(), impression=1, **ici))]
     if noter:
         liens.append(("Fermer une salle pour travaux", url_for("salles.occuper_form", jour=max(lundi, aujourd_hui).isoformat())))
+    if can("salles:edit"):
         liens.append(("Régler les salles", url_for("salles.index")))
     if can("salles:tarifs"):
         liens.append(("Tarifs", url_for("salles.tarifs")))
