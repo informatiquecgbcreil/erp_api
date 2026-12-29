@@ -1,0 +1,5 @@
+{#- Les morceaux de « Préparer un questionnaire » que le serveur redessine. Les
+    questions ne reviennent qu'après un geste : sinon, le champ où l'on tape serait remplacé. -#}
+{% import "nouvelle/_questionnaire_parts.html" as parts with context %}
+{% if questions_aussi %}<div data-ni-part="questions">{{ parts.questions() }}</div>{% endif %}
+<div data-ni-part="apercu">{{ parts.apercu() }}</div>

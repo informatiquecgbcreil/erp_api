@@ -612,6 +612,9 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   (`app/rbac.py`) pour être accordée automatiquement aux rôles voulus sur
   une production existante — sinon personne ne l'a et la fonctionnalité
   est morte à la mise à jour.
+- Donner à un rôle une permission **qui existe déjà** demande le gabarit du
+  rôle **et** une migration : les gabarits ne sont pas réappliqués aux rôles en
+  place (voir `b4e9a2d7f3c8_animateur_questionnaires.py`).
 - **Voir n'est pas modifier** : une page ouverte avec un droit `:view` qui
   accepte aussi un envoi (`POST`) contrôle le droit `:edit` à l'intérieur, et
   masque ses formulaires aux autres.
@@ -651,8 +654,8 @@ et faire tourner `tests/test_agenda_ics.py` après toute modification.
 
 Tout passe par `app/services/acquis.py`.
 
-- **Une seule échelle** : 0 non acquis, 1 en cours (avec aide), 2 acquis
-  (seul), 3 expert. Un écran qui affiche ses propres libellés fausse le bilan.
+- **Une seule échelle** : 0 découvre, 1 avec de l'aide, 2 sait le faire,
+  3 peut l'expliquer (« acquis » dans un bilan = 2 ou 3). Un écran qui affiche ses propres libellés fausse le bilan.
 - **Une saisie passe par `poser_evaluation`** : elle ne touche pas une ligne
   inchangée (l'évaluateur reste le bon) et n'écrase pas le point de départ.
 - **Bilan** : une personne ne compte que si une même compétence a été évaluée
@@ -756,6 +759,18 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
 - **Relances** : reliées par `#<cotisation>` ou `#b<bulletin>` dans le titre du
   rappel. Changer ce titre, c'est perdre la date affichée dans la liste.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
+- **Apprentissages** : les niveaux s'enregistrent un par un
+  (`/apprentissages/seance/<id>/niveau`), jamais pour une personne absente ou
+  une compétence non travaillée. Une séance est « à évaluer » si son atelier a
+  des compétences choisies : sinon, un atelier qui n'évalue pas serait
+  éternellement en retard. « Autre chose » crée la compétence dans la liste
+  « Ajoutées pendant une séance », une seule fois par nom.
+- **Questionnaires** : un geste (ajouter, monter, enlever) redessine l'écran
+  sans rien écrire en base ; seul « Enregistrer » écrit, d'un bloc. Dès le
+  premier avis, les questions sont verrouillées, côté serveur aussi.
+- **Papier** : `nouvelle.css` impose à l'impression les couleurs claires et les
+  fonds des graphiques. Ce qui ne doit pas sortir porte `no-print` ; sur la
+  feuille remise à la personne et le bilan pour un financeur, c'est testé.
 
 Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_navigateur.py`,
@@ -771,7 +786,10 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_salles.py`,
 `tests/test_nouvelle_interface_locations.py`,
 `tests/test_nouvelle_interface_salles_navigateur.py`,
-`tests/test_nouvelle_interface_caisse.py`.
+`tests/test_nouvelle_interface_caisse.py`,
+`tests/test_nouvelle_interface_apprentissages.py`,
+`tests/test_nouvelle_interface_questionnaires.py`,
+`tests/test_nouvelle_interface_apprentissages_navigateur.py`.
 
 ### 7.11 Chaque page a sa fiche d'aide
 
@@ -806,6 +824,15 @@ Un avis sans aucune réponse n'est plus enregistré. Ceux que la tablette a cré
 avant décembre 2026 (changer de questionnaire dans le menu en envoyait un)
 restent en base mais ne comptent nulle part : tout nouveau comptage d'avis doit
 filtrer avec `avis_rempli()`.
+
+**Avant et après.** `comparer_avant_apres` (`app/questionnaires/stats.py`) ne
+compare que les mêmes personnes, sur la même question, à deux jours différents.
+Le jour est celui de la séance, pas de la saisie : des feuilles papier se
+recopient souvent le même après-midi.
+
+**La tablette** (`app/static/kiosk-avis.js`) montre une question par écran et
+la lit avec la voix de l'appareil : rien n'est envoyé à un service extérieur.
+Sans JavaScript, toutes les questions restent sur la même page.
 
 ### 7.13 L'analyse détaillée : lire une fois, n'envoyer que l'onglet ouvert
 

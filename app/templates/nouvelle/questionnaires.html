@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_apprendre.html" as a with context %}
+{% block title %}Questionnaires{% endblock %}
+{% block body %}
+{% set q = page.q %}
+<div class="ni-page ni-questionnaires">
+  <header class="ni-bloc no-print"><h1>Questionnaires</h1>
+    <div class="ni-tete">{{ guichet.onglets(page.onglets, "Apprentissages") }}
+      {% if page.peut_editer %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('questionnaires.create') }}">Nouveau questionnaire</a>{% endif %}</div></header>
+  <div class="ni-deux">
+    <div class="ni-colonne no-print">
+      <section class="ni-bloc">
+        <h2>{{ 'Les questionnaires arrêtés' if page.arretes else 'Les questionnaires' }}</h2>
+        {% if page.arretes %}<p><a class="ni-lien" href="{{ url_for('questionnaires.index') }}">Voir ceux qui servent</a></p>{% endif %}
+        {% if page.liste %}<ul class="ni-trouvees">{% for l in page.liste %}
+          <li><a href="{{ l.lien }}"{% if l.ici %} aria-current="true"{% endif %}><span><strong>{{ l.nom }}</strong><span>{{ l.pour }}</span></span><span>{{ l.etat }}</span></a></li>{% endfor %}</ul>
+        {% elif page.arretes %}<p>Aucun questionnaire arrêté.</p>
+        {% else %}<p>Aucun questionnaire pour le moment.{% if page.peut_editer %} Partez d'un modèle : quatre questions suffisent pour commencer.{% endif %}</p>{% endif %}
+      </section>
+      {% if q and q.actif and (q.tablette or q.avec) %}
+      <section class="ni-suite" aria-labelledby="ni-repondre"><h2 id="ni-repondre">Faire répondre</h2>
+        {% if q.seances %}
+        <form method="{{ 'post' if q.tablette else 'get' }}" action="{{ url_for('nouvelle.questionnaire_faire_repondre', questionnaire_id=q.id) if q.tablette else '' }}" class="ni-bloc">
+          {% if q.tablette %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+          <fieldset class="ni-groupe"><legend>«&nbsp;{{ q.nom }}&nbsp;», à quelle séance&nbsp;?</legend><div class="ni-choix ni-choix--lignes">
+            {% for s in q.seances %}<label><input type="radio" name="session_id" value="{{ s.id }}" required{% if s.ici %} checked{% endif %}{% if q.avec %} data-ni-avec="{{ url_for('questionnaires.respond', session_id=s.id, questionnaire_id=q.id) }}"{% endif %}>{{ s.nom }}</label>{% endfor %}</div></fieldset>
+          {% if q.tablette %}<div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit" name="moyen" value="tablette">Ouvrir sur la tablette</button>
+            <button class="ni-bouton" type="submit" name="moyen" value="code">Afficher le code à scanner</button></div>{% endif %}
+          {% if q.avec %}<p><a class="ni-lien" data-ni-lien-avec href="{{ url_for('questionnaires.respond', session_id=q.seances[0].id, questionnaire_id=q.id) }}">Le remplir avec la personne</a></p>{% endif %}
+        </form>
+        {% else %}<p>Aucune séance ne correspond, une semaine avant ou après aujourd'hui. Ouvrez la séance voulue depuis «&nbsp;Séances&nbsp;», puis «&nbsp;Évaluer le groupe&nbsp;».</p>{% endif %}
+      </section>
+      {% endif %}
+    </div>
+    {% if q %}
+    <section class="ni-choisies ni-reponses" aria-labelledby="ni-resultat">
+      <div><p>{{ q.nom }}</p><h2 class="ni-reponses__titre" id="ni-resultat">{{ q.titre }}</h2>{% if q.sous %}<p class="ni-grande-phrase">{{ q.sous }}</p>{% endif %}</div>
+      {% if q.duo %}
+      <div class="ni-bloc">
+        <p class="ni-legende ni-legende--ronds"><span class="ni-legende__vide">Avant</span><span>Après</span></p>
+        {% for d in q.duo %}<div class="ni-haltere"><p><span>{{ d.nom }}</span><strong>{{ d.dit }}</strong></p>
+          <div class="ni-haltere__ligne" aria-hidden="true" style="--a:{{ d.a }}%;--b:{{ d.b }}%;--de:{{ d.de }}%;--large:{{ d.large }}%"><i></i><b></b><span></span></div></div>{% endfor %}
+        <p class="ni-haltere__bornes"><span>1, pas du tout</span><span>5, tout à fait</span></p>
+      </div>
+      {% elif q.attend_deux %}<p class="ni-prevenir">La comparaison s'affichera quand une même personne aura répondu deux jours différents, en choisissant son nom.</p>{% endif %}
+      {% if q.nb %}
+      {% if q.duo %}<details class="ni-creer"><summary>Voir toutes les réponses</summary><div class="ni-reponses__blocs">{% else %}<div class="ni-reponses__blocs">{% endif %}
+        {% for k in q.blocs %}
+        <div class="ni-bloc"><h3>{{ 'Avec leurs mots : ' if k.mots }}{{ k.nom }}</h3>
+          {% if k.note %}<p>{{ k.note }}</p>{% endif %}{% if k.plusieurs %}<p>{{ k.nb }} {{ 'personnes ont' if k.nb > 1 else 'personne a' }} répondu, plusieurs choix possibles</p>{% endif %}
+          {% if k.barres %}<ul class="ni-rangs">{% for b in k.barres %}<li><span>{{ b.nom }}</span><span class="ni-rangs__piste" aria-hidden="true"><span style="--part:{{ b.part }}"></span></span><strong>{{ b.nb }}</strong></li>{% endfor %}</ul>{% endif %}
+          {% for m in k.mots %}<p class="ni-grande-phrase">«&nbsp;{{ m }}&nbsp;»</p>{% endfor %}{% if k.autres %}<details class="ni-creer"><summary>Et {{ k.autres | length }} autre{{ 's' if k.autres | length > 1 }}</summary>{% for m in k.autres %}<p class="ni-grande-phrase">«&nbsp;{{ m }}&nbsp;»</p>{% endfor %}</details>{% endif %}
+          {% if k.refus %}<p class="ni-discret">{{ k.refus }} {{ 'personnes ne souhaitent' if k.refus > 1 else 'personne ne souhaite' }} pas répondre</p>{% endif %}</div>
+        {% endfor %}
+      </div>{% if q.duo %}</details>{% endif %}
+      {% else %}<p class="ni-grande-phrase">Les réponses s'afficheront ici dès la première personne.</p>{% endif %}
+      <div class="ni-gestes no-print">
+        {% if q.rempli and q.peut_copier %}<form method="post" action="{{ url_for('questionnaires.duplicate', questionnaire_id=q.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple"><button class="ni-bouton" type="submit">Refaire une version</button></form>
+        {% elif q.peut_modifier %}<a class="ni-bouton" href="{{ url_for('questionnaires.edit', questionnaire_id=q.id) }}">Modifier les questions</a>{% endif %}
+        {% if q.nb %}<button class="ni-bouton" type="button" onclick="window.print()">Imprimer</button>{% endif %}
+        {% if q.excel %}<a class="ni-bouton" href="{{ url_for('questionnaires.export_xlsx', questionnaire_id=q.id) }}">Excel</a>{% endif %}
+      </div>
+      {% if q.rempli and q.peut_copier %}<p class="no-print">Des personnes ont répondu : ces questions ne changent plus. «&nbsp;Refaire une version&nbsp;» en crée une copie, que vous modifiez.</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+  <div class="ni-bloc no-print">
+    {% if q and (q.peut_modifier or q.peut_supprimer) %}
+    <details class="ni-creer"><summary>Ranger «&nbsp;{{ q.nom }}&nbsp;»</summary>
+      <div class="ni-bloc">
+        <div class="ni-gestes">
+          {% if q.peut_modifier %}{% if q.rempli %}<a class="ni-bouton" href="{{ url_for('questionnaires.edit', questionnaire_id=q.id) }}">Changer le nom ou les ateliers</a>{% endif %}
+          <form method="post" action="{{ url_for('nouvelle.questionnaire_arreter', questionnaire_id=q.id, quoi='arreter' if q.actif else 'reprendre') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-bouton" type="submit">{{ 'Arrêter de le proposer' if q.actif else 'Le proposer de nouveau' }}</button></form>{% endif %}
+          {% if q.peut_copier and not q.rempli %}<form method="post" action="{{ url_for('questionnaires.duplicate', questionnaire_id=q.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple"><button class="ni-bouton" type="submit">Dupliquer</button></form>{% endif %}
+        </div>
+        {% if q.peut_supprimer %}
+        <details class="ni-creer"><summary>Supprimer</summary><form method="post" action="{{ url_for('nouvelle.questionnaire_supprimer', questionnaire_id=q.id) }}" class="ni-bloc">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="nb" value="{{ q.partout }}">
+          <p><strong>{{ q.perte }}</strong>{% if q.partout and q.actif %} Pour garder les réponses, arrêtez plutôt de le proposer.{% endif %}</p>
+          <div class="ni-gestes"><button class="ni-bouton" type="submit">Supprimer pour toujours</button></div></form></details>{% endif %}
+      </div></details>
+    {% endif %}
+    {{ a.pied(([("Questionnaires arrêtés : " ~ page.nb_arretes, url_for("questionnaires.index", arretes=1))] if page.nb_arretes and not page.arretes else [])
+              + [("Écran complet", url_for("questionnaires.statistiques", questionnaire_id=q.id, vue="complete") if q else url_for("questionnaires.index", vue="complete"))]) }}
+  </div>
+</div>
+{{ a.script() }}
+{% endblock %}

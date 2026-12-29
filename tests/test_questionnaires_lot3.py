@@ -109,7 +109,9 @@ def test_duplication(app, admin_client, questionnaire_avec_reponses):
             url = url_for("questionnaires.duplicate", questionnaire_id=qid)
     admin_client.post(url, follow_redirects=True)
     with app.app_context():
-        copie = Questionnaire.query.filter(Questionnaire.nom.like("%(copie)%")).first()
+        # La copie de CE questionnaire : d'autres tests en laissent aussi en base.
+        nom = db.session.get(Questionnaire, qid).nom
+        copie = Questionnaire.query.filter_by(nom=f"{nom} (copie)").first()
         assert copie is not None
         assert copie.is_active is False
         assert copie.type_questionnaire == "satisfaction"
@@ -125,9 +127,12 @@ def test_comparaison_avant_apres(app):
     from app.questionnaires.stats import compute_projet_comparison
 
     with app.app_context():
+        from app.models import Participant
+
         suf = uuid.uuid4().hex[:6]
         proj = Projet(nom=f"Impact {suf}", secteur="Numérique")
-        db.session.add(proj)
+        personne = Participant(nom=f"Compare{suf}", prenom="T")
+        db.session.add_all([proj, personne])
         db.session.flush()
 
         def _make(typ, note):
@@ -137,7 +142,7 @@ def test_comparaison_avant_apres(app):
             q_s = Question(questionnaire_id=q.id, label="Confiance", kind="scale", position=1)
             db.session.add(q_s)
             db.session.flush()
-            grp = QuestionnaireResponseGroup(questionnaire_id=q.id)
+            grp = QuestionnaireResponseGroup(questionnaire_id=q.id, participant_id=personne.id)
             db.session.add(grp)
             db.session.flush()
             db.session.add(QuestionResponse(response_group_id=grp.id, question_id=q_s.id, value_number=note))
@@ -152,6 +157,83 @@ def test_comparaison_avant_apres(app):
         assert comp["moy_avant"] == 2.0
         assert comp["moy_apres"] == 4.0
         assert comp["evolution"] == 2.0
+        assert comp["nb_personnes"] == 1
+
+
+def _repondre(q, question, note, *, participant_id=None, jour=None):
+    from app.extensions import db
+    from app.models import QuestionnaireResponseGroup, QuestionResponse
+
+    g = QuestionnaireResponseGroup(questionnaire_id=q.id, participant_id=participant_id, secteur="Numérique",
+                                   **({"created_at": jour} if jour else {}))
+    db.session.add(g)
+    db.session.flush()
+    db.session.add(QuestionResponse(response_group_id=g.id, question_id=question.id, value_number=note))
+
+
+def test_un_seul_questionnaire_rempli_deux_fois(app):
+    """« Avant et après » : la première réponse et la dernière, un autre jour."""
+    from datetime import datetime
+
+    from app.extensions import db
+    from app.models import Participant, Question, Questionnaire
+    from app.questionnaires.stats import bilan_avant_apres
+
+    with app.app_context():
+        suf = uuid.uuid4().hex[:6]
+        q = Questionnaire(nom=f"Aise {suf}", type_questionnaire="avant_apres")
+        gens = [Participant(nom=f"{n}{suf}", prenom="T") for n in "ABC"]
+        db.session.add_all([q, *gens])
+        db.session.flush()
+        question = Question(questionnaire_id=q.id, label="Je me sens à l'aise", kind="scale")
+        db.session.add(question)
+        db.session.flush()
+        for pid, note, jour in ((gens[0].id, 2, datetime(2006, 9, 1, 10)), (gens[0].id, 3, datetime(2006, 12, 1, 10)),
+                                (gens[0].id, 5, datetime(2007, 6, 1, 10)), (gens[1].id, 1, datetime(2006, 9, 1, 10)),
+                                # Deux fois le même jour : ce n'est pas un « après ».
+                                (gens[2].id, 1, datetime(2006, 9, 1, 10)), (gens[2].id, 5, datetime(2006, 9, 1, 16)),
+                                (None, 1, datetime(2007, 6, 1, 10))):
+            _repondre(q, question, note, participant_id=pid, jour=jour)
+        db.session.commit()
+        b = bilan_avant_apres(Questionnaire.id == q.id)
+        assert (b["nb_personnes"], b["moy_avant"], b["moy_apres"], b["evolution"]) == (1, 2.0, 5.0, 3.0)
+
+
+def test_une_question_deja_remplie_ne_s_efface_plus(app, admin_client, questionnaire_avec_reponses):
+    """Retirer la question supprimait sans le dire toutes ses réponses."""
+    from app.extensions import db
+    from app.models import Question, QuestionResponse
+
+    qid, question = questionnaire_avec_reponses["qid"], questionnaire_avec_reponses["scale_id"]
+    r = admin_client.post(f"/questionnaires/questions/{question}/delete", follow_redirects=True)
+    assert "leurs réponses seraient perdues" in r.get_data(as_text=True)
+    admin_client.post(f"/questionnaires/{qid}/questions/new", data={"label": "Une de plus", "kind": "text"})
+    with app.app_context():
+        assert db.session.get(Question, question) is not None
+        assert QuestionResponse.query.filter_by(question_id=question).count() == 3
+        assert Question.query.filter_by(questionnaire_id=qid).count() == 3
+    page = admin_client.get(f"/questionnaires/{qid}/edit").get_data(as_text=True)
+    assert "les questions ne changent plus" in page and "Faire une copie" in page
+    assert "/questions/new" not in page and f"/questions/{question}/delete" not in page
+
+
+def test_une_question_sans_reponse_s_enleve_toujours(app, admin_client):
+    from app.extensions import db
+    from app.models import Question, Questionnaire, QuestionnaireResponseGroup
+
+    with app.app_context():
+        q = Questionnaire(nom=f"Neuf {uuid.uuid4().hex[:6]}")
+        db.session.add(q)
+        db.session.flush()
+        question = Question(questionnaire_id=q.id, label="À retirer", kind="text")
+        # Un ancien envoi vide ne verrouille rien : personne n'a répondu.
+        db.session.add_all([question, QuestionnaireResponseGroup(questionnaire_id=q.id)])
+        db.session.commit()
+        qid, numero = q.id, question.id
+    assert f"/questions/{numero}/delete" in admin_client.get(f"/questionnaires/{qid}/edit").get_data(as_text=True)
+    admin_client.post(f"/questionnaires/questions/{numero}/delete")
+    with app.app_context():
+        assert db.session.get(Question, numero) is None
 
 
 def test_creation_avec_type_et_projet(app, admin_client):

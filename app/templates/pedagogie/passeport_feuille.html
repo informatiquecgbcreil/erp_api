@@ -15,46 +15,6 @@
     {% if vue_partielle %}<p class="muted">Cette feuille reprend les évaluations et les phrases de vos séances. Celles d’un autre secteur n’y figurent pas.</p>{% endif %}
   </div>
 
-  <article class="feuille">
-    <header class="feuille__tete">
-      <div>{% with logo_plaque = true %}{% include "_logo_structure.html" %}{% endwith %}<div>{{ structure }}</div><h1>Mon passeport</h1></div>
-      <div><strong style="font-size:24px;">{{ participant.prenom }} {{ participant.nom }}</strong>{% if premiere %}<div>Ma première séance : {{ premiere.strftime('%d/%m/%Y') }}</div>{% endif %}</div>
-    </header>
-    <div class="feuille__corps">
-      {% if reussites %}
-      <section>
-        <h2>{{ 'Mes réussites' if reussites|length > 1 else 'Ma réussite' }}</h2>
-        <div class="tampons">
-          {% for r in reussites %}
-            <div class="tampon"><span>{{ niveaux[2].personne }}</span><strong>{{ r.competence.nom }}</strong><span>{{ r.acquis_le.strftime('%d/%m/%Y') }}</span></div>
-          {% endfor %}
-        </div>
-      </section>
-      {% endif %}
-      <section>
-        <h2>Où j’en suis aujourd’hui</h2>
-        {% for r in lignes %}
-          <div class="feuille__ligne">
-            <strong>{{ r.competence.nom }}</strong>
-            <div class="feuille__cases" aria-hidden="true">{% for n in niveaux %}<i {% if n.valeur <= r.actuel %}class="plein"{% endif %}></i>{% endfor %}</div>
-            <div><strong style="color:var(--f);">{{ niveaux[r.actuel].personne }}</strong>
-              {% if r.depart is not none and r.depart != r.actuel %}<div style="font-size:14px;">Au début : {{ niveaux[r.depart].personne|lower }}</div>{% endif %}</div>
-          </div>
-        {% else %}
-          <p>Mon parcours commence. Cette page se remplira au fil des séances.</p>
-        {% endfor %}
-      </section>
-      {% if paroles or observations or place %}
-      <div class="feuille__duo">
-        {% if paroles %}<section class="feuille__bloc"><h2>Mes mots</h2>{% for n in paroles %}<p class="grand">« {{ n.contenu.strip('«» ') }} »</p>{% if n.created_at %}<p style="font-size:14px;">{{ n.created_at.strftime('%d/%m/%Y') }}</p>{% endif %}{% endfor %}</section>{% endif %}
-        {% if place %}<section class="feuille__bloc bleu"><h2>Ma place ici</h2><p class="grand">{{ place }}</p></section>{% endif %}
-        {% if observations %}<section class="feuille__bloc bleu"><h2>Ce que l’équipe a remarqué</h2>{% for n in observations %}<p style="margin-top:4px;">{{ n.contenu }}</p>{% endfor %}</section>{% endif %}
-      </div>
-      {% endif %}
-      {% if suite %}<section class="feuille__bloc cadre"><h2>La suite, choisie ensemble</h2><p style="font-size:19px;">{{ suite.contenu }}</p></section>{% endif %}
-      <div class="feuille__sign"><div>Ma signature</div><div>Pour l’équipe</div></div>
-      <p style="font-size:13px;">Feuille du {{ aujourd_hui.strftime('%d/%m/%Y') }}. Elle décrit ce qui a été observé pendant les activités. Ce n’est pas un diplôme.</p>
-    </div>
-  </article>
+  {% include "pedagogie/_feuille.html" %}
 </div>
 {% endblock %}

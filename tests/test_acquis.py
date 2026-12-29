@@ -78,7 +78,7 @@ def test_la_seance_enregistre_niveaux_et_phrases(app, admin_client, monde):
     a, b = m.personne("Durand"), m.personne("Benali")
     m.evaluer(a, m.c_mail, JAN, 1)
     page = _lire(admin_client, _seance(m, MARS))
-    assert "La dernière fois : en cours" in page and "Première évaluation" in page
+    assert "La dernière fois : avec de l’aide" in page and "Première évaluation" in page
     r = admin_client.post(_seance(m, MARS), data={
         f"etat_{a}_{m.c_mail}": "2", f"etat_{b}_{m.c_souris}": "1", "competence": m.c_souris,
         f"phrase_{a}": "J'ai écrit à mon petit-fils", f"lecteur_{a}": "parole",
@@ -137,7 +137,7 @@ def test_la_meme_echelle_partout(app, admin_client, monde):
     for url in (_seance(m, MARS), f"/activite/session/{m.seances[MARS]}/emargement",
                 f"/pedagogie/participant/{a}/passeport"):
         page = _lire(admin_client, url)
-        assert all(mot in page for mot in ("Non acquis", "En cours", "Acquis", "Expert")), url
+        assert all(mot in page for mot in ("Découvre", "Avec de l’aide", "Sait le faire", "Peut l’expliquer")), url
         assert "Fait avec aide" not in page and "Réalisé avec aide" not in page, url
 
 

@@ -27,7 +27,6 @@ from app.models import (
     ObjectifSuivi,
     PresenceActivite,
     Question,
-    Questionnaire,
     QuestionnaireResponseGroup,
     QuestionResponse,
     SessionActivite,
@@ -39,13 +38,14 @@ from app.services.access_scope import seances_du_secteur, sector_filter
 #: À partir de ce niveau, la personne sait faire.
 ACQUIS = 2
 
-#: ``equipe`` : le mot des écrans et des bilans. ``personne`` : celui de la
-#: feuille remise, sans vocabulaire scolaire.
+#: ``equipe`` : le mot des écrans et des bilans, le même que sur la feuille à la
+#: troisième personne. « Non acquis » et « Expert » ne disaient pas ce qu'on
+#: observe ; « acquis » reste le mot des bilans. ``aide`` : comment choisir.
 NIVEAUX = [
-    {"valeur": 0, "equipe": "Non acquis", "personne": "Je découvre", "aide": "Découvre"},
-    {"valeur": 1, "equipe": "En cours", "personne": "J’y arrive avec de l’aide", "aide": "Y arrive avec de l’aide"},
-    {"valeur": 2, "equipe": "Acquis", "personne": "Je sais le faire", "aide": "Sait le faire seul"},
-    {"valeur": 3, "equipe": "Expert", "personne": "Je peux l’expliquer", "aide": "Peut l’expliquer aux autres"},
+    {"valeur": 0, "equipe": "Découvre", "personne": "Je découvre", "aide": "C’est nouveau, ou pas encore réussi"},
+    {"valeur": 1, "equipe": "Avec de l’aide", "personne": "J’y arrive avec de l’aide", "aide": "Y arrive si quelqu’un guide"},
+    {"valeur": 2, "equipe": "Sait le faire", "personne": "Je sais le faire", "aide": "Y arrive sans aide"},
+    {"valeur": 3, "equipe": "Peut l’expliquer", "personne": "Je peux l’expliquer", "aide": "Le montre aux autres"},
 ]
 VALEURS = tuple(n["valeur"] for n in NIVEAUX)
 
@@ -243,37 +243,14 @@ def _premier_et_dernier(lignes, jour):
 
 def _ressentis(pids, du, au) -> list[dict]:
     """Réponses « avant » puis « après » à la même question, par les mêmes personnes."""
+    from app.questionnaires.stats import comparer_avant_apres
+
     if not pids:
         return []
-    paires = defaultdict(lambda: {"avant": {}, "apres": {}})
-    libelles = {}
-    lignes = (db.session.query(QuestionnaireResponseGroup.participant_id, Questionnaire.type_questionnaire,
-                               Question.label, QuestionResponse.value_number)
-              .join(Questionnaire, QuestionnaireResponseGroup.questionnaire_id == Questionnaire.id)
-              .join(QuestionResponse, QuestionResponse.response_group_id == QuestionnaireResponseGroup.id)
-              .join(Question, QuestionResponse.question_id == Question.id)
-              .filter(QuestionnaireResponseGroup.participant_id.in_(pids),
-                      Questionnaire.type_questionnaire.in_(("avant", "apres")),
-                      Question.kind == "scale", QuestionResponse.value_number.isnot(None),
-                      QuestionnaireResponseGroup.created_at >= datetime.combine(du, time.min),
-                      QuestionnaireResponseGroup.created_at < datetime.combine(au + timedelta(days=1), time.min),
-                      sector_filter(QuestionnaireResponseGroup.secteur))
-              .order_by(QuestionnaireResponseGroup.created_at, QuestionnaireResponseGroup.id))
-    for pid, genre, label, valeur in lignes:
-        cle = " ".join((label or "").split()).casefold()
-        libelles.setdefault(cle, label)
-        if genre == "avant":
-            paires[cle]["avant"].setdefault(pid, valeur)   # la première réponse « avant »
-        else:
-            paires[cle]["apres"][pid] = valeur             # la dernière réponse « après »
-    resultat = []
-    for cle, p in paires.items():
-        communs = p["avant"].keys() & p["apres"].keys()
-        if communs:
-            resultat.append({"label": libelles[cle], "nb": len(communs),
-                             "avant": round(sum(p["avant"][i] for i in communs) / len(communs), 1),
-                             "apres": round(sum(p["apres"][i] for i in communs) / len(communs), 1)})
-    return sorted(resultat, key=lambda r: (-r["nb"], r["label"]))
+    return [{cle: r[cle] for cle in ("label", "nb", "avant", "apres")} for r in comparer_avant_apres(
+        QuestionnaireResponseGroup.participant_id.in_(pids),
+        QuestionnaireResponseGroup.created_at >= datetime.combine(du, time.min),
+        QuestionnaireResponseGroup.created_at < datetime.combine(au + timedelta(days=1), time.min))]
 
 
 def _seances_du_bilan(secteur, atelier_id):
@@ -341,7 +318,7 @@ def bilan(du: date, au: date, *, secteur=None, atelier_id=None, avec_questionnai
     effectifs = [len(comptes), len(places), *(c["nb"] for c in competences), *(r["nb"] for r in ressentis)]
     return {
         "du": du, "au": au, "presents": presents, "evalues": len(evalues), "comptes": len(comptes),
-        "une_seule_fois": len(evalues - comptes), "progresses": len(progresses),
+        "une_seule_fois": len(evalues - comptes), "a_revoir": evalues - comptes, "progresses": len(progresses),
         "nb_acquis": len(preuves), "competences": competences, "preuves": preuves,
         "place": {"nb": len(places), "depart": sum(d.niveau >= HART_PARTICIPE for d, _ in places),
                   "fin": sum(f.niveau >= HART_PARTICIPE for _, f in places)} if places else None,

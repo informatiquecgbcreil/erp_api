@@ -196,7 +196,8 @@ ENTREES: dict[str, Entree] = {
                         ("participants.", "nouvelle.personne", "main.hub_publics", "insertion.", "quartiers.")),
     "inscriptions": Entree("Inscriptions", "inscription", ("inscriptions_annuelles.index",),
                            ("inscriptions_annuelles.",)),
-    "apprentissages": Entree("Apprentissages", "livre", ("pedagogie.index",), ("pedagogie.",)),
+    "apprentissages": Entree("Apprentissages", "livre", ("pedagogie.index",),
+                             ("pedagogie.", "activite.evaluation_batch", "questionnaires.", "nouvelle.passeport", "nouvelle.questionnaire")),
     "salles": Entree("Salles", "salle", ("salles.planning",), ("salles.", "nouvelle.salles", "nouvelle.location")),
     "partenaires": Entree("Partenaires", "partenaire", ("partenaires.index",), ("partenaires.",)),
     "paiements": Entree("Paiements", "sac", ("main.impayes", "main.caisse"),
@@ -209,7 +210,7 @@ ENTREES: dict[str, Entree] = {
     "equipe": Entree("Équipe", "equipe", ("main.rh", "salaries.equipe_recuperations"),
                      ("main.rh", "salaries.equipe", "salaries.exports")),
     "bilans": Entree("Bilans", "bilan", ("main.hub_bilans",),
-                     ("main.hub_bilans", "main.documents_exports", "bilans.", "questionnaires.")),
+                     ("main.hub_bilans", "main.documents_exports", "bilans.", "pedagogie.", "questionnaires.", "nouvelle.questionnaire")),
     "comptes": Entree("Comptes", "gens", ("admin.users",), ("admin.user",)),
     "sauvegardes": Entree("Sauvegardes", "bilan", ("admin.sauvegardes",), ("admin.sauvegarde",)),
     "etat": Entree("État", "stats", ("admin.sante_systeme",), ("admin.sante",)),
@@ -269,17 +270,20 @@ def _arrivee(cle: str) -> str | None:
 
 def entrees(user, endpoint: str = "") -> list[dict]:
     """Les entrées du menu de cette personne ; une seule est allumée."""
-    resultat, allumee = [], False
+    resultat, precision = [], []
     for cle in MENUS.get(metier(user), REPLI):
         lien = _arrivee(cle)
         if not lien:
             continue
         entree = ENTREES[cle]
-        actif = not allumee and any(endpoint.startswith(zone) for zone in entree.zones)
-        allumee = allumee or actif
-        resultat.append({"cle": cle, "nom": entree.nom, "icone": entree.icone, "lien": lien, "actif": actif})
+        precision.append(max((len(zone) for zone in entree.zones if endpoint.startswith(zone)), default=0))
+        resultat.append({"cle": cle, "nom": entree.nom, "icone": entree.icone, "lien": lien, "actif": False})
         if len(resultat) == MAX_ENTREES:
             break
+    # La zone la plus précise gagne : « Évaluer le groupe » vit dans les pages des
+    # séances, mais relève d'« Apprentissages » pour qui a cette entrée.
+    if any(precision):
+        resultat[precision.index(max(precision))]["actif"] = True
     return resultat
 
 

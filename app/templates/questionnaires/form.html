@@ -21,6 +21,12 @@
   {% if questionnaire %}
   <div class="section-card compact">
     <div class="table-toolbar"><h2 class="section-title" style="margin:0">Questions</h2></div>
+    {% if verrouille %}
+    <div class="stack" style="margin-bottom:16px;">
+      <p><strong>Des personnes ont déjà répondu : les questions ne changent plus.</strong> Pour les changer, faites une copie. Les réponses déjà reçues restent ici.</p>
+      <form method="post" action="{{ url_for('questionnaires.duplicate', questionnaire_id=questionnaire.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Faire une copie</button></form>
+    </div>
+    {% else %}
     <form method="post" action="{{ url_for('questionnaires.add_question', questionnaire_id=questionnaire.id) }}" class="stack stretch-input" style="margin-bottom:16px;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="form-grid-3">
@@ -32,7 +38,8 @@
       </div>
       <div class="inline-actions"><button class="btn" type="submit">➕ Ajouter</button></div>
     </form>
-    <div class="tablewrap clean"><table><thead><tr><th>Ordre</th><th>Question</th><th>Type</th><th>Obligatoire</th><th style="width:140px;">Actions</th></tr></thead><tbody>{% for q in questions %}<tr><td>{{ q.position }}</td><td><strong>{{ q.label }}</strong>{% if q.options_json %}<div class="muted" style="font-size:12px;">{{ options_map[q.id]|join(" · ") }}</div>{% endif %}</td><td class="muted">{{ dict(question_types).get(q.kind, q.kind) }}</td><td>{% if q.is_required %}<span class="tag">Oui</span>{% else %}—{% endif %}</td><td><form method="post" action="{{ url_for('questionnaires.delete_question', question_id=q.id) }}" onsubmit="return confirm('Supprimer cette question ?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" type="submit">Supprimer</button></form></td></tr>{% else %}<tr><td colspan="5" class="muted">Aucune question.</td></tr>{% endfor %}</tbody></table></div>
+    {% endif %}
+    <div class="tablewrap clean"><table><thead><tr><th>Ordre</th><th>Question</th><th>Type</th><th>Obligatoire</th>{% if not verrouille %}<th style="width:140px;">Actions</th>{% endif %}</tr></thead><tbody>{% for q in questions %}<tr><td>{{ q.position }}</td><td><strong>{{ q.label }}</strong>{% if q.options_json %}<div class="muted" style="font-size:12px;">{{ options_map[q.id]|join(" · ") }}</div>{% endif %}</td><td class="muted">{{ dict(question_types).get(q.kind, q.kind) }}</td><td>{% if q.is_required %}<span class="tag">Oui</span>{% else %}—{% endif %}</td>{% if not verrouille %}<td><form method="post" action="{{ url_for('questionnaires.delete_question', question_id=q.id) }}" onsubmit="return confirm('Supprimer cette question ?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" type="submit">Supprimer</button></form></td>{% endif %}</tr>{% else %}<tr><td colspan="5" class="muted">Aucune question.</td></tr>{% endfor %}</tbody></table></div>
   </div>
   {% endif %}
 </div>

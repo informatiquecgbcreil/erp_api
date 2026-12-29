@@ -1376,6 +1376,8 @@ QUESTIONNAIRE_TYPES = [
     ("satisfaction", "Satisfaction"),
     ("avant", "Avant (état initial)"),
     ("apres", "Après (état final)"),
+    # Un seul questionnaire, rempli au début puis à la fin par les mêmes personnes.
+    ("avant_apres", "Avant et après (rempli deux fois)"),
 ]
 QUESTIONNAIRE_TYPES_DICT = dict(QUESTIONNAIRE_TYPES)
 
@@ -2345,7 +2347,7 @@ class Evaluation(db.Model):
     competence_id = db.Column(db.Integer, db.ForeignKey("competence.id"), nullable=False)
     session_id = db.Column(db.Integer, db.ForeignKey("session_activite.id"), nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    etat = db.Column(db.Integer, nullable=False, default=0)  # 0=Non acquis, 1=En cours, 2=Acquis, 3=Expert
+    etat = db.Column(db.Integer, nullable=False, default=0)  # échelle : app/services/acquis.py
     date_evaluation = db.Column(db.Date, nullable=False, default=date.today)
     commentaire = db.Column(db.Text, nullable=True)
 

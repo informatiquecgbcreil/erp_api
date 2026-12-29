@@ -1,0 +1,6 @@
+{#- Ce qui change à chaque lettre tapée : renvoyé seul par « passeports_chercher ». -#}
+{% if r.dit %}<p data-ni-trouve>{{ r.dit }}</p>{% else %}<p class="sr-only" data-ni-trouve>{{ r.gens | length }} passeport{{ 's' if r.gens | length > 1 }}</p>{% endif %}
+{% if r.gens %}<ul class="ni-trouvees">
+  {% for g in r.gens %}<li><a href="{{ g.lien }}"><strong>{{ g.nom }}</strong><span>{{ g.dit }}</span></a></li>{% endfor %}
+</ul>{% endif %}
+{% if r.encore %}<p>D'autres personnes correspondent{{ '' if r.une_fois else ' : ajoutez une lettre ou le nom de famille' }}.</p>{% endif %}

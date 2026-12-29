@@ -305,8 +305,8 @@ def test_questionnaires_avant_apres(app, admin_client, seance):
         assert lignes == [{"label": libelle, "nb": 1, "avant": 2.0, "apres": 4.0}]
 
 
-def test_le_depouillement_compte_aussi_les_anonymes(app, seance):
-    """Ce que la fiche d'aide disait à l'envers : cette comparaison-là mélange tout le monde."""
+def test_le_depouillement_ne_compare_que_les_memes_personnes(app, seance):
+    """L'avis sans nom ne fait plus baisser l'« après » : on ignore qui l'a donné."""
     from app.models import Projet
     from app.questionnaires.stats import compute_projet_comparison
 
@@ -328,7 +328,7 @@ def test_le_depouillement_compte_aussi_les_anonymes(app, seance):
                 db.session.add(QuestionResponse(response_group_id=g.id, question_id=question.id, value_number=valeur))
         db.session.commit()
         resultat = compute_projet_comparison(projet)
-        assert (resultat["moy_avant"], resultat["moy_apres"]) == (2, 3)
+        assert (resultat["moy_avant"], resultat["moy_apres"], resultat["nb_personnes"]) == (2, 5, 1)
 
 
 # ---------------------------------------------------------------------

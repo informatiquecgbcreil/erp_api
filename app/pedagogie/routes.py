@@ -208,6 +208,9 @@ def _session_context_suggestions(session, limit: int = 30):
 @require_perm('pedagogie:view')
 def index():
     """Accueil simplifié : Suivi des apprentissages."""
+    from app.nouvelle_interface import apprentissages
+    if apprentissages.demandee():
+        return apprentissages.repondre_page()
     stats = {
         'referentiels': Referentiel.query.count(),
         'competences': Competence.query.count(),
@@ -1350,6 +1353,11 @@ def participant_passeport(participant_id: int):
         .order_by(HartEvaluation.date_evaluation.asc(), HartEvaluation.id.asc())
         .all()
     )
+    apercu = _apercu_passeport(participant, events, current_levels, presence_rows, all_notes, hart_evaluations)
+    from app.nouvelle_interface import apprentissages
+    if apprentissages.passeport_demande():
+        feuille = _feuille(participant_id) if request.args.get("pour") == "personne" else None
+        return apprentissages.repondre_passeport(participant, apercu, hart_evaluations, feuille)
     hart_due = hart_service.evaluation_due(participant_id)
 
     # --- Bénévolat (heures données, pour l'onglet Participation) ---
@@ -1401,7 +1409,7 @@ def participant_passeport(participant_id: int):
         hart_types=HART_TYPES_EVALUATION,
         benevolat=benevolat,
         niveaux=acquis.NIVEAUX,
-        **_apercu_passeport(participant, events, current_levels, presence_rows, all_notes, hart_evaluations),
+        **apercu,
     )
 
 
@@ -1416,6 +1424,8 @@ def _apercu_passeport(participant, events, current_levels, presences, notes, har
     recentes = sorted(notes, key=lambda n: (n.created_at or datetime.datetime.min, n.id), reverse=True)
     return {
         "venues": venues,
+        "seances": [p.session for p in presences if p.session and not p.session.is_deleted and est_venue_reelle(p)
+                    and est_seance_tenue(p.session)],
         "progression": lignes,
         "nb_acquis": sum(ligne["actuel"] >= acquis.ACQUIS for ligne in lignes),
         "nb_acquis_depart": sum((ligne["depart"] or 0) >= acquis.ACQUIS for ligne in lignes),
@@ -1433,7 +1443,12 @@ def _peut_lire_questionnaires():
 @login_required
 @require_perm("pedagogie:view")
 def participant_passeport_feuille(participant_id: int):
-    """La page à imprimer et à remettre à la personne.
+    """La page à imprimer et à remettre à la personne."""
+    return render_template("pedagogie/passeport_feuille.html", **_feuille(participant_id))
+
+
+def _feuille(participant_id: int) -> dict:
+    """Ce que la personne recevra.
 
     N'y figurent que les niveaux, dits avec ses mots, et les notes que
     l'équipe a explicitement partagées. Jamais une note d'équipe.
@@ -1455,8 +1470,7 @@ def participant_passeport_feuille(participant_id: int):
     # remettre à quelqu'un : la place n'est imprimée que si elle est effective.
     place_dite = HART_NIVEAUX_DICT[place.niveau]["habitant"] if place and place.niveau >= acquis.HART_PARTICIPE else ""
     premiere = min((p.session.rdv_date or p.session.date_session for p in _venues(participant_id)), default=None)
-    return render_template(
-        "pedagogie/passeport_feuille.html",
+    return dict(
         participant=participant, lignes=lignes, reussites=reussites, niveaux=acquis.NIVEAUX,
         paroles=[n for n in notes if n.categorie == "temoignage"][:2],
         observations=[n for n in notes if n.categorie not in ("temoignage", "suite")][:3],
@@ -1796,8 +1810,13 @@ def bilan_acquis():
     b = acquis.bilan(du, au, secteur=secteur, atelier_id=atelier_id,
                      avec_questionnaires=_peut_lire_questionnaires())
     from app.secteurs import get_secteurs_filtre
+    from app.nouvelle_interface import apprentissages
+    nouvelle = {}
+    if apprentissages.demandee():
+        nouvelle = {"page": apprentissages.page_bilan(b, secteur=secteur, ateliers=ateliers, atelier=atelier),
+                    "AIDE_PAGE": apprentissages.AIDE_NOUVELLE["bilan_acquis"]}
     return render_template(
-        "pedagogie/bilan_acquis.html", b=b, texte=acquis.paragraphe(b), seuil=acquis.PETIT_GROUPE, niveaux=acquis.NIVEAUX,
+        "nouvelle/bilan_acquis.html" if nouvelle else "pedagogie/bilan_acquis.html", **nouvelle, b=b, texte=acquis.paragraphe(b), seuil=acquis.PETIT_GROUPE, niveaux=acquis.NIVEAUX,
         secteurs=get_secteurs_filtre(SessionActivite.secteur) if can("scope:all_secteurs") else [],
         secteur=secteur, ateliers=ateliers, atelier=atelier,
         structure=current_app.config.get("ORGANIZATION_NAME") or current_app.config.get("APP_NAME") or "")

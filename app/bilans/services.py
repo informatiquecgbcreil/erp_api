@@ -10,6 +10,7 @@ from app.models import Depense, FactureAchat, FactureLigne, LigneBudget, Subvent
 from datetime import date
 from sqlalchemy import extract
 from app.models import SessionActivite
+from app.services.acquis import NIVEAUX
 from app.services.presences_comptees import seance_tenue, venue_reelle
 
 
@@ -711,12 +712,7 @@ def compute_stats_inventaire(year: int, scope: BilansScope) -> Dict[str, object]
 # Bilans lourds (activité + présences + évaluations)
 # ---------------------------------------------------------------------
 
-_ETAT_LABELS = {
-    0: "Non acquis",
-    1: "En cours",
-    2: "Acquis",
-    3: "Expert",
-}
+_ETAT_LABELS = {n["valeur"]: n["equipe"] for n in NIVEAUX}
 
 
 def _compute_bilans_lourds_core(year: int, scope: BilansScope) -> dict:

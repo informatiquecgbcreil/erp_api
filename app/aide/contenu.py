@@ -46,6 +46,66 @@ AIDE_CAISSE = {
 #: Ateliers et salles dans la nouvelle interface : même adresse que l'écran
 #: habituel, dont la fiche parle d'autres boutons.
 AIDE_NOUVELLE = {
+    "apprentissages": {
+        "titre": "Suivre les apprentissages",
+        "resume": "Les séances à évaluer, les passeports, et ce que les personnes ont appris depuis un an.",
+        "etapes": [
+            "Touchez une séance, puis « Évaluer le groupe ».",
+            "Pour une personne en particulier, tapez son nom dans « Ouvrir un passeport ».",
+            "« Voir ces personnes » : elles n'ont été évaluées qu'une fois. Réévaluez-les pour qu'elles comptent dans le bilan.",
+        ],
+        "astuce": "Une séance apparaît une fois l'appel fait, si une compétence a déjà été choisie dans cet atelier. Pour un atelier qui commence, ouvrez « Évaluer une séance d'un autre atelier ». Au bout de deux semaines, une séance commencée passe dans « Évaluées » : les personnes laissées de côté gardent leur niveau.",
+    },
+    "evaluer": {
+        "titre": "Évaluer le groupe",
+        "resume": "Noter où en est chacun, sur ce que vous avez travaillé pendant la séance.",
+        "etapes": [
+            "Touchez ce que vous avez travaillé. « Autre chose » ajoute une compétence qui n'est pas dans la liste.",
+            "Pour chaque personne, touchez un niveau. Un deuxième appui sur le même niveau l'efface.",
+            "Quelque chose à raconter ? « Une phrase », puis dites qui pourra la lire.",
+        ],
+        "astuce": "Les niveaux s'enregistrent tout seuls, il n'y a rien à valider ; une phrase, elle, se garde avec son bouton. N'évaluez que ce que vous avez vu : les autres gardent leur niveau d'avant. « Sait le faire » veut dire seul, sans aide. C'est à partir de là que la compétence est acquise dans le bilan.",
+    },
+    "passeport": {
+        "titre": "Le passeport d'une personne",
+        "resume": "Ce qu'elle a appris, ses mots, sa place au centre et la suite.",
+        "etapes": [
+            "« Ce que la personne recevra » montre sa feuille, avant de l'imprimer.",
+            "Pour sa place au centre, touchez une marche, puis « Placer sur la marche ». Rien n'est changé avant.",
+            "« Ajouter une phrase » : choisissez si elle reste dans l'équipe ou si elle va sur sa feuille.",
+        ],
+        "astuce": "Écrivez la suite avec la personne : c'est ce qu'elle emportera. Une note réservée à l'équipe n'est jamais imprimée, mais la personne a le droit de demander à la lire. Écrivez-la en y pensant.",
+    },
+    "bilan_acquis": {
+        "titre": "Prouver ce que les personnes ont appris",
+        "resume": "Un résultat à donner à un financeur, avec la façon dont il est calculé.",
+        "etapes": [
+            "Choisissez les dates, puis un atelier ou tous.",
+            "« Qui est compté ? » montre combien de personnes sont venues, et combien entrent dans le résultat.",
+            "« Copier le paragraphe » pour votre rapport, ou « Imprimer pour un financeur ».",
+        ],
+        "astuce": "Seules comptent les personnes évaluées deux fois sur la même compétence : sans point de départ, on ne peut pas parler de progrès. Le tableau des preuves n'est jamais imprimé. Dans un petit groupe, relisez avant d'envoyer : même sans nom, on peut reconnaître quelqu'un.",
+    },
+    "questionnaires": {
+        "titre": "Faire répondre à un questionnaire",
+        "resume": "Choisir un questionnaire, le proposer à une séance, lire les réponses.",
+        "etapes": [
+            "Touchez un questionnaire : ses réponses s'affichent à côté.",
+            "« Faire répondre » : choisissez la séance, puis la tablette ou le code à scanner avec un téléphone.",
+            "Le questionnaire est rempli au début et à la fin ? Demandez aux personnes de choisir leur nom, sinon rien ne peut être comparé.",
+        ],
+        "astuce": "Dès la première réponse, les questions ne changent plus : « Refaire une version » en crée une copie, que vous modifiez. « Ouvrir sur la tablette » ouvre la page publique sur l'appareil que vous avez en main : avant de le prêter, déconnectez-vous de l'application.",
+    },
+    "questionnaire_preparer": {
+        "titre": "Préparer un questionnaire",
+        "resume": "Écrire les questions en voyant ce que la personne verra.",
+        "etapes": [
+            "Partez d'un modèle, puis changez les mots.",
+            "Touchez une question pour choisir comment on y répond, la monter, la descendre ou l'enlever.",
+            "Quand l'aperçu vous convient, « Enregistrer ».",
+        ],
+        "astuce": "Quatre questions suffisent. Lisez-les à voix haute : si vous butez, la personne butera aussi. Une seule idée par question. Rien n'est enregistré avant le bouton.",
+    },
     "atelier": {
         "titre": "Un atelier et ses séances",
         "resume": "Les dates à venir, celles qui ont eu lieu, les inscrits et la fréquentation.",
@@ -221,6 +281,21 @@ AIDE_PAGES: dict[str, dict] = {
             "« Noter une relance » écrit la date dans la liste et la rappelle dans « À traiter » deux semaines plus tard. L'application n'envoie rien : c'est à vous d'appeler ou d'écrire.",
         ],
         "astuce": "Erreur de saisie ? Ouvrez la fiche complète de la personne : chaque paiement s'y corrige, sans rien effacer. Le total par secteur est dans l'écran complet, en bas de page.",
+    },
+    "nouvelle.passeports_chercher": {
+        "titre": "Ouvrir un passeport",
+        "resume": "Les passeports qui correspondent au nom tapé.",
+        "etapes": ["Tapez au moins deux lettres du prénom ou du nom.", "Touchez la personne pour ouvrir son passeport."],
+    },
+    "nouvelle.questionnaire_code": {
+        "titre": "Le code à scanner",
+        "resume": "Chacun répond sur son téléphone.",
+        "etapes": [
+            "Montrez cet écran au groupe, ou imprimez-le.",
+            "Chacun vise le code avec l'appareil photo de son téléphone, puis touche le lien.",
+            "Une fois tout le monde passé, « Fermer le code ».",
+        ],
+        "astuce": "Le téléphone doit pouvoir joindre l'application : souvent, il faut être sur le Wi-Fi du centre. Essayez avec le vôtre avant l'arrivée du groupe.",
     },
     "nouvelle.toutes_les_pages": {
         "titre": "Toutes les pages",
@@ -2032,7 +2107,7 @@ AIDE_PAGES: dict[str, dict] = {
             "« Obligatoire » sur Oui : l'enregistrement attend une réponse, ou « Ne souhaite pas répondre ».",
             "Vérifiez qu'il est « actif », sinon il ne sera proposé à personne.",
         ],
-        "astuce": "Évitez de changer une question qui a déjà des réponses : dupliquez plutôt le questionnaire. Et au-delà de cinq questions, les gens répondent n'importe quoi pour en finir.",
+        "astuce": "Dès la première réponse, les questions ne changent plus : pour les modifier, faites une copie du questionnaire. Et au-delà de cinq questions, les gens répondent n'importe quoi pour en finir.",
     },
     "questionnaires.respond": {
         "titre": "Remplir un questionnaire avec une personne",
@@ -2053,7 +2128,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Un envoi sans aucune réponse n'est pas compté : l'écran indique combien ont été laissés de côté.",
             "Exportez vers Excel ou imprimez pour votre bilan.",
         ],
-        "astuce": "Ici, l'avant / après compare la moyenne de tout le monde, anonymes compris. Pour comparer les mêmes personnes entre le début et la fin, ouvrez « Bilan des acquis ».",
+        "astuce": "L'avant / après ne compte que les personnes qui ont répondu les deux fois à la même question en donnant leur nom. Les avis anonymes comptent dans les autres résultats, pas dans celui-là.",
     },
 
     # ---------------------- Partenaires, quartiers, transitions ---------
@@ -2814,7 +2889,7 @@ NOTICE: list[dict] = [
         "intro": "Suivre ce que les personnes apprennent, séance après séance.",
         "sections": [
             ("La logique du module", [
-                "Le module pédagogique part d'une séance réelle : on choisit les quelques savoir-faire travaillés ce jour-là, puis on note où en est chaque participant (acquis, en cours, à revoir).",
+                "Le module pédagogique part d'une séance réelle : on choisit les quelques savoir-faire travaillés ce jour-là, puis on note où en est chaque participant (découvre, avec de l'aide, sait le faire, peut l'expliquer).",
                 "Pas besoin de tout remplir : deux ou trois compétences par séance suffisent pour suivre une progression dans le temps.",
             ]),
             ("Référentiels, modules et objectifs", [
@@ -2822,7 +2897,7 @@ NOTICE: list[dict] = [
                 "Un module regroupe des compétences qui vont ensemble, pour les réutiliser. Les objectifs et le plan de projet relient ces compétences à vos projets.",
             ]),
             ("Le passeport et le pilotage", [
-                "Pendant ou après la séance, « Évaluer le groupe » enregistre le niveau de chaque personne : non acquis, en cours, acquis ou expert.",
+                "Pendant ou après la séance, « Évaluer le groupe » enregistre le niveau de chaque personne : découvre, avec de l'aide, sait le faire, ou peut l'expliquer. Les bilans comptent comme « acquis » les deux derniers.",
                 "Chaque participant a un passeport de compétences qui garde la trace de son parcours, avec notes et pièces jointes.",
                 "La feuille à remettre reprend le passeport en mots simples, sans les notes de l'équipe.",
                 "Le bilan des acquis compare la première et la dernière évaluation de chaque personne, pour vos rapports. Le détail des preuves reste dans l'équipe.",
@@ -2885,7 +2960,7 @@ NOTICE: list[dict] = [
                 "Secteurs et ateliers décident où il sera proposé. Rien de choisi : il est proposé partout. « Actif » sur Non : il n'est proposé nulle part.",
                 "Quatre sortes de questions : une échelle de 1 à 5, oui ou non, un choix multiple (écrivez une réponse possible par ligne) et un texte libre. Seules les échelles donnent une moyenne et permettent de comparer avant et après.",
                 "Restez court : cinq questions, avec des mots de tous les jours. À une question « Obligatoire », il faut répondre, ou choisir « Ne souhaite pas répondre » : personne n'est forcé de se livrer. Ces refus sont comptés à part dans les résultats.",
-                "Une question ne se modifie pas : on la supprime et on la recrée. Relisez bien avant de lancer le questionnaire, et ne touchez plus aux questions une fois les premières réponses arrivées.",
+                "Tant que personne n'a répondu, une question mal écrite se supprime et se recrée. Dès la première réponse, les questions ne changent plus : les réponses déjà données perdraient leur sens. Pour les changer, faites une copie du questionnaire.",
             ]),
             ("Faire répondre", [
                 "Avec vous : dans la liste des séances de l'atelier, le bouton « Questionnaire » ouvre la saisie. Choisissez le questionnaire et la personne, cliquez sur « Charger », puis remplissez avec elle. Seules les personnes pointées à cette séance sont proposées : faites l'émargement d'abord.",
@@ -2903,11 +2978,10 @@ NOTICE: list[dict] = [
                 "« Excel » télécharge le tout, et « Imprimer / PDF » donne une version à joindre à un dossier. Relisez les réponses libres avant de les transmettre : on y trouve parfois un nom.",
             ]),
             ("Mesurer un avant et un après", [
-                "1. Créez le questionnaire du début, avec des questions à échelle, le type « Avant (état initial) » et, si vous en avez un, le projet concerné.",
-                "2. Cliquez sur « Dupliquer » : la copie garde les mêmes questions, mot pour mot. C'est indispensable, l'application compare les questions qui ont le même texte.",
-                "3. Sur la copie, changez le nom, choisissez le type « Après (état final) » et passez « Actif » sur Oui : une copie est toujours désactivée au départ.",
-                "4. Faites remplir le premier en début d'action et le second à la fin, en choisissant le nom de chaque personne.",
-                "Le résultat se lit à deux endroits, qui ne disent pas la même chose. « Bilan des acquis » compare les mêmes personnes, question par question : c'est la preuve la plus solide. Le dépouillement, lui, compare la moyenne de tout le monde, y compris les anonymes, entre les questionnaires « avant » et « après » du même projet : si le groupe a changé entre-temps, dites-le.",
+                "Le plus simple : un seul questionnaire, du type « Avant et après (rempli deux fois) ». Les mêmes personnes y répondent au début, puis à la fin, un autre jour. Dans la nouvelle interface, partez du modèle « Avant et après ».",
+                "Vous pouvez aussi garder deux questionnaires, l'un du type « Avant (état initial) », l'autre du type « Après (état final) », rattachés au même projet. Dans ce cas, dupliquez le premier : la copie garde les mêmes questions, mot pour mot, et l'application ne compare que les questions qui ont le même texte.",
+                "Dans les deux cas, choisissez le nom de chaque personne. Un avis sans nom ne peut pas être rapproché d'un autre : il compte dans les réponses, pas dans la comparaison.",
+                "Seules les notes de 1 à 5 sont comparées, chez les personnes qui ont répondu les deux fois. Le dépouillement et « Bilan des acquis » suivent la même règle : si peu de personnes ont répondu deux fois, dites-le à côté du chiffre.",
             ]),
         ],
     },

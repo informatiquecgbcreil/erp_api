@@ -1,0 +1,39 @@
+{% from "kiosk/_visages.html" import visage, haut_parleur %}
+
+{% macro questions() %}
+<h2 data-ni-dire>{{ page.combien }}</h2>
+<input type="hidden" name="voir" value="{{ page.v.voir }}">
+{% for x in page.v.questions %}
+<div class="ni-question{% if x.k == page.v.voir %} ni-question--ici{% endif %}" data-ni-question="{{ x.k }}">
+  <input type="hidden" name="k" value="{{ x.k }}"><input type="hidden" name="id_{{ x.k }}" value="{{ x.id }}">
+  <div class="ni-champs"><label>Question {{ loop.index }}<input name="texte_{{ x.k }}" maxlength="255" autocomplete="off" value="{{ x.texte }}"></label></div>
+  <div class="ni-question__plus">
+    <fieldset class="ni-groupe"><legend class="sr-only">Comment répond-on&nbsp;?</legend><div class="ni-choix ni-choix--large">
+      {% for cle, nom in page.genres %}<label><input type="radio" name="genre_{{ x.k }}" value="{{ cle }}"{% if x.genre == cle %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div></fieldset>
+    <div class="ni-champs ni-si-choix"><label>Les choix, séparés par une virgule<input name="options_{{ x.k }}" maxlength="2000" autocomplete="off" value="{{ x.options }}"></label></div>
+    <label class="ni-bascule">Il faut répondre, ou dire «&nbsp;je ne souhaite pas répondre&nbsp;»<input type="checkbox" name="oblige_{{ x.k }}" value="1"{% if x.oblige %} checked{% endif %}></label>
+    <div class="ni-gestes ni-gestes--liens">
+      <button class="ni-lien" type="submit" name="geste" value="monter:{{ x.k }}" formnovalidate data-ni-relire{% if loop.first %} disabled{% endif %}>Monter<span class="sr-only"> la question {{ loop.index }}</span></button>
+      <button class="ni-lien" type="submit" name="geste" value="descendre:{{ x.k }}" formnovalidate data-ni-relire{% if loop.last %} disabled{% endif %}>Descendre<span class="sr-only"> la question {{ loop.index }}</span></button>
+      <button class="ni-lien" type="submit" name="geste" value="enlever:{{ x.k }}" formnovalidate data-ni-relire{% if loop.length == 1 %} disabled{% endif %}>Enlever<span class="sr-only"> la question {{ loop.index }}</span></button></div>
+  </div>
+</div>
+{% endfor %}
+{% if page.peut_ajouter %}<div class="ni-gestes"><button class="ni-bouton" type="submit" name="geste" value="ajouter" formnovalidate data-ni-relire>Ajouter une question</button></div>{% endif %}
+{% endmacro %}
+
+{#- Le même dessin que la tablette, sans rien qui se clique. -#}
+{% macro apercu() %}
+{% set x = page.vue %}
+<div class="ni-ecran"><div>
+  {% if x %}
+  <p class="ni-ecran__haut"><span>Question {{ x.rang }} sur {{ x.sur }}</span><span class="ni-ecran__son">{{ haut_parleur() }}Écouter</span></p>
+  <p class="ni-ecran__texte">{{ x.texte or 'Votre question' }}</p>
+  {% if x.genre == 'scale' %}<div class="ni-ecran__visages">{% for n in page.notes %}<span>{{ visage(loop.index) }}{{ n }}</span>{% endfor %}</div>
+  {% elif x.genre == 'yesno' %}<div class="ni-ecran__choix"><span>Oui</span><span>Non</span></div>
+  {% elif x.genre == 'multi' %}<div class="ni-ecran__choix">{% for c in x.choix %}<span>{{ c }}</span>{% else %}<span>Un premier choix</span><span>Un deuxième</span>{% endfor %}</div>
+  {% else %}<div class="ni-ecran__libre">Votre réponse</div>{% endif %}
+  <p class="ni-ecran__bas"><span>{{ 'Je ne souhaite pas répondre' if x.oblige }}</span><strong>{{ 'Suivant' if x.rang < x.sur else 'Envoyer mon avis' }}</strong></p>
+  {% endif %}
+</div></div>
+{% endmacro %}

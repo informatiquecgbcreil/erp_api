@@ -15,6 +15,8 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 - ``ateliers`` : un atelier et ses séances, et toutes ses dates d'un coup ;
 - ``salles`` : trouver une salle libre, voir la semaine ;
 - ``locations`` : louer une salle, et suivre la location jusqu'au bout ;
+- ``apprentissages`` : évaluer un groupe, ouvrir un passeport, prouver les acquis ;
+- ``questionnaires`` : préparer, faire répondre, lire les réponses ;
 - ``routes`` : les pages et le bouton d'essai.
 """
 from __future__ import annotations
