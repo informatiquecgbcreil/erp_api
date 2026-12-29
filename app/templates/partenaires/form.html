@@ -48,7 +48,7 @@
     </form>
   </div>
   {% if partenaire %}
-  <div class="section-card compact">
+  <div class="section-card compact" id="interventions">
     <div class="table-toolbar"><h2 class="section-title" style="margin:0">Historique des interventions</h2></div>
     <form method="post" action="{{ url_for('partenaires.add_intervention', partenaire_id=partenaire.id) }}" class="stack stretch-input" style="margin-bottom:16px;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

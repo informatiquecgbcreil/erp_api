@@ -413,6 +413,79 @@ html[data-interface="nouvelle"] .ni-aide summary{ min-height:48px; display:flex;
 html[data-interface="nouvelle"] .ni-pause{ position:fixed; right:20px; bottom:20px; z-index:60; max-width:360px; padding:18px 20px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; border:3px solid var(--ni-encre); border-radius:6px; background:var(--ni-page); color:var(--ni-encre); }
 html[data-interface="nouvelle"] .ni-pause p{ margin:0; color:inherit !important; }
 
+/* ---------- Mon espace, Équipe, Partenaires, Bénévoles, Bilans ---------- */
+html[data-interface="nouvelle"] .ni-moi__form{ margin:0; gap:20px; }
+html[data-interface="nouvelle"] .ni-moi__form :where(.ni-champs,.ni-choix){ margin:0; }
+html[data-interface="nouvelle"] .ni-page .ni-moi__question{ margin:0 0 8px; font-size:19px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-moi .ni-groupe .ni-choix{ grid-template-columns:repeat(auto-fit,minmax(min(9em,100%),1fr)); }
+html[data-interface="nouvelle"] .ni-moi .ni-choix--large label span{ font-size:16px; font-weight:400; }
+html[data-interface="nouvelle"] .ni-moi__somme{ text-align:right; }
+@media (max-width:640px){ html[data-interface="nouvelle"] .ni-moi__somme{ text-align:left; } }
+html[data-interface="nouvelle"] .ni-page .ni-moi__prix{ font-size:18px; }
+html[data-interface="nouvelle"] .ni-moi__prix strong{ font-size:28px; margin-right:6px; }
+/* « Un autre jour », « Autre chose », « Ailleurs » : le champ ne se montre que si on le demande. */
+html[data-interface="nouvelle"] .ni-groupe:not(:has([name="jour"][value="autre"]:checked)) .ni-si-autre{ display:none; }
+html[data-interface="nouvelle"] .ni-si-autre{ margin-top:12px !important; }
+html[data-interface="nouvelle"] [data-ni-part="raisons"]:not(:has([name="lien"][value="autre"]:checked)) .ni-si-autre-chose{ display:none; }
+html[data-interface="nouvelle"] form:not(:has([name="trajet"][value="ailleurs"]:checked)) .ni-si-ailleurs{ display:none; }
+html[data-interface="nouvelle"] .ni-pas{ display:flex; align-items:stretch; gap:10px; }
+html[data-interface="nouvelle"] .ni-page .ni-pas button{ flex:none; width:56px; min-height:56px; margin:0; padding:0; display:grid; place-items:center; border:2px solid var(--ni-accent) !important; border-radius:6px !important; background:transparent !important; color:var(--ni-encre) !important; font-size:28px; font-weight:800; line-height:1; cursor:pointer; }
+html[data-interface="nouvelle"] .ni-page .ni-pas button[hidden]{ display:none; }
+html[data-interface="nouvelle"] .ni-page .ni-pas button:disabled{ border-color:var(--ni-ligne) !important; color:var(--ni-gris) !important; cursor:default; }
+html[data-interface="nouvelle"] .ni-page .ni-pas select{ min-width:7em; min-height:56px; box-sizing:border-box; padding:0 12px; border:2px solid var(--ni-encre) !important; border-radius:6px !important; font-size:21px; font-weight:800; text-align:center; text-align-last:center; }
+html[data-interface="nouvelle"] .ni-signature{ display:flex; flex-direction:column; gap:8px; }
+/* Du papier blanc dans tous les thèmes : l'encre du trait est noire. */
+html[data-interface="nouvelle"] .ni-signature canvas{ display:block; width:100%; height:150px; box-sizing:border-box; border:2px solid var(--ni-encre); border-radius:6px; background:#fff; touch-action:none; cursor:crosshair; }
+html[data-interface="nouvelle"] .ni-page .ni-signature__pied{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 24px; }
+html[data-interface="nouvelle"] .ni-signature__pied label{ min-height:48px; display:flex; align-items:center; gap:10px; font-size:17px !important; font-weight:400 !important; }
+html[data-interface="nouvelle"] .ni-signature__pied input{ flex:none; width:24px !important; height:24px; min-height:24px !important; margin:0; accent-color:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-page .ni-circuits{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:22px; }
+html[data-interface="nouvelle"] .ni-circuits li{ display:flex; flex-direction:column; gap:6px; }
+html[data-interface="nouvelle"] .ni-circuits .ni-poste__tete{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 20px; font-size:19px; }
+html[data-interface="nouvelle"] .ni-circuit{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+html[data-interface="nouvelle"] .ni-circuit span{ box-sizing:border-box; height:14px; border:2px solid var(--ni-gris); border-radius:3px; }
+html[data-interface="nouvelle"] .ni-circuit span[data-fait]{ border-color:var(--ni-accent); background:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-circuits li[data-refus] .ni-circuit span{ border-color:var(--ni-alerte); background:transparent; }
+html[data-interface="nouvelle"] .ni-circuits li[data-refus] .ni-poste__tete strong:last-child{ color:var(--ni-alerte); }
+html[data-interface="nouvelle"] .ni-page .ni-demandes{ list-style:none; margin:0; padding:0; }
+html[data-interface="nouvelle"] .ni-demandes > li{ padding:18px 0; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-demandes > li:first-child{ padding-top:0; border-top:0; }
+html[data-interface="nouvelle"] .ni-page .ni-demande p{ margin:0 0 10px; }
+html[data-interface="nouvelle"] .ni-demande legend{ margin-bottom:4px; font-size:20px; }
+html[data-interface="nouvelle"] .ni-demande__qui{ font-size:20px; }
+html[data-interface="nouvelle"] .ni-page .ni-demande .ni-choix,html[data-interface="nouvelle"] .ni-page .ni-demande form{ margin-top:12px; }
+html[data-interface="nouvelle"] .ni-page .ni-benevoles label{ flex-direction:row; align-items:center; text-align:left; }
+html[data-interface="nouvelle"] .ni-page .ni-demande .ni-manque{ margin:10px 0 0; }
+html[data-interface="nouvelle"] .ni-demande .ni-champs{ margin:12px 0 0; }
+html[data-interface="nouvelle"] .ni-demande:not(:has([value="refuser"]:checked)) .ni-si-refus{ display:none; }
+html[data-interface="nouvelle"] .ni-groupe:not(:has([name="mission"][value="autre"]:checked)) .ni-si-mission{ display:none; }
+html[data-interface="nouvelle"] .ni-si-mission{ margin-top:12px !important; }
+html[data-interface="nouvelle"] .ni-equipe__cote.ni-bloc{ gap:32px; }
+html[data-interface="nouvelle"] .ni-moi__quand{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 28px; }
+html[data-interface="nouvelle"] .ni-moi__quand .ni-champs input{ min-height:56px; }
+html[data-interface="nouvelle"] .ni-tableau--large table{ width:100%; }
+html[data-interface="nouvelle"] .ni-tableau--large :where(th,td){ text-align:left; }
+html[data-interface="nouvelle"] .ni-tableau--large :where(th,td):last-child{ padding-right:0; text-align:right; }
+html[data-interface="nouvelle"] .ni-chiffres--serres{ grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:14px 32px; }
+html[data-interface="nouvelle"] .ni-chiffres--serres div{ flex-direction:column-reverse; justify-content:flex-end; }
+html[data-interface="nouvelle"] .ni-chiffres--serres dd.ni-chiffres__valeur{ font-size:36px; }
+html[data-interface="nouvelle"] .ni-puces-liens{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
+html[data-interface="nouvelle"] .ni-puces-liens a{ min-height:48px; box-sizing:border-box; padding:8px 18px; display:flex; flex-direction:column; justify-content:center; border:2px solid var(--ni-accent); border-radius:6px; color:var(--ni-encre); font-size:17px; text-decoration:none; }
+html[data-interface="nouvelle"] .ni-puces-liens a:hover{ text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-puces-liens a[aria-current]{ border-color:var(--ni-vif-btn); background:var(--ni-vif-btn); color:var(--ni-vif-btn-encre); font-weight:800; }
+html[data-interface="nouvelle"] .ni-puces-liens--larges{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); }
+html[data-interface="nouvelle"] .ni-puces-liens--larges a{ height:100%; padding:14px 18px; font-weight:400; }
+html[data-interface="nouvelle"] .ni-puces-liens--larges a[aria-current]{ font-weight:400; }
+html[data-interface="nouvelle"] .ni-puces-liens--larges strong{ font-size:20px; }
+html[data-interface="nouvelle"] .ni-page .ni-grand-tel{ padding:4px 0; display:inline-block; font-size:32px; font-weight:800; line-height:1.2; color:var(--ni-encre); font-variant-numeric:tabular-nums; }
+html[data-interface="nouvelle"] .ni-fait{ padding:10px 18px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 24px; border:2px solid var(--ni-encre); border-radius:6px; }
+html[data-interface="nouvelle"] .ni-fait :where(p,form){ margin:0; }
+html[data-interface="nouvelle"] .ni-suites__choix{ display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px; }
+html[data-interface="nouvelle"] .ni-suites__choix .ni-creer > summary{ min-height:48px; box-sizing:border-box; padding:8px 18px; border:2px solid var(--ni-accent); border-radius:6px; justify-content:center; color:var(--ni-encre); font-size:17px; font-weight:600; text-decoration:none; list-style:none; }
+html[data-interface="nouvelle"] .ni-suites__choix .ni-creer > summary::-webkit-details-marker{ display:none; }
+html[data-interface="nouvelle"] .ni-suites__choix .ni-creer[open]{ flex:1 1 100%; order:9; }
+html[data-interface="nouvelle"] .ni-suites__choix .ni-creer[open] > summary{ width:fit-content; margin-bottom:10px; font-weight:800; }
+
 /* ---------- Tablette et téléphone : menu à la demande, barre en bas ---------- */
 @media (max-width:900px){
   html[data-interface="nouvelle"] body{ padding-left:0; padding-bottom:74px; }
@@ -489,9 +562,9 @@ html[data-interface="nouvelle"] .ni-page .ni-suite :where(.ni-lien,html[data-int
 html[data-interface="nouvelle"] .ni-page :where(.ni-suite,.ni-apercu) h3{ color:inherit !important; }
 html[data-interface="nouvelle"] .ni-page .ni-suite form{ margin-top:8px; }
 html[data-interface="nouvelle"] .ni-page .ni-suite p + a.ni-bouton{ margin-top:8px; }
-html[data-interface="nouvelle"] .ni-creer--fort > summary{ justify-content:center; padding:0 24px; border-radius:6px; background:var(--ni-vif-btn); color:var(--ni-vif-btn-encre); font-size:19px; text-decoration:none; }
+html[data-interface="nouvelle"] .ni-creer--fort > summary{ justify-content:center; padding:0 24px; border-radius:6px; background:var(--ni-vif-btn); color:var(--ni-vif-btn-encre) !important; font-size:19px; text-decoration:none; }
 html[data-interface="nouvelle"] .ni-creer--fort > summary:hover{ text-decoration:underline; }
-html[data-interface="nouvelle"] .ni-creer--fort[open] > summary{ margin-bottom:14px; background:transparent; color:var(--ni-accent); border:2px solid var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-creer--fort[open] > summary{ margin-bottom:14px; background:transparent; color:var(--ni-accent) !important; border:2px solid var(--ni-accent); }
 html[data-interface="nouvelle"] .ni-inscription__cadre{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); gap:32px 40px; align-items:start; }
 html[data-interface="nouvelle"] .ni-colonne{ display:flex; flex-direction:column; gap:32px; min-width:0; }
 html[data-interface="nouvelle"] .ni-colonne .ni-champs{ margin:0; }
@@ -905,4 +978,11 @@ html[data-interface="nouvelle"] .ni-feuille__total td{ font-weight:800; }
   }
   html[data-interface="nouvelle"] .ni-page,html[data-interface="nouvelle"] .ni-page *,html[data-interface="nouvelle"] .ni-page *::before{ print-color-adjust:exact; -webkit-print-color-adjust:exact; }
   html[data-interface="nouvelle"] :is(.no-print,.flash-stack,.breadcrumb,.skip-link){ display:none !important; }
+}
+/* « Imprimer pour la personne » : ses coordonnées, sans l'annuaire autour. */
+@media print{
+  html[data-interface="nouvelle"] .ni-partenaires > :not(.ni-cote){ display:none !important; }
+  html[data-interface="nouvelle"] .ni-partenaires .ni-guichet__liste{ display:none !important; }
+  html[data-interface="nouvelle"] .ni-partenaires .ni-cote{ display:block; }
+  html[data-interface="nouvelle"] .ni-partenaires .ni-apercu{ position:static; max-height:none; overflow:visible; padding:0; background:transparent; outline:0; }
 }

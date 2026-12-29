@@ -1,0 +1,4 @@
+<h2 class="ni-guichet__titre">{{ r.titre }}</h2>
+{% if r.q %}<p class="ni-discret">Pour «&nbsp;{{ r.q }}&nbsp;», dans tout l'annuaire.</p>{% endif %}
+<ul class="ni-trouvees">{% for p in r.gens %}<li><a href="{{ p.lien }}" data-ni-personne="{{ url_for('nouvelle.partenaire_resume', partenaire_id=p.id, filtre=r.filtre or None) }}" data-ni-cle="{{ p.id }}"><span><strong>{{ p.nom }}</strong>{% if p.dit %}<span>{{ p.dit }}</span>{% endif %}</span></a></li>{% endfor %}</ul>
+{% if not r.gens %}<p>Essayez un autre besoin, ou «&nbsp;Tous&nbsp;».</p>{% endif %}

@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Qui peut aider ?{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-partenaires ni-guichet{{ ' ni-guichet--ouvert' if page.choisi }}" data-ni-guichet>
+  <header class="ni-bloc"><div class="ni-tete"><h1>Partenaires</h1>{% if page.ajouter %}<a class="ni-bouton" href="{{ url_for('partenaires.create') }}">Ajouter un partenaire</a>{% endif %}</div>
+    {{ guichet.onglets(page.onglets, "Partenaires") }}</header>
+  <section class="ni-bloc ni-besoins" aria-labelledby="ni-besoin"><h2 id="ni-besoin">De quoi la personne a-t-elle besoin&nbsp;?</h2>
+    <ul class="ni-puces-liens">{% for b in page.besoins %}<li><a href="{{ b.lien }}"{% if b.ici and not page.recherche.q %} aria-current="true"{% endif %}>{{ b.nom }}</a></li>{% endfor %}</ul></section>
+  <form class="ni-quoi" method="get" action="{{ url_for('partenaires.index') }}" role="search" data-ni-qui="{{ url_for('nouvelle.partenaires_chercher') }}">
+    <label for="ni-qui">Ou cherchez un nom</label>
+    <input id="ni-qui" name="q" type="search" autocomplete="off" value="{{ page.recherche.q }}"><input type="hidden" name="annee" value="">{% if page.recherche.filtre %}<input type="hidden" name="filtre" value="{{ page.recherche.filtre }}">{% endif %}
+    <button class="ni-bouton" type="submit" data-ni-sans-js>Chercher</button></form>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-cote">
+    <div class="ni-guichet__liste" data-ni-gens>{% with r = page.recherche %}{% include "nouvelle/_partenaires_liste.html" %}{% endwith %}</div>
+    <aside class="ni-apercu" aria-label="Le partenaire choisi" data-ni-apercu{% if not page.choisi %} data-vide{% endif %}>
+      {%- if page.choisi %}{% with p = page.choisi %}{% include "nouvelle/_partenaire_fiche.html" %}{% endwith %}
+      {%- else %}<p>Choisissez un partenaire&nbsp;: ses coordonnées s'affichent ici.</p>{% endif -%}
+    </aside>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270113') }}" defer></script>
+{% endblock %}

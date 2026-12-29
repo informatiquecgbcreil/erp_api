@@ -20,6 +20,11 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 - ``finances`` : ce qui reste, un financement, le justificatif ;
 - ``depenses`` : noter une dépense et qui la paie, retrouver les autres ;
 - ``projets`` : un projet sur une page ;
+- ``mon_espace`` : mes heures, mes déplacements ;
+- ``equipe`` : répondre aux demandes de l'équipe, en signant une fois ;
+- ``partenaires`` : qui peut aider, et les suites à donner ;
+- ``benevoles`` : les heures de tout un groupe ;
+- ``bilans`` : pour qui, ce qui manque, les documents ;
 - ``routes`` : les pages et le bouton d'essai.
 """
 from __future__ import annotations

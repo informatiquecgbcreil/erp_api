@@ -1,0 +1,28 @@
+{#- Ce que partagent les écrans « Mon espace », « Équipe », « Partenaires » et « Bénévoles ». -#}
+
+{#- Le cadre où l'on signe : js/signature-rh.js y branche le dessin et remplit le champ caché. -#}
+{% macro signature(aide, ailleurs=false) %}
+<div class="ni-signature" data-signature role="group" aria-label="Votre signature"><p><strong>Signez dans le cadre</strong> {{ aide }}</p>
+  <canvas height="150" aria-label="Cadre de signature, au doigt ou à la souris"></canvas><input type="hidden" name="signature_data" data-signature-input>
+  <p class="ni-signature__pied"><button class="ni-lien" type="button" data-signature-clear>Effacer</button>
+    {% if ailleurs %}<label><input type="checkbox" name="je_signe" value="1"> Le cadre ne marche pas : je signe en cochant ici</label>{% endif %}</p>
+  <p class="ni-message ni-message--erreur ni-reste" role="alert" data-ni-non-signe hidden></p></div>
+{% endmacro %}
+
+{#- Une durée : la liste suffit ; les boutons, ajoutés par equipe.js, avancent d'une demi-heure. -#}
+{% macro pas(durees, choisi, nom) %}
+<div class="ni-pas" data-ni-pas role="group" aria-label="{{ nom }}"><button type="button" data-ni-pas-moins aria-label="Une demi-heure de moins" hidden>−</button>
+  <select name="duree" aria-label="{{ nom }}">{% for cle, dit in durees %}<option value="{{ cle }}"{% if cle == choisi %} selected{% endif %}>{{ dit }}</option>{% endfor %}</select>
+  <button type="button" data-ni-pas-plus aria-label="Une demi-heure de plus" hidden>+</button></div>
+{% endmacro %}
+
+{#- Quelques jours en boutons, et « Un autre jour » pour le reste. -#}
+{% macro jours(liste, v, maxi="") %}
+<div class="ni-choix">{% for j in liste %}<label><input type="radio" name="jour" value="{{ j.cle }}" required{% if j.ici %} checked{% endif %}>{{ j.nom }}</label>{% endfor %}
+  <label><input type="radio" name="jour" value="autre" required{% if v.jour == 'autre' %} checked{% endif %}>Un autre jour</label></div>
+<div class="ni-champs ni-si-autre"><label>Lequel&nbsp;?<input type="date" name="jour_autre" value="{{ v.jour_autre or '' }}"{% if maxi %} max="{{ maxi }}"{% endif %}></label></div>
+{% endmacro %}
+
+{% macro barres(lignes) %}<ul class="ni-barres">{% for l in lignes %}<li><span>{{ l.nom }}</span><span class="ni-barres__nb"><strong>{{ l.dit }}</strong></span><span class="ni-barres__piste" aria-hidden="true"><span style="--part:{{ l.part }}"></span></span></li>{% endfor %}</ul>{% endmacro %}
+
+{% macro gros(chiffres) %}<dl class="ni-chiffres ni-chiffres--serres">{% for n, nom in chiffres %}<div><dt>{{ nom }}</dt><dd class="ni-chiffres__valeur">{{ n }}</dd></div>{% endfor %}</dl>{% endmacro %}

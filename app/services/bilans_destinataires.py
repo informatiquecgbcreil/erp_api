@@ -59,7 +59,9 @@ def portes(annee: int) -> dict:
                  fichiers=[("Excel", "bilans.bilan_senacs_export", {"annee": annee})]),
         ], [
             _doc(personnes, "Heures de bénévolat", "", "main.benevolat"),
-            _doc(can("partenaires:view"), "Orientations et accès aux droits", "", "partenaires.orientations", year=annee),
+            _doc(can("partenaires:view"), "Orientations et accès aux droits", "Des totaux, sans aucun nom.",
+                 "partenaires.orientations", year=annee,
+                 fichiers=[("Excel", "partenaires.export_orientations_xlsx", {"year": annee, "sans_noms": 1})]),
             _doc(can("rh:view"), "Équipe salariée", "", "main.rh"),
         ]),
         _groupe("financeur", "Un financeur", "Justifier une subvention : l’argent et ce qu’il a permis.", [

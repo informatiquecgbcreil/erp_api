@@ -1,0 +1,22 @@
+<a class="ni-lien ni-guichet__retour" href="{{ url_for('partenaires.index', filtre=p.filtre or None) }}">Retour à la liste</a>
+<div class="ni-bloc ni-fiche-partenaire">
+  <div><h2>{{ p.nom }}</h2>{% if p.aide or p.domaines %}<p>{{ p.aide or p.domaines }}</p>{% endif %}</div>
+  <p>{% if p.tel %}<a class="ni-grand-tel" href="tel:{{ p.appeler }}">{{ p.tel }}</a><br>{% endif %}
+    {% if p.contact %}{{ p.contact }}<br>{% endif %}{% if p.courriel %}<a class="ni-lien" href="mailto:{{ p.courriel }}">{{ p.courriel }}</a><br>{% endif %}{{ p.adresse }}
+    {% if not (p.tel or p.contact or p.courriel or p.adresse) %}Aucune coordonnée notée.{% endif %}</p>
+  {% if p.acces %}<p><strong>{{ p.acces }}</strong></p>{% endif %}
+  {% if p.peut %}<details class="ni-creer ni-creer--fort no-print"{% if p.v or p.probleme %} open{% endif %}><summary>Orienter une personne</summary>
+    {% if p.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ p.probleme }}</p>{% endif %}
+    <form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.partenaire_orienter', partenaire_id=p.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="filtre" value="{{ p.filtre }}">
+      <div class="ni-champs"><label>Qui&nbsp;?<input name="qui" required maxlength="180" autocomplete="off" value="{{ p.v.qui or '' }}"><span class="ni-discret">Avec son prénom et son nom, sa fiche est retrouvée toute seule.</span></label></div>
+      <div class="ni-champs"><label>Pour quoi&nbsp;?<input name="demande" required maxlength="255" autocomplete="off" placeholder="Par exemple : impayé de loyer" value="{{ p.v.demande or '' }}"></label>
+        {% if p.sujets | length > 1 %}<label>C'est une question de<select name="domaine">{% for cle, nom in p.sujets %}<option value="{{ cle }}"{% if cle == p.sujet %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label>{% endif %}</div>
+      {% if p.sujets | length == 1 %}<input type="hidden" name="domaine" value="{{ p.sujet }}">{% endif %}
+      <fieldset class="ni-groupe"><legend>Reprendre des nouvelles dans</legend><div class="ni-choix">{% for d in p.delais %}<label><input type="radio" name="delai" value="{{ d.jours }}"{% if d.ici %} checked{% endif %}>{{ d.nom }}</label>{% endfor %}</div></fieldset>
+      <div><button class="ni-bouton ni-bouton--fort" type="submit">Noter cette orientation</button></div></form></details>{% endif %}
+  <div class="ni-gestes no-print"><button class="ni-bouton" type="button" onclick="window.print()">Imprimer pour la personne</button></div>
+  {% if p.venues or p.modifier %}<div class="no-print"><h3>Ce qu'on a fait ensemble</h3>
+    {% for x in p.venues %}<p>{{ x }}</p>{% else %}<p>Rien de noté pour le moment.</p>{% endfor %}
+    {% if p.modifier %}<ul class="ni-suites"><li><a class="ni-lien" href="{{ p.modifier }}">Modifier cette fiche</a></li><li><a class="ni-lien" href="{{ p.modifier }}#interventions">Noter une venue</a></li></ul>{% endif %}</div>{% endif %}
+</div>

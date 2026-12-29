@@ -1,0 +1,11 @@
+{#- Ce que le serveur recalcule quand on change de jour ou de durée. -#}
+{% if quoi == 'plus' %}
+<div data-ni-part="raisons" class="ni-bloc" data-ni-libre>
+  <fieldset class="ni-groupe"><legend>Pour quoi&nbsp;?</legend><div class="ni-choix ni-choix--large">
+    {% for r in p.raisons %}<label><input type="radio" name="lien" value="{{ r.cle }}" required{% if r.ici %} checked{% endif %}>{{ r.nom }}{% if r.dit %}<span>{{ r.dit }}</span>{% endif %}</label>{% endfor %}
+    <label><input type="radio" name="lien" value="autre" required{% if p.autre %} checked{% endif %}>Autre chose</label></div></fieldset>
+  <div class="ni-champs ni-si-autre-chose"><label>En quelques mots<input name="motif" maxlength="300" autocomplete="off" value="{{ p.mot }}"></label></div></div>
+{% else %}
+<div data-ni-part="jour">{% if p.occupe %}<p class="ni-manque"><strong>Dans votre agenda ce jour-là&nbsp;:</strong> {{ p.occupe }}. Vous pouvez quand même demander.</p>{% endif %}</div>
+<div data-ni-part="apres"><p data-ni-dire tabindex="-1"><strong>{{ p.apres }}</strong></p></div>
+{% endif %}

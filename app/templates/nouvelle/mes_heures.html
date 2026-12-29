@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% import "nouvelle/_moi.html" as moi with context %}
+{% block title %}Mes heures{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi">
+  <header class="ni-bloc"><h1>Mon espace</h1>{{ guichet.onglets(page.onglets, "Mon espace") }}</header>
+  <section class="ni-suite" aria-label="Mes heures à récupérer"><div><h2>{{ page.gros }}</h2>{% if page.sous %}<p>{{ page.sous }}</p>{% endif %}</div></section>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-plus"><h2 id="ni-plus">J'ai travaillé en plus</h2>
+      {% if page.probleme and page.ou == 'plus' %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+      <form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.heures_noter') }}" data-ni-suivi="{{ url_for('nouvelle.heures_relire') }}" data-ni-une-fois>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quoi" value="plus">
+        <fieldset class="ni-groupe"><legend>Quand&nbsp;?</legend>{{ moi.jours(page.plus.jours, page.plus.v, page.aujourd_hui) }}</fieldset>
+        {% with quoi = 'plus', p = page.plus %}{% include "nouvelle/_mes_heures_parts.html" %}{% endwith %}
+        <div class="ni-groupe" data-ni-libre><p class="ni-moi__question">Combien de temps en plus&nbsp;?</p>{{ moi.pas(page.durees, page.plus.v.duree, "Temps en plus") }}</div>
+        <div><button class="ni-bouton ni-bouton--fort" type="submit">Noter ces heures</button></div></form>
+    </section>
+    <section class="ni-choisies" aria-labelledby="ni-recup"><h2 id="ni-recup">Je veux récupérer</h2>
+      {% if page.probleme and page.ou == 'recup' %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+      <form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.recup_demander') }}" data-ni-suivi="{{ url_for('nouvelle.heures_relire') }}" data-ni-une-fois data-ni-signer>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quoi" value="recup">
+        <fieldset class="ni-groupe"><legend>Quel jour&nbsp;?</legend>{{ moi.jours(page.recup.jours, page.recup.v) }}</fieldset>
+        <div class="ni-groupe"><p class="ni-moi__question">Combien de temps&nbsp;?</p>{{ moi.pas(page.durees, page.recup.v.duree, "Temps à récupérer") }}</div>
+        {% with quoi = 'recup', p = page.recup %}{% include "nouvelle/_mes_heures_parts.html" %}{% endwith %}
+        <div class="ni-champs" data-ni-libre><label>Un mot, si vous voulez<input name="motif" maxlength="300" autocomplete="off" placeholder="Par exemple : l'après-midi" value="{{ page.recup.v.motif or '' }}"></label></div>
+        {{ moi.signature("au doigt ou à la souris.") }}
+        <div><button class="ni-bouton ni-bouton--fort" type="submit">Envoyer ma demande</button></div></form>
+    </section>
+  </div>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-demandes"><h2 id="ni-demandes">Mes demandes</h2>
+      {% if page.demandes %}<ul class="ni-circuits">{% for d in page.demandes %}<li{% if d.refusee %} data-refus{% endif %}>
+        <p class="ni-poste__tete"><strong>{{ d.quand }}</strong><strong>{{ d.etat }}</strong></p>
+        <span class="ni-circuit" aria-hidden="true">{% for n in range(1, 4) %}<span{% if n <= d.pas %} data-fait{% endif %}></span>{% endfor %}</span>
+        <p>{{ d.suite }}</p>
+        {% if d.annuler %}<div class="ni-gestes ni-gestes--liens">{% if d.signer %}<a class="ni-lien" href="{{ url_for('salaries.mes_recuperations', vue='complete') }}">Signer et envoyer</a>{% endif %}
+          <form method="post" action="{{ url_for('salaries.annuler_demande', demande_id=d.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-lien" type="submit" aria-label="Annuler la demande : {{ d.quand }}">Annuler cette demande</button></form></div>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p>Aucune demande en cours.</p>{% endif %}</section>
+    <section class="ni-bloc" aria-labelledby="ni-heures"><h2 id="ni-heures">Mes heures notées</h2>
+      {% if page.heures %}<ul class="ni-liste">{% for h in page.heures %}<li><div><strong>{{ h.quoi }}</strong><br><span class="ni-discret">{{ h.quand }}{% if h.note %}. {{ h.note }}{% endif %}</span></div><strong>{{ h.duree }}</strong></li>{% endfor %}</ul>
+      {% else %}<p>Aucune pour le moment.</p>{% endif %}</section>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='js/signature-rh.js') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/equipe.js', v='20270115') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270113') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

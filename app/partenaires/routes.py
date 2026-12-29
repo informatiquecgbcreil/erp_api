@@ -118,6 +118,25 @@ def _current_scope_secteur() -> str | None:
     return getattr(current_user, "secteur_assigne", None) or None
 
 
+def orientations_visibles():
+    """Tout le centre, son secteur, ou, sans secteur (assistant·e de direction),
+    celles qu'on a notées soi-même : jamais celles des autres."""
+    q = OrientationAccesDroit.query
+    if _can_scope_all():
+        return q
+    secteur = _current_scope_secteur()
+    if secteur:
+        return q.filter(OrientationAccesDroit.secteur == secteur)
+    return q.filter(OrientationAccesDroit.secteur.is_(None), OrientationAccesDroit.created_by_user_id == current_user.id)
+
+
+def orientation_ou_refus(orientation_id: int) -> OrientationAccesDroit:
+    item = db.get_or_404(OrientationAccesDroit, orientation_id)
+    if orientations_visibles().filter(OrientationAccesDroit.id == item.id).first() is None:
+        abort(403)
+    return item
+
+
 def _orientation_year() -> int:
     raw = request.values.get("year")
     try:
@@ -195,16 +214,12 @@ def _qpv_bucket(participant: Participant | None, quartier: Quartier | None = Non
 
 
 def _orientation_filtered_query(year: int):
-    q = OrientationAccesDroit.query
+    q = orientations_visibles()
     q = q.filter(OrientationAccesDroit.date_orientation >= date(year, 1, 1))
     q = q.filter(OrientationAccesDroit.date_orientation <= date(year, 12, 31))
 
     secteur = (request.values.get("secteur_filter") or "").strip()
-    if not _can_scope_all():
-        secteur = _current_scope_secteur()
-        if not secteur:
-            return q.filter(db.false())
-    if secteur:
+    if secteur and _can_scope_all():
         q = q.filter(OrientationAccesDroit.secteur == secteur)
 
     domaine = (request.values.get("domaine") or "").strip()
@@ -303,8 +318,8 @@ def _orientation_allowed_participants() -> list[Participant]:
     q = Participant.query
     if not _can_scope_all():
         secteur = _current_scope_secteur()
-        if secteur:
-            q = q.filter(Participant.created_secteur == secteur)
+        # Sans secteur, pas de liste : elle contiendrait tout le centre.
+        q = q.filter(Participant.created_secteur == secteur if secteur else db.false())
     return q.order_by(Participant.nom.asc(), Participant.prenom.asc()).limit(500).all()
 
 
@@ -320,6 +335,9 @@ def _orientation_allowed_quartiers() -> list[Quartier]:
 @login_required
 @require_perm("partenaires:view")
 def index():
+    from app.nouvelle_interface import partenaires as simple
+    if simple.demandee():
+        return simple.repondre_annuaire()
     q = (request.args.get("q") or "").strip()
     secteurs = _selected_secteurs_from_request()
     competence = (request.args.get("competence") or "").strip()
@@ -433,62 +451,74 @@ def carte_geocoder():
     return redirect(url_for("partenaires.carte"))
 
 
+def noter_orientation(form) -> OrientationAccesDroit:
+    """Une personne orientée. Une règle pour cette page et pour « Qui peut aider ? »."""
+    demande = (form.get("demande") or "").strip()
+    if not demande:
+        raise ValueError("La demande de la personne est obligatoire.")
+    participant_id = _parse_int(form.get("participant_id"))
+    partenaire_id = _parse_int(form.get("partenaire_id"))
+    quartier_id = _parse_int(form.get("quartier_id"))
+    participant = db.session.get(Participant, participant_id) if participant_id else None
+    if participant_id:
+        from app.services.access_scope import require_participant
+        require_participant(db.get_or_404(Participant, participant_id))
+    partenaire = db.session.get(Partenaire, partenaire_id) if partenaire_id else None
+    quartier = db.session.get(Quartier, quartier_id) if quartier_id else None
+    if not quartier and participant and getattr(participant, "quartier", None):
+        quartier = participant.quartier
+    ville = (form.get("ville") or "").strip()
+    if not ville and quartier:
+        ville = quartier.ville
+    if not ville and participant and participant.ville:
+        ville = participant.ville
+
+    secteur = (form.get("secteur") or "").strip() or _current_scope_secteur()
+    if not _can_scope_all():
+        # Sans secteur, l'orientation n'en a pas non plus, et reste à la personne
+        # qui l'a notée (``orientations_visibles``).
+        secteur = _current_scope_secteur()
+
+    item = OrientationAccesDroit(
+        date_orientation=_parse_date(form.get("date_orientation")) or date.today(),
+        secteur=secteur or None,
+        ville=ville or None,
+        domaine=_clean_choice(form.get("domaine"), ORIENTATION_DOMAINES, "autre"),
+        # La colonne s'arrête à 255 signes : PostgreSQL refuse au-delà.
+        demande=demande[:255],
+        statut=_clean_choice(form.get("statut"), ORIENTATION_STATUTS, "oriente"),
+        urgence=_clean_choice(form.get("urgence"), ORIENTATION_URGENCES, "normale"),
+        suite_prevue=_parse_date(form.get("suite_prevue")),
+        note=(form.get("note") or "").strip() or None,
+        demandeur_libre=(form.get("demandeur_libre") or "").strip()[:180] or None,
+        participant_id=participant.id if participant else None,
+        partenaire_id=partenaire.id if partenaire else None,
+        quartier_id=quartier.id if quartier else None,
+        created_by_user_id=getattr(current_user, "id", None),
+    )
+    db.session.add(item)
+    db.session.commit()
+    return item
+
+
 @bp.route("/orientations", methods=["GET", "POST"])
 @login_required
 @require_perm("partenaires:view")
 def orientations():
+    from app.nouvelle_interface import partenaires as simple
+    if simple.demandee():
+        return simple.repondre_suites()
     if request.method == "POST":
-        if not can("partenaires:edit"):
+        if not can("partenaires:orienter"):
             abort(403)
 
-        demande = (request.form.get("demande") or "").strip()
-        domaine = _clean_choice(request.form.get("domaine"), ORIENTATION_DOMAINES, "autre")
-        if not demande:
-            flash("La demande de la personne est obligatoire.", "danger")
+        try:
+            item = noter_orientation(request.form)
+        except ValueError as exc:
+            flash(str(exc), "danger")
             return redirect(url_for("partenaires.orientations", year=_orientation_year()))
-
-        participant_id = _parse_int(request.form.get("participant_id"))
-        partenaire_id = _parse_int(request.form.get("partenaire_id"))
-        quartier_id = _parse_int(request.form.get("quartier_id"))
-        participant = db.session.get(Participant, participant_id) if participant_id else None
-        if participant_id:
-            from app.services.access_scope import require_participant
-            require_participant(db.get_or_404(Participant, participant_id))
-        partenaire = db.session.get(Partenaire, partenaire_id) if partenaire_id else None
-        quartier = db.session.get(Quartier, quartier_id) if quartier_id else None
-        if not quartier and participant and getattr(participant, "quartier", None):
-            quartier = participant.quartier
-        ville = (request.form.get("ville") or "").strip()
-        if not ville and quartier:
-            ville = quartier.ville
-        if not ville and participant and participant.ville:
-            ville = participant.ville
-
-        secteur = (request.form.get("secteur") or "").strip() or _current_scope_secteur()
-        if not _can_scope_all():
-            from app.services.access_scope import effective_sector
-            secteur = effective_sector()
-
-        item = OrientationAccesDroit(
-            date_orientation=_parse_date(request.form.get("date_orientation")) or date.today(),
-            secteur=secteur or None,
-            ville=ville or None,
-            domaine=domaine,
-            demande=demande,
-            statut=_clean_choice(request.form.get("statut"), ORIENTATION_STATUTS, "oriente"),
-            urgence=_clean_choice(request.form.get("urgence"), ORIENTATION_URGENCES, "normale"),
-            suite_prevue=_parse_date(request.form.get("suite_prevue")),
-            note=(request.form.get("note") or "").strip() or None,
-            demandeur_libre=(request.form.get("demandeur_libre") or "").strip() or None,
-            participant_id=participant.id if participant else None,
-            partenaire_id=partenaire.id if partenaire else None,
-            quartier_id=quartier.id if quartier else None,
-            created_by_user_id=getattr(current_user, "id", None),
-        )
-        db.session.add(item)
-        db.session.commit()
         flash("Orientation enregistrée.", "success")
-        return redirect(url_for("partenaires.orientations", year=item.date_orientation.year, domaine=domaine))
+        return redirect(url_for("partenaires.orientations", year=item.date_orientation.year, domaine=item.domaine))
 
     year = _orientation_year()
     rows = (
@@ -529,7 +559,8 @@ def orientations():
             "ville": request.args.get("ville", ""),
             "quartier_id": request.args.get("quartier_id", ""),
         },
-        can_edit_orientations=can("partenaires:edit"),
+        can_edit_orientations=can("partenaires:orienter"),
+        can_delete_orientations=can("partenaires:edit"),
         can_scope_all=_can_scope_all(),
         current_scope_secteur=_current_scope_secteur(),
         domain_label=_domain_label,
@@ -544,11 +575,9 @@ def orientations():
 
 @bp.route("/orientations/<int:orientation_id>/status", methods=["POST"])
 @login_required
-@require_perm("partenaires:edit")
+@require_perm("partenaires:orienter")
 def update_orientation_status(orientation_id: int):
-    item = db.get_or_404(OrientationAccesDroit, orientation_id)
-    from app.services.access_scope import require_sector
-    require_sector(item.secteur)
+    item = orientation_ou_refus(orientation_id)
     item.statut = _clean_choice(request.form.get("statut"), ORIENTATION_STATUTS, item.statut or "oriente")
     item.suite_prevue = _parse_date(request.form.get("suite_prevue"))
     extra_note = (request.form.get("note") or "").strip()
@@ -618,31 +647,34 @@ def export_orientations_xlsx():
     write_counter("Par quartier", "Orientations par quartier", dashboard["by_quartier"])
     write_counter("QPV genre age", "Répartition QPV", dashboard["by_qpv"])
 
-    detail = wb.create_sheet("Détail orientations")
-    detail.append([
-        "Date", "Secteur", "Ville", "Quartier", "Personne", "QPV", "Genre", "Âge", "Domaine", "Demande",
-        "Partenaire", "Statut", "Urgence", "Suite prévue", "Note",
-    ])
-    for row in rows:
-        participant = row.participant
-        quartier = _orientation_quartier(row)
+    # Ligne par ligne, avec les noms et les notes : jamais dans la version à remettre
+    # à un financeur (« sans_noms »), qui ne garde que les totaux.
+    if request.args.get("sans_noms") != "1":
+        detail = wb.create_sheet("Détail orientations")
         detail.append([
-            row.date_orientation.isoformat() if row.date_orientation else "",
-            row.secteur or "",
-            _orientation_ville(row),
-            _quartier_label(quartier) if quartier else "",
-            _participant_label(participant, row.demandeur_libre),
-            _qpv_bucket(participant, quartier),
-            getattr(participant, "genre", None) or "",
-            getattr(participant, "age", None) if participant else "",
-            _domain_label(row.domaine),
-            row.demande,
-            row.partenaire.nom if row.partenaire else "",
-            _status_label(row.statut),
-            _urgence_label(row.urgence),
-            row.suite_prevue.isoformat() if row.suite_prevue else "",
-            row.note or "",
+            "Date", "Secteur", "Ville", "Quartier", "Personne", "QPV", "Genre", "Âge", "Domaine", "Demande",
+            "Partenaire", "Statut", "Urgence", "Suite prévue", "Note",
         ])
+        for row in rows:
+            participant = row.participant
+            quartier = _orientation_quartier(row)
+            detail.append([
+                row.date_orientation.isoformat() if row.date_orientation else "",
+                row.secteur or "",
+                _orientation_ville(row),
+                _quartier_label(quartier) if quartier else "",
+                _participant_label(participant, row.demandeur_libre),
+                _qpv_bucket(participant, quartier),
+                getattr(participant, "genre", None) or "",
+                getattr(participant, "age", None) if participant else "",
+                _domain_label(row.domaine),
+                row.demande,
+                row.partenaire.nom if row.partenaire else "",
+                _status_label(row.statut),
+                _urgence_label(row.urgence),
+                row.suite_prevue.isoformat() if row.suite_prevue else "",
+                row.note or "",
+            ])
 
     for sheet in wb.worksheets:
         for cell in sheet[1]:

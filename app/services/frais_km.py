@@ -119,7 +119,7 @@ def calculer(salarie_id: int, annee: int, type_vehicule: str, puissance: int,
     if an is None:
         raise BaremeIntrouvable(
             f"Aucun barème pour « {libelle_vehicule(type_vehicule)} {puissance} CV » en {annee} "
-            "ni avant. Demande à la comptabilité de saisir le barème.")
+            "ni avant. Demandez à la comptabilité de saisir le barème.")
     lignes = _lignes(an, type_vehicule, puissance)
     cumul = cumul_annuel(salarie_id, annee, type_vehicule, puissance)
     avant, _ = montant_annuel(lignes, cumul, electrique)

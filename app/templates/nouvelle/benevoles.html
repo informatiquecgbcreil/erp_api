@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% import "nouvelle/_moi.html" as moi with context %}
+{% block title %}Bénévoles{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi">
+  <header><h1>Bénévoles</h1>{% if page.peut %}<p>Notez les heures de tout un groupe en une fois.</p>{% endif %}</header>
+  <div class="ni-deux">
+    {% if page.peut %}<section class="ni-bloc" aria-labelledby="ni-coup"><h2 id="ni-coup">Qui a donné un coup de main&nbsp;?</h2>
+      {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+      <form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.benevoles_noter') }}" data-ni-groupe data-ni-une-fois>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset class="ni-groupe"><legend>Pour quoi&nbsp;?</legend>
+          {% if page.missions %}<div class="ni-choix">{% for m in page.missions %}<label><input type="radio" name="mission" value="{{ m.nom }}" required{% if m.ici %} checked{% endif %}>{{ m.nom }}</label>{% endfor %}
+            <label><input type="radio" name="mission" value="autre" required{% if page.autre %} checked{% endif %}>Autre chose</label></div>
+          {% else %}<input type="hidden" name="mission" value="autre">{% endif %}
+          <div class="ni-champs {{ 'ni-si-mission' if page.missions }}"><label>En quelques mots<input name="mission_autre" maxlength="180" autocomplete="off" placeholder="Par exemple : fête de quartier" value="{{ page.v.mission_autre or '' }}"></label></div></fieldset>
+        <div class="ni-moi__quand"><div class="ni-champs"><label>Le<input type="date" name="jour" required max="{{ page.aujourd_hui }}" value="{{ page.v.jour or '' }}"></label></div>
+          <div><p class="ni-moi__question">Pendant</p>{{ moi.pas(page.durees, page.v.duree, "Durée") }}</div></div>
+        <fieldset class="ni-groupe"><legend>Qui&nbsp;?</legend>
+          {% if page.gens %}<div class="ni-choix ni-blocs ni-benevoles">{% for p in page.gens %}<label><input type="checkbox" name="qui" value="{{ p.id }}"{% if p.coche %} checked{% endif %}><span>{{ p.nom }}</span></label>{% endfor %}</div>
+          {% else %}<p>Personne n'est encore noté comme bénévole. Indiquez son nom ci-dessous.</p>{% endif %}</fieldset>
+        <details class="ni-creer"{% if page.v.en_plus or not page.gens %} open{% endif %}><summary>Ajouter une autre personne</summary>
+          <div class="ni-champs"><label>Son prénom et son nom, comme sur sa fiche<input name="en_plus" maxlength="180" autocomplete="off" value="{{ page.v.en_plus or '' }}"></label></div></details>
+        <p class="ni-message ni-message--erreur ni-reste" role="alert" data-ni-personne-cochee hidden></p>
+        <div><button class="ni-bouton ni-bouton--fort" type="submit" data-ni-bouton>Noter ces heures</button></div></form>
+      <p class="ni-discret">Quelqu'un est parti plus tôt&nbsp;? Notez ses heures à part.</p>
+    </section>{% endif %}
+    <section class="ni-bloc" aria-labelledby="ni-annee"><h2 id="ni-annee">Depuis janvier</h2>
+      {% if page.vide %}<p>Aucune heure notée cette année.</p>{% else %}{{ moi.gros(page.chiffres) }}
+      <div><h3>À quoi servent ces heures</h3>{{ moi.barres(page.usages) }}</div>{% endif %}
+      <p>Ces heures comptent dans le bilan de la CAF. Leur valeur est calculée à {{ page.taux }}&nbsp;€ de l'heure.</p></section>
+  </div>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/equipe.js', v='20270115') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

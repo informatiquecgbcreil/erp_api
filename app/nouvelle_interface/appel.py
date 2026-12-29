@@ -40,7 +40,11 @@ ECRANS_COMPLETS = {FEUILLE: r"/emargement\?", "activite.sessions": r"/sessions\?
                    "questionnaires.edit": r"/edit\?",
                    "main.subventions_list": r"/subventions\?", "main.subvention_pilotage": r"/pilotage\?",
                    "budget.depenses_list": r"/depenses\?", "budget.depense_new": r"/depense/nouvelle\?",
-                   "projets.projets_list": r"/projets\?", "projets.projets_edit": r"/projets/\d+\?"}
+                   "projets.projets_list": r"/projets\?", "projets.projets_edit": r"/projets/\d+\?",
+                   "salaries.mes_recuperations": r"/recuperations\?", "salaries.mes_frais_km": r"/frais-km\?",
+                   "salaries.equipe_recuperations": r"/equipe/recuperations\?", "main.rh": r"/rh\?",
+                   "partenaires.index": r"/partenaires/\?", "partenaires.orientations": r"/orientations\?",
+                   "main.benevolat": r"/benevolat\?", "main.hub_bilans": r"/bilans-hub\?"}
 
 
 def garder_la_feuille_complete(endpoint, values) -> None:
