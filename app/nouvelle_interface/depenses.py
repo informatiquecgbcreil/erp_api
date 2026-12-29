@@ -86,8 +86,10 @@ def requete(annee: int | None, q: str = "", filtre: str = "", subvention_id: int
     r = (Depense.query.outerjoin(LigneBudget, Depense.ligne_budget_id == LigneBudget.id)
          .outerjoin(Subvention, LigneBudget.subvention_id == Subvention.id)
          .filter(_vivante(), suspectes.visibles(*criteres)))
-    if annee:
-        r = r.filter(Subvention.annee_exercice == annee)
+    if annee and 1900 < annee < 2200:
+        # Une dépense sans poste n'a pas d'exercice : sa date de paiement la range, sinon personne ne la verrait.
+        r = r.filter(or_(Subvention.annee_exercice == annee, and_(
+            Depense.ligne_budget_id.is_(None), Depense.date_paiement >= date(annee, 1, 1), Depense.date_paiement <= date(annee, 12, 31))))
     if subvention_id:
         r = r.filter(_payee_par(subvention_id))
     if ligne_id:

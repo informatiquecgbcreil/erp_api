@@ -291,6 +291,15 @@ def test_la_liste_se_cherche_par_mot_et_par_montant(app, direction, sub):
         assert f"{vue} {sub['suf']}" in page and f"{absente} {sub['suf']}" not in page, q
     page = _lire(direction.get(f"/depenses?subvention_id={sub['id']}"))
     assert "2 dépenses, 99,40 €" in page and "Payées par" in page and 'name="subvention_id"' in page
+    # Sans poste (fonds propres seuls), elle se range à sa date au lieu de disparaître.
+    from app.extensions import db
+    from app.models import Depense, DepenseAffectation
+    with app.app_context():
+        db.session.add(Depense(libelle="Orpheline " + sub["suf"], montant=9, date_paiement=date.today(), affectations=[
+            DepenseAffectation(source_type="fonds_propres", libelle_source="Fonds propres", montant=9)]))
+        db.session.commit()
+    assert "Orpheline " + sub["suf"] in _lire(direction.get("/depenses/chercher", query_string={"q": sub["suf"], "annee": ANNEE}))
+    assert "Orpheline " + sub["suf"] not in _lire(direction.get("/depenses/chercher", query_string={"q": sub["suf"], "annee": ANNEE - 1}))
     assert "Aucune dépense ne correspond" in _lire(direction.get("/depenses/chercher?q=introuvablexyz"))
 
 
