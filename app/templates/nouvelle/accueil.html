@@ -6,9 +6,12 @@
     <div>
       <h1>{{ jour.titre }}</h1>
       {% if jour.journee %}<p>{{ jour.journee.phrase }}</p>{% endif %}
+      {% if can('emargement:view') %}<p><a class="ni-lien" href="{{ url_for('nouvelle.presents_maintenant') }}">Qui est là maintenant ?</a></p>{% endif %}
     </div>
     {% if can('participants:edit') %}<a class="ni-bouton" href="{{ url_for('participants.new_participant') }}">Ajouter une personne</a>{% endif %}
   </header>
+
+  {% include "nouvelle/_mot_du_jour.html" %}
 
   {% if jour.sans_secteur %}
     <p>Votre compte n'a pas encore de secteur : les séances et les chiffres de votre secteur ne peuvent pas s'afficher. Demandez à la direction de l'indiquer.</p>
@@ -85,6 +88,13 @@
         <p style="margin:12px 0 0">Rien ne vous attend.</p>
       {% endif %}
       <p style="margin:6px 0 0"><a class="ni-lien" href="{{ url_for('main.suivi_rappels') }}">Voir tout ce qui est à traiter</a></p>
+      {% if jour.anniversaires %}
+      <h2 style="margin-top:28px">Anniversaires de la semaine</h2>
+      <ul class="ni-liste">
+        {% for a in jour.anniversaires.lignes %}<li><div><strong>{{ a.nom }}</strong><br>{{ a.quand }}</div><a class="ni-lien" href="{{ a.fiche }}">Ouvrir<span class="sr-only"> la fiche : {{ a.nom }}</span></a></li>{% endfor %}
+      </ul>
+      {% if jour.anniversaires.reste %}<p>Et {{ jour.anniversaires.reste }} autre{{ 's' if jour.anniversaires.reste > 1 }}.</p>{% endif %}
+      {% endif %}
     </section>
   </div>
 

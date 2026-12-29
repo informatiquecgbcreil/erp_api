@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+{% block title %}Affiche de la semaine{% endblock %}
+{% block body %}
+<div class="ni-page ni-semaine-affiche">
+  <div class="ni-bloc no-print">
+    <a class="ni-lien" href="{{ url_for('nouvelle.seances') }}">Retour aux séances</a>
+    <h1>Affiche de la semaine</h1>
+    <nav class="ni-periodes" aria-label="Quelle semaine"><ul><li><a href="{{ page.avant }}">Semaine d'avant</a></li><li><a href="{{ page.apres }}">Semaine d'après</a></li></ul></nav>
+    {% if page.ateliers %}
+    <details class="ni-creer"><summary>Choisir les ateliers affichés</summary>
+      <form method="get" action="{{ url_for('nouvelle.programme_semaine') }}">
+        <input type="hidden" name="semaine" value="{{ page.lundi }}">{% for i in page.exclus_ailleurs %}<input type="hidden" name="sans" value="{{ i }}">{% endfor %}
+        <ul class="ni-cases">{% for a in page.ateliers %}<li><label><input type="checkbox" name="a" value="{{ a.id }}"{% if a.garde %} checked{% endif %}><span class="ni-cases__quoi"><strong>{{ a.nom }}</strong></span></label><input type="hidden" name="vu" value="{{ a.id }}"></li>{% endfor %}</ul>
+        <p><button class="ni-bouton" type="submit">Mettre l'affiche à jour</button></p>
+      </form>
+    </details>
+    {% endif %}
+    {% if page.jours %}<div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer l'affiche</button></div>{% endif %}
+  </div>
+  <div class="ni-affiche{{ ' ni-affiche--serre' if page.serre }}">
+    <div class="ni-affiche__tete">{% if ORGANIZATION_LOGO_URL %}<img src="{{ ORGANIZATION_LOGO_URL }}" alt="">{% endif %}<div><p>{{ ORGANIZATION_NAME }}</p><h2>Cette semaine au centre</h2><p class="ni-affiche__quand">{{ page.titre }}</p></div></div>
+    {% for j in page.jours %}
+    <section><h3>{{ j.nom }} <span>{{ j.date }}</span></h3>
+      <ul>{% for s in j.seances %}<li><span class="ni-affiche__heure">{{ s.horaire or 'Horaire à l\'accueil' }}</span><span><strong>{{ s.nom }}</strong>{% if s.salle %}<br>{{ s.salle }}{% endif %}</span></li>{% endfor %}</ul></section>
+    {% else %}<p>Aucun atelier à afficher cette semaine.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

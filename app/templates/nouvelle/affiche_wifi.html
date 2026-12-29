@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block title %}Affiche du Wi-Fi{% endblock %}
+{% block body %}
+<div class="ni-page ni-wifi">
+  {% if page and page.code %}
+  <div class="ni-bloc no-print">
+    <a class="ni-lien" href="{{ url_for('nouvelle.affiche_wifi') }}">Refaire une affiche</a>
+    <p>Essayez le code avec votre téléphone avant de l'accrocher. L'application n'a rien enregistré : cette affiche est la seule trace du mot de passe.</p>
+    <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer l'affiche</button></div>
+  </div>
+  <div class="ni-affiche ni-affiche--wifi">
+    <p>{{ ORGANIZATION_NAME }}</p>
+    <h1>Le Wi-Fi est à vous</h1>
+    <div class="ni-affiche__code" role="img" aria-label="Code à scanner pour se connecter au Wi-Fi {{ page.nom }}">{{ page.code | safe }}</div>
+    <p>Ouvrez l'appareil photo de votre téléphone, visez le code, puis touchez «&nbsp;Se connecter&nbsp;».</p>
+    <dl><dt>Sans appareil photo, choisissez le réseau</dt><dd>{{ page.nom }}</dd>{% if page.mot_de_passe %}<dt>Mot de passe</dt><dd>{{ page.mot_de_passe }}</dd>{% endif %}</dl>
+  </div>
+  {% else %}
+  <header><a class="ni-lien" href="{{ url_for('nouvelle.accueil') }}">Retour à ma journée</a><h1>Affiche du Wi-Fi</h1>
+    <p class="ni-sous-titre">Un code à scanner pour que le public se connecte sans rien taper.</p></header>
+  {% if page and page.probleme %}<p class="ni-murs__alerte" role="alert"><strong>{{ page.probleme }}</strong> L'affiche n'est pas faite.</p>{% endif %}
+  <form method="post" class="ni-bloc ni-wifi__form" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="ni-champs">
+      <label>Nom du réseau<input type="text" name="reseau" value="{{ page.nom if page }}" required maxlength="32" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label>Mot de passe<input type="text" name="cle" value="{{ page.mot_de_passe if page }}" maxlength="63" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    </div>
+    <p>Recopiez-les exactement, majuscules comprises. Laissez le mot de passe vide si le réseau n'en a pas.</p>
+    <ul class="ni-cases"><li><label><input type="checkbox" name="cache" value="1"{% if page and page.cache %} checked{% endif %}><span class="ni-cases__quoi"><strong>Le réseau est caché</strong><span>Son nom n'apparaît pas dans la liste des téléphones</span></span></label></li></ul>
+    <p><strong>Seulement le Wi-Fi du public.</strong> Jamais celui des bureaux : qui scanne l'affiche entre sur ce réseau.</p>
+    <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Faire l'affiche</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

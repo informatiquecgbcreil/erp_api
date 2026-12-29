@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% block title %}Qui est là maintenant ?{% endblock %}
+{% block body %}
+<div class="ni-page ni-murs">
+  <header class="ni-tete">
+    <div><h1>Qui est là maintenant&nbsp;?</h1><p>{{ page.jour | capitalize }}, {{ page.heure }}</p></div>
+    <div class="ni-gestes no-print"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.presents_maintenant') }}">Actualiser</a><button class="ni-bouton" type="button" onclick="window.print()">Imprimer</button></div>
+  </header>
+  <p class="ni-murs__total"><strong>{{ page.total }}</strong> {{ 'personne notée présente' if page.total < 2 else 'personnes notées présentes' }}</p>
+  {% if page.sans_appel %}<p class="ni-murs__alerte"><strong>{{ page.sans_appel }} séance{{ 's' if page.sans_appel > 1 }} sans appel :</strong> on ne sait pas qui est dans la salle.</p>{% endif %}
+  {% if page.lignes %}
+  <ul class="ni-murs__salles">
+    {% for s in page.lignes %}
+    <li>
+      <h2>{{ s.salle }}</h2>
+      <p>{{ s.nom }}{% if s.horaire %}, {{ s.horaire }}{% endif %}</p>
+      {% if s.nb %}<p><strong>{{ s.nb }} présent{{ 's' if s.nb > 1 }}</strong>{% if not s.ouverte %} : les noms sont chez l'autre secteur{% endif %}</p>
+      {% if s.gens %}<ul class="ni-murs__gens">{% for g in s.gens %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
+      {% else %}<p><strong>Appel pas encore fait</strong>{% if s.attendus %} : {{ s.attendus }} personne{{ 's' if s.attendus > 1 }} attendue{{ 's' if s.attendus > 1 }}{% endif %}</p>{% endif %}
+      {% if s.lien %}<p class="no-print"><a class="ni-lien" href="{{ s.lien }}">Ouvrir l'appel<span class="sr-only"> : {{ s.nom }}</span></a></p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>Aucune séance en ce moment.</p>{% endif %}
+  <p><strong>Cette liste ne connaît que les appels.</strong> L'équipe, les visiteurs, les enfants qui accompagnent et les locataires d'une salle n'y sont pas : elle aide à compter, elle ne remplace pas le tour des salles.</p>
+</div>
+{% endblock %}

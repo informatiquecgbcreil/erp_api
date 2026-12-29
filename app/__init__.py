@@ -983,9 +983,13 @@ def create_app():
         # Nouvelle interface à l'essai : vrai seulement pour qui l'a choisie.
         from app import nouvelle_interface
         from app.nouvelle_interface.menu import contexte as menu_nouveau
+        from app.nouvelle_interface.coups_de_pouce import DUREES, mot_du_jour
         return {
             "NI": nouvelle_interface.active(),
             "ni_menu": menu_nouveau,
+            # Une fonction : la base n'est lue que par les accueils, qui l'appellent.
+            "mot_du_jour": mot_du_jour,
+            "MOT_DU_JOUR_DUREES": DUREES,
             "APP_NAME": app_name,
             "ORGANIZATION_NAME": organization_name,
             "APP_LOGO_URL": media_url(app_logo_path) if app_logo_path else None,

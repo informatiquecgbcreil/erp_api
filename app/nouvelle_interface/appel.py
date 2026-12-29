@@ -112,7 +112,7 @@ def _habitues(s, deja: set[int]) -> list[Participant]:
             .order_by(func.lower(Participant.prenom), func.lower(Participant.nom)).limit(MAX_HABITUES).all())
 
 
-def _ligne(p, presence, venues: int, situation: dict | None, attendu: bool = True) -> dict:
+def _ligne(p, presence, venues: int, situation: dict | None, attendu: bool = True, contact: dict | None = None) -> dict:
     etat = (presence.presence_type or "present") if presence else ""
     a_confirmer = bool(presence and presence.origine in ORIGINES_A_VALIDER)
     reglement = (situation or {}).get("reglement") or {}
@@ -126,12 +126,28 @@ def _ligne(p, presence, venues: int, situation: dict | None, attendu: bool = Tru
         "inscription": {"inscrit": "Inscription à l'atelier faite", "attente": "Sur la liste d'attente"}.get(
             (situation or {}).get("atelier"), "Pas d'inscription à l'atelier"),
         "bulletin": bool((situation or {}).get("bulletin")),
+        "telephone": (contact or {}).get("telephone", ""), "appeler": (contact or {}).get("appeler", ""),
+        "image": p.droit_image_statut or "non_renseigne", "sans_photo": p.droit_image_statut == "refuse",
         "reglement": reglement.get("libelle") or "", "annee": (situation or {}).get("libelle_annee") or "",
     }
 
 
+def _photos(gens: list[dict]) -> str:
+    """Se taire n'est pas accepter : les sans-réponse se comptent à part des refus."""
+    refus, muets = (sum(g["image"] == etat for g in gens) for etat in ("refuse", "non_renseigne"))
+    if not gens:
+        return ""
+    if not refus and not muets:
+        return "Photos : tout le monde a donné son accord."
+    morceaux = [f"{refus} refus"] if refus else []
+    if muets:
+        morceaux.append(f"{muets} sans réponse")
+    return f"Photos : {', '.join(morceaux)}." + (" Sans réponse, demandez avant de photographier." if muets else "")
+
+
 def feuille(s) -> dict:
     """La liste et le compteur : ce qui change à chaque appui."""
+    from app.nouvelle_interface.coups_de_pouce import contacts
     from app.services.emargement import situations
     from app.services.inscriptions import attendus_session
 
@@ -141,10 +157,11 @@ def feuille(s) -> dict:
     personnes = {p.id: p for p in Participant.query.filter(Participant.id.in_(attendus | set(presences)))}
     habitues = _habitues(s, set(personnes)) if can("emargement:edit") else []
     ids = set(personnes) | {p.id for p in habitues}
-    venues, etats = _venues(s, ids), situations(s, ids)
+    venues, etats, joindre = _venues(s, ids), situations(s, ids), _sans_casser(lambda: contacts(ids), {})
 
     def lignes(liste, attendu=True):
-        return [_ligne(p, presences.get(p.id), venues.get(p.id, 0), etats.get(p.id), attendu) for p in liste]
+        return [_ligne(p, presences.get(p.id), venues.get(p.id, 0), etats.get(p.id), attendu,
+                       joindre.get(p.id)) for p in liste]
 
     gens = lignes(sorted(personnes.values(), key=lambda p: nom_de(p).lower()))
     la = sum(g["la"] for g in gens)
@@ -162,6 +179,7 @@ def feuille(s) -> dict:
     return {
         "gens": gens, "habitues": lignes(habitues, attendu=False), "la": la, "excuses": excuses, "reste": reste,
         "total": len(gens) if attendus else 0, "a_confirmer": a_confirmer, "reste_texte": reste_texte,
+        "photos": _photos(gens),
         "part_la": round(la / len(gens) * 100, 1) if gens else 0,
         "part_excuses": round(excuses / len(gens) * 100, 1) if gens else 0,
     }
@@ -189,6 +207,9 @@ def page(s) -> dict:
         suites.append(("Évaluer le groupe", url_for("activite.evaluation_batch", session_id=s.id)))
     if s.session_type == "COLLECTIF":
         suites.append(("Imprimer la feuille", complete + "#documents-seance"))
+    suites.append(("Feuille à remplir au stylo", url_for("nouvelle.appel_papier", session_id=s.id)))
+    if can("participants:view"):
+        suites.append(("Écrire un courriel au groupe", url_for("nouvelle.atelier_courriels", atelier_id=s.atelier_id)))
     if can("ateliers:edit"):
         suites.append(("Changer la date, l'heure ou la salle", url_for("activite.session_edit_schedule", session_id=s.id)))
     suites.append(("Feuille complète : matériel, modules, signature à distance", complete))
