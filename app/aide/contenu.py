@@ -157,7 +157,7 @@ AIDE_NOUVELLE = {
         "astuce": "Une étape validée par erreur se corrige dans le dossier complet, où toutes les dates se modifient. Une location facturée ne s'efface pas : l'annuler émet un avoir.",
     },
     "financements": {
-        "titre": "Combien reste-t-il ?",
+        "titre": "Les financements",
         "resume": "Ce que vous pouvez encore dépenser, financement par financement, et ce qui tombe bientôt.",
         "etapes": [
             "Touchez un financement pour l'ouvrir : ses étapes, ses postes, ses dépenses.",

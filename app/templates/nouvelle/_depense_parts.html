@@ -4,7 +4,7 @@
 <div class="ni-bloc" data-ni-part="qui">
   {% if c.annees | length > 1 %}<div class="ni-champs ni-champs--serres"><label>Financements de l'année<select name="annee">{% for a in c.annees %}<option value="{{ a }}"{% if a == c.annee %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></label></div>{% endif %}
   {% if c.financements %}
-  <fieldset class="ni-groupe"><legend class="sr-only">Quel financement paie&nbsp;?</legend><div class="ni-choix ni-choix--large">{% for s in c.financements %}<label><input type="radio" name="subvention_id" value="{{ s.id }}"{% if s.ici %} checked{% endif %}>{{ s.nom }}</label>{% endfor %}</div></fieldset>
+  <fieldset class="ni-groupe"><legend class="ni-titre2">Quel financement paie&nbsp;?</legend><div class="ni-choix ni-choix--large">{% for s in c.financements %}<label><input type="radio" name="subvention_id" value="{{ s.id }}"{% if s.ici %} checked{% endif %}>{{ s.nom }}</label>{% endfor %}</div></fieldset>
   {% if c.postes %}<fieldset class="ni-groupe"><legend>Pour quel poste&nbsp;?</legend><div class="ni-choix ni-choix--lignes">{% for p in c.postes %}<label><input type="radio" name="ligne_budget_id" value="{{ p.id }}"{% if p.ici %} checked{% endif %}><strong>{{ p.nom }}</strong><span>{{ p.dit }}</span></label>{% endfor %}</div></fieldset>{% endif %}
   {% else %}<p>Aucun financement n'a de budget à dépenser. Notez d'abord la somme accordée et ses postes.</p>{% endif %}
 </div>

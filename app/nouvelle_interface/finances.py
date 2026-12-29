@@ -270,6 +270,9 @@ def page_financement(sub: Subvention, v=None) -> dict:
     postes = []
     for l in argent.postes(sub):
         prevu, fait = parts[l.id], float(l.engage or 0)
+        if etat == "sans_reponse":
+            postes.append({"nom": nom_poste(l), "barre": False, "gros": f"Demandé : {euros(l.montant_base)}", "dit": ""})
+            continue
         reste = round(prevu - fait, 2)
         postes.append({"nom": nom_poste(l), "compte": l.compte, "part": part(fait, prevu), "depasse": reste < -0.009,
                        "gros": f"Reste {euros(reste)}" if reste > 0.009 else f"Dépassé de {euros(-reste)}" if reste < -0.009
@@ -292,7 +295,7 @@ def page_financement(sub: Subvention, v=None) -> dict:
         "ajouter": url_for("budget.depense_new", subvention_id=sub.id) if can("depenses:create") and etat == "en_cours" and postes else "",
         "sommes": [{"nom": nom, "dit": euros(m), "part": part(m, maxi), "vif": nom == "Dépensé"}
                    for nom, m in (("Demandé", demande), ("Accordé", accorde), ("Reçu", recu), ("Dépensé", depense))
-                   if m or nom not in ("Demandé", "Accordé")],
+                   if m or (nom not in ("Demandé", "Accordé") and etat != "sans_reponse")],
         "manque": manque,
         "avance": f"Le centre avance {euros(avance)} en attendant." if avance >= 1 else "",
         "verser": peut and etat == "en_cours" and float(sub.montant_attribue or 0) > 0 and (attendu > 0.009 or sans_date > 0.009),

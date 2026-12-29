@@ -25,7 +25,7 @@
       {% if page.publics %}<p>{{ page.publics }}</p>{% endif %}</section>
     <section class="ni-bloc" aria-labelledby="ni-quel-argent"><h2 id="ni-quel-argent">Avec quel argent</h2>
       {% if page.argent %}<p class="ni-grande-phrase">{{ page.argent }}</p>{% endif %}
-      {% if page.sources %}<ul class="ni-postes">{% for s in page.sources %}<li>{{ f.somme({'nom': s.nom, 'gros': s.gros, 'part': s.part, 'barre': s.dit != '', 'dit': s.dit, 'lien': s.lien}) }}</li>{% endfor %}</ul>
+      {% if page.sources %}<ul class="ni-postes">{% for s in page.sources %}<li>{{ f.somme({'nom': s.nom, 'gros': s.gros, 'part': s.part, 'barre': s.dit != '', 'dit': s.dit, 'qui': s.qui, 'lien': s.lien}) }}</li>{% endfor %}</ul>
       {% else %}<p>Aucun financement relié pour {{ page.annee }}.</p>{% endif %}</section>
   </div>
   <div class="ni-deux">
@@ -43,7 +43,7 @@
       {% if page.notes_en_plus %}<p><a class="ni-lien" href="{{ page.journal }}">{{ page.notes_en_plus }} notes plus anciennes</a></p>{% endif %}</section>
   </div>
   {% endif %}
-  {% call f.pied(page.liens) %}{% if p and page.peut %}<li><form method="post" action="{{ url_for('projets.projets_duplicate', projet_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-lien ni-lien--bouton" type="submit">Dupliquer</button></form></li>{% endif %}{% endcall %}
+  {% call f.pied(page.liens) %}{% if p and page.peut %}<li><form method="post" action="{{ url_for('projets.projets_duplicate', projet_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-lien" type="submit">Dupliquer</button></form></li>{% endif %}{% endcall %}
 </div>
 <script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270113') }}" defer></script>
 {% endblock %}

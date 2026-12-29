@@ -127,7 +127,7 @@ def page(p: Projet | None) -> dict:
     sources = []
     for s in subs:
         accorde, depense, reste = argent.accorde(s), argent.depense(s), argent.reste(s)
-        sources.append({"nom": ", ".join(x for x in (s.nom, s.financeur) if x), "lien": url_for("main.subvention_pilotage", subvention_id=s.id),
+        sources.append({"nom": s.nom, "qui": s.financeur or "", "lien": url_for("main.subvention_pilotage", subvention_id=s.id),
                         "gros": ("Reste " + euros(reste) if reste > 0.009 else "Tout est dépensé" if reste > -0.01 else "Dépassé de " + euros(-reste))
                         if accorde else "Refusé" if s.statut_cycle == "refusee" else "Sans réponse",
                         "part": part(depense, accorde), "dit": f"{euros(depense)} dépensés sur {euros(accorde)}" if accorde else ""})

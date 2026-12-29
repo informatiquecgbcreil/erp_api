@@ -54,7 +54,7 @@
       {% else %}<p>Aucun atelier choisi&nbsp;: le justificatif ne pourra pas dire ce qui a été fait.{% if page.peut %} <a class="ni-lien" href="{{ url_for('main.subvention_pilotage', subvention_id=page.id, vue='complete', _anchor='ateliers') }}">Choisir les ateliers</a>{% endif %}</p>{% endif %}
       {% for p in page.projets %}<p>Projet&nbsp;: {% if p.lien %}<a class="ni-lien" href="{{ p.lien }}">{{ p.nom }}</a>{% else %}{{ p.nom }}{% endif %}</p>{% endfor %}</section>
   </div>
-  {% call f.pied(page.liens) %}{% if page.reconduire %}<li><form method="post" action="{{ url_for('nouvelle.financement_reconduire', subvention_id=page.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-lien ni-lien--bouton" type="submit">Reconduire en {{ page.reconduire }}</button></form></li>{% endif %}{% endcall %}
+  {% call f.pied(page.liens) %}{% if page.reconduire %}<li><form method="post" action="{{ url_for('nouvelle.financement_reconduire', subvention_id=page.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-lien" type="submit">Reconduire en {{ page.reconduire }}</button></form></li>{% endif %}{% endcall %}
 </div>
 <script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
 <script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
