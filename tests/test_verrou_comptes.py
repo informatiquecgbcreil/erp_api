@@ -164,11 +164,18 @@ def test_liste_sans_boutons_pour_les_comptes_hors_de_portee(app, gestionnaire, c
 # --- La page des droits ne contourne plus rien -----------------------------
 
 def test_droits_en_direct_garde_le_dernier_administrateur(admin_client, app):
+    from app.admin.routes import _est_admin, _nb_admins_actifs
+    from app.extensions import db
     from app.models import Role, User
-    from app.admin.routes import _nb_admins_actifs
     with app.app_context():
         moi = User.query.filter_by(email=ADMIN_EMAIL).one()
         uid = moi.id
+        # Dans la suite complète, d'autres tests ont laissé des comptes de
+        # direction : on les ferme le temps de se retrouver seul.
+        for u in User.query.filter(User.id != uid, User.actif.is_(True)):
+            if _est_admin(u):
+                u.actif = False
+        db.session.commit()
         assert _nb_admins_actifs(exclure_user_id=uid) == 0
     admin_client.post("/admin/droits", data={"action": "set_user_roles", "user_id": uid,
                                              "role_code": "responsable_secteur"})
