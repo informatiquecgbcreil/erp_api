@@ -14,6 +14,7 @@ from flask import (
     current_app,
 )
 from flask_login import login_required, current_user
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 from app.models import (
