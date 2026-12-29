@@ -1,0 +1,10 @@
+{#- Choisir une salle en voyant laquelle est libre : ateliers et locations. -#}
+{% macro la_salle(s) %}<label><input type="radio" name="espace_id" value="{{ s.id }}"{% if s.ici %} checked{% endif %}><strong>{{ s.nom }}{% if s.places %}, {{ s.places }} places{% endif %}</strong><span{% if s.prise %} class="ni-fort"{% endif %}>{{ s.dispo }}</span></label>{% endmacro %}
+{% macro les_salles(salles, autres, sans_salle=false, hors_les_murs=false) %}
+<div class="ni-choix ni-choix--lignes">
+  {% for s in salles %}{{ la_salle(s) }}{% endfor %}
+  {% if hors_les_murs %}<label><input type="radio" name="espace_id" value="0"{% if sans_salle %} checked{% endif %}><strong>Hors les murs</strong><span>Aucune salle à réserver</span></label>{% endif %}
+</div>
+{% if autres %}<details class="ni-creer"><summary>Voir {{ autres | length }} autre{{ 's' if autres | length > 1 }} salle{{ 's' if autres | length > 1 }}</summary>
+  <div class="ni-choix ni-choix--lignes">{% for s in autres %}{{ la_salle(s) }}{% endfor %}</div></details>{% endif %}
+{% endmacro %}

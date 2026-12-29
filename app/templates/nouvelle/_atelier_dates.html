@@ -1,17 +1,10 @@
 {#- Ce qui se recalcule à chaque changement : les salles, les dates, le bouton. Chaque
     morceau porte « data-ni-part » ; ateliers.js les remplace un par un. -#}
+{% from "nouvelle/_choix_salle.html" import les_salles %}
 {% set p = page.plan %}
-{% macro la_salle(s) %}<label><input type="radio" name="espace_id" value="{{ s.id }}"{% if s.ici %} checked{% endif %}><strong>{{ s.nom }}{% if s.places %}, {{ s.places }} places{% endif %}</strong><span{% if s.prise %} class="ni-fort"{% endif %}>{{ s.dispo }}</span></label>{% endmacro %}
 {% macro fins() %}{% for cle, nom, _q in p.fins %}<label><input type="radio" name="fin" value="{{ cle }}"{% if cle == p.fin %} checked{% endif %}>{{ nom }}</label>{% endfor %}
 <label><input type="radio" name="fin" value="date"{% if p.fin == 'date' %} checked{% endif %}>Une autre date</label><label><input type="radio" name="fin" value="une"{% if p.fin == 'une' %} checked{% endif %}>Une seule fois</label>{% endmacro %}
-{% macro salles() %}
-<div class="ni-choix ni-choix--lignes">
-  {% for s in p.salles %}{{ la_salle(s) }}{% endfor %}
-  <label><input type="radio" name="espace_id" value="0"{% if p.sans_salle %} checked{% endif %}><strong>Hors les murs</strong><span>Aucune salle à réserver</span></label>
-</div>
-{% if p.autres_salles %}<details class="ni-creer"><summary>Voir {{ p.autres_salles | length }} autre{{ 's' if p.autres_salles | length > 1 }} salle{{ 's' if p.autres_salles | length > 1 }}</summary>
-  <div class="ni-choix ni-choix--lignes">{% for s in p.autres_salles %}{{ la_salle(s) }}{% endfor %}</div></details>{% endif %}
-{% endmacro %}
+{% macro salles() %}{{ les_salles(p.salles, p.autres_salles, p.sans_salle, true) }}{% endmacro %}
 {% macro dates() %}
 {% if p.rdv %}<h2 class="ni-total-seances">En rendez-vous</h2><p>Les rendez-vous se posent ensuite, un par un, sur la page de l'atelier.</p>
 {% else %}

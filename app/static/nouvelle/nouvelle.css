@@ -556,7 +556,7 @@ html[data-interface="nouvelle"] .ni-page .ni-choix--mots{ grid-template-columns:
 html[data-interface="nouvelle"] .ni-page .ni-choix--jours{ grid-template-columns:repeat(auto-fill,minmax(min(118px,100%),1fr)); }
 html[data-interface="nouvelle"] .ni-champs--serres{ grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)) !important; }
 /* Un long calendrier défile dans la colonne : le bouton, lui, reste sous les yeux. */
-html[data-interface="nouvelle"] .ni-atelier__cadre .ni-apercu [data-ni-part="bouton"]{ position:sticky; bottom:-26px; margin:0 -26px -26px; padding:14px 26px 26px; background:var(--ni-zone); border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-atelier__cadre .ni-apercu [data-ni-part="bouton"]{ position:sticky; bottom:-24px; margin:0 -24px -24px; padding:14px 24px 24px; background:var(--ni-zone); border-top:1px solid var(--ni-ligne); }
 html[data-interface="nouvelle"] .ni-page .ni-choix--lignes{ grid-template-columns:minmax(0,1fr); gap:10px; }
 html[data-interface="nouvelle"] .ni-choix--lignes label{ min-height:60px; padding:8px 18px; flex-direction:row; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 16px; text-align:left; font-size:18px; font-weight:400; }
 html[data-interface="nouvelle"] .ni-choix--lignes .ni-fort{ font-weight:800; }
@@ -611,6 +611,30 @@ html[data-interface="nouvelle"] form:has([name="type_atelier"][value="INDIVIDUEL
 html[data-interface="nouvelle"] form:has([name="fin"]):not(:has([name="fin"][value="date"]:checked)) .ni-si-date{ display:none; }
 html[data-interface="nouvelle"] form:has([name="fin"][value="une"]:checked) .ni-si-plusieurs{ display:none; }
 html[data-interface="nouvelle"] form:not(:has([name="fin"][value="une"]:checked)) .ni-si-une{ display:none; }
+/* Louer, et suivre une location */
+html[data-interface="nouvelle"] .ni-page .ni-choix--moments{ grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr)); }
+html[data-interface="nouvelle"] .ni-choix--moments label span{ font-weight:400; font-size:16px; }
+html[data-interface="nouvelle"] form:not(:has([name="preneur_id"][value="nouveau"]:checked)) .ni-si-nouveau{ display:none; }
+html[data-interface="nouvelle"] form:not(:has([name="moment"][value="heures"]:checked)) .ni-si-heures{ display:none; }
+html[data-interface="nouvelle"] form:not(:has([name="gratuite"]:checked)) .ni-si-gratuite{ display:none; }
+html[data-interface="nouvelle"] .ni-louer > header{ display:flex; flex-direction:column; gap:4px; }
+html[data-interface="nouvelle"] .ni-ticket{ margin:0; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-ticket div{ padding:10px 0; display:flex; justify-content:space-between; gap:20px; border-bottom:1px solid var(--ni-ligne); font-size:18px; }
+html[data-interface="nouvelle"] .ni-ticket dt{ min-width:0; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-ticket small{ display:block; font-size:16px; color:var(--ni-gris); }
+html[data-interface="nouvelle"] .ni-ticket dd{ flex:none; margin:0; font-weight:800; font-variant-numeric:tabular-nums; }
+html[data-interface="nouvelle"] .ni-page :is(.ni-points,.ni-etapes){ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+html[data-interface="nouvelle"] :is(.ni-points,.ni-etapes) li{ display:flex; align-items:flex-start; gap:12px; font-size:18px; }
+html[data-interface="nouvelle"] :is(.ni-points,.ni-etapes) svg{ flex:none; margin-top:1px; color:var(--ni-ok); }
+html[data-interface="nouvelle"] .ni-points li[data-attention]{ padding:12px 14px; background:var(--ni-vif); color:var(--ni-vif-encre); outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-points li[data-attention] svg{ color:inherit; }
+html[data-interface="nouvelle"] .ni-etapes li > span{ min-width:0; flex:1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 16px; }
+html[data-interface="nouvelle"] .ni-etapes li:not([data-fait]) svg{ color:var(--ni-gris); }
+html[data-interface="nouvelle"] .ni-etapes li:not([data-fait],[aria-current]) strong{ font-weight:400; }
+html[data-interface="nouvelle"] .ni-etapes small{ font-size:16px; color:var(--ni-gris); }
+html[data-interface="nouvelle"] .ni-locations > header{ display:flex; flex-direction:column; gap:14px; }
+html[data-interface="nouvelle"] .ni-page.ni-locations .ni-suite h3{ font-size:28px !important; line-height:1.15; }
+html[data-interface="nouvelle"] .ni-locations .ni-suite .ni-champs{ margin:0; }
 @media (max-width:1000px){
   html[data-interface="nouvelle"] .ni-atelier__cadre{ grid-template-columns:minmax(0,1fr); }
   html[data-interface="nouvelle"] .ni-atelier__cadre .ni-apercu{ position:static; max-height:none; }

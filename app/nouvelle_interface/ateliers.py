@@ -75,6 +75,23 @@ def salles_a_choisir() -> list[dict]:
     return [{"id": e.id, "nom": noms[e.id], "places": e.capacite_affichee} for e in espaces_reservables()]
 
 
+def etat_des_salles(espaces, dates, h1, h2, choisie, places: int = 0) -> tuple[list[dict], dict]:
+    """Chaque salle, libre ou non à toutes ces dates ; et ce qui gêne dans celle choisie."""
+    from app.services.salles import occupations_genantes
+
+    noms, choisie, salles = noms_salles(), choisie or SANS_SALLE, []
+    genes = occupations_genantes(espaces, dates, h1, h2) if dates else {}
+    for e in espaces:
+        n = len(genes.get(e.id, {}))
+        dispo = "" if not dates else (f"Prise {n} fois" if len(dates) > 1 else "Prise") if n else \
+            "Libre à chaque fois" if len(dates) > 1 else "Libre"
+        salles.append({"id": str(e.id), "nom": noms.get(e.id, e.chemin), "places": e.capacite_affichee, "prise": n, "dispo": dispo,
+                       "ici": str(e.id) == choisie, "petite": bool(places and e.capacite_affichee and places > e.capacite_affichee)})
+    if len(salles) > MAX_SALLES:
+        salles.sort(key=lambda s: (not s["ici"], s["prise"] > 0, s["petite"], s["places"] or 9999, s["nom"].lower()))
+    return salles, genes.get(int(choisie), {}) if choisie.isdigit() else {}
+
+
 # -------------------------------------------------------------- un atelier
 
 def _jour(s) -> date | None:
@@ -302,7 +319,7 @@ def _seances(n: int) -> str:
 def plan(v, atelier=None) -> dict:
     """Tout ce que le formulaire veut dire : les dates, l'état des salles, ce qui manque."""
     from app.services import vacances
-    from app.services.salles import espaces_reservables, occupations_genantes
+    from app.services.salles import espaces_reservables
 
     aujourd_hui = date.today()
     rdv = atelier is None and v.get("type_atelier") == "INDIVIDUEL_MENSUEL"
@@ -331,20 +348,8 @@ def plan(v, atelier=None) -> dict:
 
     salles, prises = [], {}
     if not rdv:
-        espaces, noms = espaces_reservables(), noms_salles()
-        genes = occupations_genantes(espaces, bonnes, h1, h2) if heures and bonnes else {}
-        choisie = v.get("espace_id") or SANS_SALLE
         places = int(v.get("capacite") or v.get("capacite_defaut") or 0) if _entier(v) else 0
-        for e in espaces:
-            n = len(genes.get(e.id, {}))
-            salles.append({"id": str(e.id), "nom": noms[e.id], "places": e.capacite_affichee, "prise": n,
-                           "ici": str(e.id) == choisie, "petite": bool(places and e.capacite_affichee and places > e.capacite_affichee),
-                           "dispo": "" if not heures or not bonnes else
-                           (f"Prise {n} fois" if len(bonnes) > 1 else "Prise") if n else
-                           "Libre à chaque fois" if len(bonnes) > 1 else "Libre"})
-        prises = genes.get(int(choisie), {}) if choisie.isdigit() else {}
-    if len(salles) > MAX_SALLES:
-        salles.sort(key=lambda s: (not s["ici"], s["prise"] > 0, s["petite"], s["places"] or 9999, s["nom"].lower()))
+        salles, prises = etat_des_salles(espaces_reservables(), bonnes if heures else [], h1, h2, v.get("espace_id"), places)
     la_salle = next((s for s in salles if s["ici"]), None)
 
     mois: list[dict] = []

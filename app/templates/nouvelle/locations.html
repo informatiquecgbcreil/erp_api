@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% set d = page.dossier %}
+{% block title %}Les locations{% endblock %}
+{% macro geste(e, fort=true) %}
+{%- set classe = 'ni-bouton ni-bouton--fort' if fort else 'ni-bouton' -%}
+<form method="post" action="{{ url_for('salles.reservation_statut', reservation_id=d.id) if e.cle == 'confirmer' else url_for('nouvelle.location_etape', reservation_id=d.id) }}" class="ni-bloc">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple">
+  {% if e.cle == 'confirmer' %}<input type="hidden" name="statut" value="confirmee">{% else %}<input type="hidden" name="etape" value="{{ e.cle }}">{% endif %}
+  {% if e.cle == 'assurance' %}<div class="ni-champs"><label>Attestation valable jusqu'au<input type="date" name="assurance_fin" min="{{ d.fin_iso }}" required></label></div>
+  {% elif e.cle == 'retour' %}<div class="ni-champs"><label>Des dégâts à noter&nbsp;? Sinon, laissez vide<input name="degradations" maxlength="500" autocomplete="off"></label></div>{% endif %}
+  <div><button class="{{ classe }}" type="submit">{{ e.geste }}</button></div>
+</form>
+{% endmacro %}
+{% block body %}
+<div class="ni-page ni-guichet ni-locations{{ ' ni-guichet--ouvert' if d }}">
+  <header><div class="ni-tete"><h1>Les locations</h1>{% if page.louer %}<a class="ni-bouton ni-bouton--fort" href="{{ page.louer }}">Louer une salle</a>{% endif %}</div>{{ guichet.onglets(page.onglets, "Salles") }}</header>
+  <div class="ni-cote">
+    <div class="ni-guichet__liste">
+      <nav class="ni-periodes" aria-label="Lesquelles afficher"><ul>{% for f in page.filtres %}<li><a href="{{ f.lien }}"{% if f.ici %} aria-current="true"{% endif %}>{{ f.nom }}</a></li>{% endfor %}</ul></nav>
+      {% if page.lignes %}
+      <ul class="ni-trouvees">{% for l in page.lignes %}
+        <li><a href="{{ l.lien }}"{% if l.ici %} aria-current="true"{% endif %}><span><strong>{{ l.nom }}</strong><span>{{ l.quand }}</span></span><span class="ni-trouvees__etat">{{ l.etat }}</span></a></li>{% endfor %}
+      </ul>
+      {% if page.encore %}<p>{{ page.encore }} de plus. <a class="ni-lien" href="{{ page.tout }}">Tout afficher</a></p>{% endif %}
+      {% else %}<p>Aucune location ici.</p>{% endif %}
+    </div>
+    <aside class="ni-apercu" aria-label="Le dossier choisi"{% if not d %} data-vide{% endif %}>
+      {% if d %}
+      <a class="ni-lien ni-guichet__retour" href="{{ page.retour }}">Retour à la liste</a>
+      <div><h2>{{ d.nom }}</h2><p>{{ d.quand }}<br>{{ d.quoi }}</p></div>
+      {{ guichet.telephone(d) }}
+      {% if d.suite %}
+      <section class="ni-suite" aria-labelledby="ni-prochaine">
+        <div><p>Prochaine étape</p><h3 id="ni-prochaine">{{ d.suite.suivant }}</h3><p>{{ d.suite.aide }}</p></div>
+        {% if d.suite.doc %}<div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('salles.reservation_document', reservation_id=d.id, genre=d.suite.doc) }}">{{ d.suite.doc_nom }}</a></div>{% endif %}
+        {% if d.suite.cle == 'confirmer' and d.bloque %}<p><strong>Un point empêche de confirmer&nbsp;:</strong> il est écrit juste en dessous.</p>
+        {% elif d.peut and d.suite.cle != 'paiement' %}{{ geste(d.suite) }}{% endif %}
+      </section>
+      {% elif d.statut == 'annulee' %}<p class="ni-manque"><strong>Location annulée.</strong> La salle est libre.</p>
+      {% elif d.finie %}<p class="ni-message">Tout est fait&nbsp;: le dossier est terminé.</p>{% endif %}
+      {% if d.rappel %}<p>{{ d.rappel }}</p>{% endif %}
+      {% for p in d.points %}<p class="ni-manque">{{ p.message }}</p>{% endfor %}
+      {% if d.gratuite %}<p><strong>Gratuit</strong></p>{% elif d.statut != 'annulee' or d.regle_dit != d.reste_dit %}{{ guichet.compte(d) }}{% endif %}
+      {% if d.peut and d.vivante and not d.option and d.reste > 0.009 and not d.gratuite %}<details class="ni-creer ni-creer--fort"{% if d.suite and d.suite.cle == 'paiement' %} open{% endif %}><summary>Encaisser</summary>{{ guichet.encaissement(d, page.modes, 'simple') }}</details>{% endif %}
+      <ol class="ni-etapes">{% for e in d.etapes %}<li{% if e.fait %} data-fait{% elif e is sameas d.suite %} aria-current="step"{% endif %}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{% if e.fait %}<path d="M4 13l5 5L20 6"></path>{% else %}<circle cx="12" cy="12" r="8"></circle>{% endif %}</svg><span><strong>{{ e.nom }}</strong>{% if e.dit %}<small>{{ e.dit }}</small>{% else %}<span class="sr-only">pas encore</span>{% endif %}</span></li>{% endfor %}</ol>
+      {% if d.peut and d.a_classer %}
+      <details class="ni-creer"><summary>La location est passée : classer le dossier</summary>
+        <p>Il rejoint « Terminées », même si des étapes n'ont pas été notées.</p>
+        <form method="post" action="{{ url_for('salles.reservation_statut', reservation_id=d.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple"><input type="hidden" name="statut" value="realisee"><button class="ni-bouton" type="submit">Classer le dossier</button></form></details>
+      {% endif %}
+      {% if d.peut and d.autres %}<details class="ni-creer"><summary>Noter une autre étape</summary><div class="ni-bloc">{% for e in d.autres %}{{ geste(e, false) }}{% endfor %}</div></details>{% endif %}
+      {% if d.dates %}
+      <details class="ni-creer"><summary>Changer la date</summary>
+        <form method="post" action="{{ url_for('nouvelle.location_deplacer', reservation_id=d.id) }}" class="ni-bloc">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-champs ni-champs--serres">
+            {% if d.dates | length > 1 %}<label>Quelle date&nbsp;?<select name="occupation_id">{% for o in d.dates %}<option value="{{ o.id }}">{{ o.nom }}</option>{% endfor %}</select></label>{% else %}<input type="hidden" name="occupation_id" value="{{ d.dates[0].id }}">{% endif %}
+            <label>Nouvelle date<input type="date" name="date" required value="{{ d.dates[0].jour if d.dates | length == 1 else '' }}"></label>
+            <label>De<input type="time" name="heure_debut" required value="{{ d.dates[0].debut }}"></label>
+            <label>À<input type="time" name="heure_fin" required value="{{ d.dates[0].fin }}"></label>
+          </div>
+          <div><button class="ni-bouton" type="submit">Changer la date</button></div>
+        </form></details>
+      {% endif %}
+      {% if d.peut and d.vivante %}
+      <details class="ni-creer"><summary>Annuler la location</summary>
+        <form method="post" action="{{ url_for('salles.reservation_statut', reservation_id=d.id) }}" class="ni-bloc">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple"><input type="hidden" name="statut" value="annulee">
+          <p>La salle se libère. Le dossier reste dans « Annulées ».{% if d.a_recu %} {{ d.regle_dit }} ont été reçus&nbsp;: à rendre depuis le dossier complet.{% endif %}</p>
+          {% if d.facture and not d.avoir %}<div class="ni-champs"><label>Pourquoi&nbsp;? La raison figure sur l'avoir qui annule la facture<input name="motif" required minlength="3" maxlength="255" autocomplete="off"></label></div>{% endif %}
+          <div><button class="ni-bouton" type="submit">Oui, annuler la location</button></div>
+        </form></details>
+      {% endif %}
+      {% if not d.gratuite and d.statut in ('confirmee', 'realisee') %}
+      {% if d.facture %}<div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('salles.reservation_document', reservation_id=d.id, genre='facture') }}">Imprimer la facture</a></div>
+      {% elif d.peut %}<form method="post" action="{{ url_for('salles.reservation_document', reservation_id=d.id, genre='facture') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple"><button class="ni-bouton" type="submit">Faire la facture</button></form>{% endif %}
+      {% endif %}
+      <p><a class="ni-lien" href="{{ url_for('salles.reservation_fiche', reservation_id=d.id) }}">Dossier complet&nbsp;: tous les documents, corriger une date ou un paiement</a></p>
+      {% elif page.numero %}<p>Cette location n'existe plus.</p>
+      {% else %}<p>Choisissez une location&nbsp;: elle s'affiche ici.</p>{% endif %}
+    </aside>
+  </div>
+  <nav class="ni-bloc--trait" aria-label="Aller plus loin"><ul class="ni-suites">{% for nom, lien in page.liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul></nav>
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270104') }}" defer></script>
+{% endblock %}

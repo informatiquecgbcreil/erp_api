@@ -9,12 +9,13 @@ from flask_login import current_user, login_required
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import ORIGINES_A_VALIDER, AtelierActivite, Participant, PresenceActivite, SessionActivite
+from app.models import ORIGINES_A_VALIDER, AtelierActivite, Participant, PresenceActivite, Reservation, SessionActivite
 from app.nouvelle_interface import accueil as page_accueil
-from app.nouvelle_interface import active, appel, ateliers, choisir, inscriptions, menu, paiements, personnes, salles
+from app.nouvelle_interface import active, appel, ateliers, choisir, inscriptions, locations, menu, paiements, personnes, salles
 from app.nouvelle_interface import seances as page_seances
 from app.rbac import require_perm
 from app.services import pointage
+from app.services.audit import journaliser
 
 bp = Blueprint("nouvelle", __name__)
 bp.app_url_defaults(appel.garder_la_feuille_complete)
@@ -263,6 +264,55 @@ def salles_libres():
     if request.headers.get("X-Appel"):
         return render_template("nouvelle/_salles_libres.html", page={"trouver": salles.recherche(request.form, site)})
     return salles.montrer(site, v=request.form)
+
+
+# ------------------------------------------------------------ les locations
+
+@bp.post("/locations/prix")
+@login_required
+@require_perm("locations:edit")
+def location_prix():
+    """Le prix, les salles libres et les points à vérifier, relus à chaque changement. N'écrit rien."""
+    if request.headers.get("X-Appel"):
+        return render_template("nouvelle/_louer_prix.html", page=locations.page_saisie(request.form))
+    return locations.montrer_saisie(request.form)
+
+
+@bp.post("/locations/<int:reservation_id>/etape")
+@login_required
+@require_perm("locations:edit")
+def location_etape(reservation_id: int):
+    """Note UNE étape comme faite, sans toucher au reste du dossier."""
+    r = db.get_or_404(Reservation, reservation_id)
+    cle = (request.form.get("etape") or "").strip()
+    try:
+        message = locations.avancer(r, cle, request.form)
+        locations.clore_si_fini(r)
+    except locations.Refus as refus:
+        db.session.rollback()
+        flash(str(refus), "danger")
+    else:
+        db.session.commit()
+        journaliser("salles.reservation_etape", cible=r.reference, details={"etape": cle})
+        flash(message, "success")
+    return redirect(url_for(locations.LISTE, i=reservation_id))
+
+
+@bp.post("/locations/<int:reservation_id>/deplacer")
+@login_required
+@require_perm("locations:edit")
+def location_deplacer(reservation_id: int):
+    r = db.get_or_404(Reservation, reservation_id)
+    try:
+        messages = locations.deplacer(r, request.form)
+    except locations.Refus as refus:
+        db.session.rollback()
+        flash(str(refus), "danger")
+    else:
+        db.session.commit()
+        journaliser("salles.reservation_deplacee", cible=r.reference)
+        flash(" ".join(messages), "success")
+    return redirect(url_for(locations.LISTE, i=reservation_id))
 
 
 # ------------------------------------------------------------- les personnes

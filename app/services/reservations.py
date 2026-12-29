@@ -205,7 +205,7 @@ def controles(reservation: Reservation) -> list[dict]:
         alerte = espace.site.alerte_sous_location
         if alerte:
             niveau = "bloquant" if espace.site.regime_sous_location == "interdite" else "alerte"
-            resultats.append({"niveau": niveau, "message": alerte})
+            resultats.append({"cle": "droit", "niveau": niveau, "message": alerte})
 
     # 2. L'assurance du preneur : pas d'attestation valide, pas de clés. Elle
     # n'empêche plus de confirmer : beaucoup l'apportent le jour même. Un centre
@@ -221,6 +221,7 @@ def controles(reservation: Reservation) -> list[dict]:
         else:
             message = "Aucune attestation de responsabilité civile enregistrée pour ce preneur."
         resultats.append({
+            "cle": "assurance",
             "niveau": "bloquant" if exigee else "alerte",
             "message": message if exigee
             else f"{message} À recevoir au plus tard le jour de la remise des clés.",
@@ -238,6 +239,7 @@ def controles(reservation: Reservation) -> list[dict]:
         effectif = reservation.effectif
         if effectif and espace.capacite_reglementaire and effectif > espace.capacite_reglementaire:
             resultats.append({
+                "cle": "places",
                 "niveau": "bloquant",
                 "message": (
                     f"Effectif annoncé ({effectif}) supérieur à la capacité réglementaire "
@@ -246,6 +248,7 @@ def controles(reservation: Reservation) -> list[dict]:
             })
         elif effectif and espace.capacite_affichee and effectif > espace.capacite_affichee:
             resultats.append({
+                "cle": "places",
                 "niveau": "alerte",
                 "message": f"Effectif annoncé ({effectif}) au-dessus de la capacité d'usage "
                            f"({espace.capacite_affichee}).",
@@ -267,6 +270,7 @@ def controles(reservation: Reservation) -> list[dict]:
                 genes.append(message_conflit(trouves[0], espace))
         if genes:
             resultats.append({
+                "cle": "conflit",
                 "niveau": "bloquant",
                 "message": f"{len(genes)} date(s) en conflit. Première : {genes[0]}",
             })

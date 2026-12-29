@@ -35,7 +35,15 @@ def salles(app):
         db.session.commit()
         ids = {"tag": tag, "site": site.id, **{c: e.id for c, e in espaces.items()}}
     yield ids
+    from app.models import Encaissement, Reservation
     with app.app_context():
+        # PostgreSQL refuse de supprimer une salle où une location tient encore.
+        locations = Reservation.query.filter(Reservation.espace_id.in_([ids[c] for c in espaces])).all()
+        Encaissement.query.filter(Encaissement.reservation_id.in_([r.id for r in locations])).delete()
+        db.session.expire_all()
+        for r in locations:
+            db.session.delete(r)
+        db.session.flush()
         reste = db.session.get(Site, ids["site"])
         if reste is not None:
             db.session.delete(reste)

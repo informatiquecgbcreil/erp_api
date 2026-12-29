@@ -197,7 +197,7 @@ ENTREES: dict[str, Entree] = {
     "inscriptions": Entree("Inscriptions", "inscription", ("inscriptions_annuelles.index",),
                            ("inscriptions_annuelles.",)),
     "apprentissages": Entree("Apprentissages", "livre", ("pedagogie.index",), ("pedagogie.",)),
-    "salles": Entree("Salles", "salle", ("salles.planning",), ("salles.",)),
+    "salles": Entree("Salles", "salle", ("salles.planning",), ("salles.", "nouvelle.salles", "nouvelle.location")),
     "partenaires": Entree("Partenaires", "partenaire", ("partenaires.index",), ("partenaires.",)),
     "paiements": Entree("Paiements", "sac", ("main.impayes", "main.caisse"),
                         ("main.impayes", "main.caisse", "main.tarifs", "main.repartition")),

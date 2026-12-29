@@ -12,6 +12,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
+from app.nouvelle_interface import locations as simple
 from app.rbac import can
 from app.models import (
     CONDITIONS_MAJORATION,
@@ -450,6 +451,13 @@ def preneur_form(preneur_id: int | None = None):
 # Réservations
 # ---------------------------------------------------------------------------
 
+def _dossier(reservation: Reservation) -> str:
+    """Le dossier d'où l'on vient : celui de la nouvelle interface, ou le complet."""
+    if simple.vient_d_ici():
+        return url_for("salles.reservations", i=reservation.id)
+    return url_for("salles.reservation_fiche", reservation_id=reservation.id)
+
+
 @bp.route("/reservations")
 @login_required
 @require_perm("locations:view")
@@ -459,6 +467,8 @@ def reservations():
     liberees = purger_options_expirees()
     if liberees:
         flash(f"{liberees} option(s) arrivée(s) à échéance ont été libérées.", "info")
+    if simple.demandee():
+        return simple.montrer_liste()
 
     statut = (request.args.get("statut") or "").strip()
     q = Reservation.query
@@ -489,14 +499,26 @@ def reservation_nouvelle():
         PrestationSalle.ordre, PrestationSalle.libelle
     ).all()
 
+    ici = simple.vient_d_ici()
+    if ici:
+        manque = simple.refus(request.form)
+        if manque:
+            return simple.montrer_saisie(request.form, probleme=manque)
+    elif request.method == "GET" and simple.saisie_demandee():
+        return simple.montrer_saisie(request.args)
+
     if request.method == "POST":
-        preneur = Preneur.query.get(_entier("preneur_id") or 0)
+        preneur = simple.nouveau_preneur(request.form) if ici else None
+        preneur = preneur or Preneur.query.get(_entier("preneur_id") or 0)
         espace = Espace.query.get(_entier("espace_id") or 0)
         titre = _texte("titre")
         debut = _texte("heure_debut", "09:00")
         fin = _texte("heure_fin", "12:00")
         date_debut = _date("date_debut")
         date_fin = _date("date_fin") or date_debut
+        if ici:
+            debut, fin = simple.heures(request.form)
+            titre = titre or preneur.nom
 
         erreurs = []
         if preneur is None:
@@ -521,6 +543,8 @@ def reservation_nouvelle():
         except MontantIllisible as exc:
             erreurs.append(str(exc))
 
+        if erreurs and ici:
+            return simple.montrer_saisie(request.form, probleme=erreurs[0])
         if erreurs:
             for message in erreurs:
                 flash(message, "danger")
@@ -530,10 +554,15 @@ def reservation_nouvelle():
             )
 
         jours = {int(j) for j in request.form.getlist("jour_semaine") if str(j).isdigit()}
+        if ici:
+            jours = simple.jours_retenus(request.form, date_debut, date_fin)
         dates = dates_recurrentes(
             date_debut, date_fin, jours or None,
-            sauter_feries=_case("sauter_feries"),
+            # Une seule date, choisie exprès : un jour férié se loue aussi.
+            sauter_feries=_case("sauter_feries") and not (ici and date_fin == date_debut),
         )
+        if not dates and ici:
+            return simple.montrer_saisie(request.form, probleme="Aucune date ne correspond à ces jours.")
         if not dates:
             flash("Aucune date ne correspond à ces critères.", "danger")
             return render_template(
@@ -541,13 +570,18 @@ def reservation_nouvelle():
                 catalogue=catalogue, aujourdhui=date.today(), reservation=None,
             )
 
+        if preneur.id is None:
+            preneur.created_by_user_id = getattr(current_user, "id", None)
+            db.session.add(preneur)
+            db.session.flush()
         reservation = Reservation(
             reference=reference_unique(date_debut),
             preneur_id=preneur.id, espace_id=espace.id,
             categorie_id=preneur.categorie_id,
             titre=titre, effectif=_entier("effectif"),
             statut="option" if _case("poser_option") else "confirmee",
-            option_expire_le=_date("option_expire_le"),
+            option_expire_le=_date("option_expire_le") or (
+                simple.fin_option(date_debut) if ici and _case("poser_option") else None),
             gratuite=_case("gratuite"),
             motif_gratuite=_texte("motif_gratuite") or None,
             caution_montant=caution,
@@ -598,7 +632,7 @@ def reservation_nouvelle():
         empechements = bloquants(reservation) if reservation.statut == "confirmee" else []
         if empechements:
             reservation.statut = "option"
-            reservation.option_expire_le = None
+            reservation.option_expire_le = simple.fin_option(date_debut) if ici else None
 
         db.session.commit()
         if empechements:
@@ -613,12 +647,16 @@ def reservation_nouvelle():
 
         journaliser("salles.reservation", cible=reservation.reference,
                     details={"preneur": preneur.id, "dates": len(dates)})
+        if ici:
+            if not empechements:
+                flash(simple.phrase_creation(reservation), "success")
+            return redirect(_dossier(reservation))
         flash(
             f"Réservation {reservation.reference} créée : {len(dates)} date(s), "
             f"{reservation.montant_du:.2f} €.",
             "success",
         )
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
 
     return render_template(
         "salles/reservation_form.html", salles=salles, preneurs=liste_preneurs,
@@ -652,7 +690,7 @@ def reservation_statut(reservation_id: int):
     vers = _texte("statut")
     if vers not in STATUTS_RESERVATION:
         flash("Statut inconnu.", "danger")
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
 
     if vers in ("confirmee", "realisee"):
         empechements = bloquants(reservation)
@@ -662,13 +700,13 @@ def reservation_statut(reservation_id: int):
                 + (f" (et {len(empechements) - 1} autre(s) point(s))" if len(empechements) > 1 else ""),
                 "danger",
             )
-            return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+            return redirect(_dossier(reservation))
 
     ancien = reservation.statut
     if reservation.avoir_numero and vers != "annulee":
         flash("Cette réservation a été annulée par un avoir : créez une nouvelle réservation "
               "plutôt que de la réactiver (la facture et l'avoir restent au registre).", "danger")
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
     if vers == "annulee" and reservation.facture_numero and not reservation.avoir_numero:
         _emettre_avoir(reservation, _texte("motif") or "Annulation de la mise à disposition")
     reservation.statut = vers
@@ -680,7 +718,7 @@ def reservation_statut(reservation_id: int):
     journaliser("salles.reservation_statut", cible=reservation.reference,
                 details={"de": ancien, "vers": vers})
     flash(f"{reservation.reference} : {STATUTS_RESERVATION_LABELS[vers].lower()}.", "success")
-    return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+    return redirect(_dossier(reservation))
 
 
 @bp.route("/reservation/<int:reservation_id>/reglements", methods=["POST"])
@@ -695,7 +733,7 @@ def reservation_reglements(reservation_id: int):
         montant_manuel = _montant("montant_manuel", "Le prix imposé")
     except MontantIllisible as erreur:
         flash(f"{erreur} Le suivi n'a pas été modifié.", "danger")
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
     reservation.caution_montant = caution
     reservation.caution_encaissee = _case("caution_encaissee")
     reservation.caution_restituee_le = _date("caution_restituee_le")
@@ -719,7 +757,7 @@ def reservation_reglements(reservation_id: int):
     db.session.commit()
     journaliser("salles.reservation_reglements", cible=reservation.reference)
     flash("Suivi mis à jour.", "success")
-    return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+    return redirect(_dossier(reservation))
 
 
 @bp.route("/reservation/<int:reservation_id>/encaissement", methods=["POST"])
@@ -738,16 +776,21 @@ def reservation_encaisser(reservation_id: int):
             reservation=reservation, libelle=f"Location {reservation.reference}",
             commentaire=_texte("commentaire") or None,
             user_id=getattr(current_user, "id", None), jeton=request.form.get("jeton"),
+            numero_cheque=_texte("numero_cheque") or None,
         )
+        if simple.vient_d_ici():
+            db.session.flush()
+            db.session.refresh(reservation, ["encaissements"])
+            simple.clore_si_fini(reservation)
         db.session.commit()
     except EncaissementErreur as exc:
         db.session.rollback()
         flash(str(exc), "danger")
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
     journaliser("salles.reservation_encaissement", cible=reservation.reference,
                 details={"encaissement": encaissement.id, "montant": encaissement.montant, "mode": encaissement.mode})
     flash(f"Règlement de {encaissement.montant:.2f} € enregistré.", "success")
-    return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+    return redirect(_dossier(reservation))
 
 
 @bp.route("/reservation/<int:reservation_id>/encaissement/<int:encaissement_id>/contrepasser", methods=["POST"])
@@ -768,11 +811,11 @@ def reservation_contrepasser(reservation_id: int, encaissement_id: int):
     except EncaissementErreur as exc:
         db.session.rollback()
         flash(str(exc), "danger")
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
     journaliser("encaissement.contre_passation", cible=f"encaissement #{encaissement.id}",
                 details={"reservation": reservation.reference, "contre_passation": inverse.id, "motif": motif})
     flash("Règlement contre-passé.", "success")
-    return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+    return redirect(_dossier(reservation))
 
 
 @bp.route("/reservation/<int:reservation_id>/supprimer", methods=["POST"])
@@ -783,10 +826,10 @@ def reservation_supprimer(reservation_id: int):
     if reservation.encaissements:
         flash("Des règlements ont été reçus pour cette réservation : elle ne peut pas être supprimée. "
               "Annulez-la (et contre-passez les règlements si besoin).", "danger")
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
     if reservation.facture_numero:
         flash("Cette réservation est facturée : conservez-la au registre et utilisez l'annulation.", "danger")
-        return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+        return redirect(_dossier(reservation))
     reference = reservation.reference
     db.session.delete(reservation)
     if commit_delete("cette réservation", f"Réservation {reference} supprimée, dates comprises."):
@@ -905,7 +948,7 @@ def reservation_document(reservation_id: int, genre: str):
                 f"{libelle} non édité : {empechements[0]['message']}",
                 "danger",
             )
-            return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+            return redirect(_dossier(reservation))
 
     structure = _nom_structure()
     aujourdhui = date.today()
@@ -927,11 +970,11 @@ def reservation_document(reservation_id: int, genre: str):
     elif genre == "facture":
         if reservation.gratuite:
             flash("Une mise à disposition gratuite ne se facture pas.", "warning")
-            return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+            return redirect(_dossier(reservation))
         if not reservation.facture_numero:
             if request.method != "POST":
                 flash("Utilisez le bouton Émettre la facture pour lui attribuer son numéro.", "info")
-                return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+                return redirect(_dossier(reservation))
             reservation.facture_numero = _numero_facture(aujourdhui)
             reservation.facture_emise_le = aujourdhui
             _figer_facture(reservation)
@@ -979,7 +1022,7 @@ def reservation_etat_lieux(reservation_id: int):
         )
     else:
         flash("États des lieux enregistrés.", "success")
-    return redirect(url_for("salles.reservation_fiche", reservation_id=reservation.id))
+    return redirect(_dossier(reservation))
 
 
 # ---------------------------------------------------------------------------
