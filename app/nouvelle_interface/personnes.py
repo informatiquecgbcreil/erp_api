@@ -191,14 +191,14 @@ def chercher(texte: str) -> dict:
 
 def retrouver(texte: str) -> list[Participant]:
     """Les fiches qui portent exactement ce prénom et ce nom, parmi celles qu'on peut
-    utiliser. Sans accents, sans majuscules, dans les deux sens."""
+    utiliser (``require_participant``). Sans accents, sans majuscules, dans les deux sens."""
     from app.services.recherche_texte import filtre_personnes, normaliser_saisie
 
     texte = " ".join((texte or "").split())[:180]
     if len(texte) < 3:
         return []
     cherche = " ".join(normaliser_saisie(texte).split())
-    trouvees = filtre_personnes(Participant.query, texte).filter(participant_filter(), ~Participant.nom.like("ANONYME%")).limit(200)
+    trouvees = filtre_personnes(Participant.query, texte).filter(participant_filter(valide=True), ~Participant.nom.like("ANONYME%")).limit(200)
     return [p for p in trouvees if cherche in {" ".join(normaliser_saisie(f"{a or ''} {b or ''}").split())
                                                for a, b in ((p.prenom, p.nom), (p.nom, p.prenom))}]
 

@@ -118,6 +118,25 @@ def _current_scope_secteur() -> str | None:
     return getattr(current_user, "secteur_assigne", None) or None
 
 
+def orientations_visibles():
+    """Tout le centre, son secteur, ou, sans secteur (assistant·e de direction),
+    celles qu'on a notées soi-même : jamais celles des autres."""
+    q = OrientationAccesDroit.query
+    if _can_scope_all():
+        return q
+    secteur = _current_scope_secteur()
+    if secteur:
+        return q.filter(OrientationAccesDroit.secteur == secteur)
+    return q.filter(OrientationAccesDroit.secteur.is_(None), OrientationAccesDroit.created_by_user_id == current_user.id)
+
+
+def orientation_ou_refus(orientation_id: int) -> OrientationAccesDroit:
+    item = db.get_or_404(OrientationAccesDroit, orientation_id)
+    if orientations_visibles().filter(OrientationAccesDroit.id == item.id).first() is None:
+        abort(403)
+    return item
+
+
 def _orientation_year() -> int:
     raw = request.values.get("year")
     try:
@@ -195,16 +214,12 @@ def _qpv_bucket(participant: Participant | None, quartier: Quartier | None = Non
 
 
 def _orientation_filtered_query(year: int):
-    q = OrientationAccesDroit.query
+    q = orientations_visibles()
     q = q.filter(OrientationAccesDroit.date_orientation >= date(year, 1, 1))
     q = q.filter(OrientationAccesDroit.date_orientation <= date(year, 12, 31))
 
     secteur = (request.values.get("secteur_filter") or "").strip()
-    if not _can_scope_all():
-        secteur = _current_scope_secteur()
-        if not secteur:
-            return q.filter(db.false())
-    if secteur:
+    if secteur and _can_scope_all():
         q = q.filter(OrientationAccesDroit.secteur == secteur)
 
     domaine = (request.values.get("domaine") or "").strip()
@@ -303,8 +318,8 @@ def _orientation_allowed_participants() -> list[Participant]:
     q = Participant.query
     if not _can_scope_all():
         secteur = _current_scope_secteur()
-        if secteur:
-            q = q.filter(Participant.created_secteur == secteur)
+        # Sans secteur, pas de liste : elle contiendrait tout le centre.
+        q = q.filter(Participant.created_secteur == secteur if secteur else db.false())
     return q.order_by(Participant.nom.asc(), Participant.prenom.asc()).limit(500).all()
 
 
@@ -460,8 +475,9 @@ def noter_orientation(form) -> OrientationAccesDroit:
 
     secteur = (form.get("secteur") or "").strip() or _current_scope_secteur()
     if not _can_scope_all():
-        from app.services.access_scope import effective_sector
-        secteur = effective_sector()
+        # Sans secteur, l'orientation n'en a pas non plus, et reste à la personne
+        # qui l'a notée (``orientations_visibles``).
+        secteur = _current_scope_secteur()
 
     item = OrientationAccesDroit(
         date_orientation=_parse_date(form.get("date_orientation")) or date.today(),
@@ -493,7 +509,7 @@ def orientations():
     if simple.demandee():
         return simple.repondre_suites()
     if request.method == "POST":
-        if not can("partenaires:edit"):
+        if not can("partenaires:orienter"):
             abort(403)
 
         try:
@@ -543,7 +559,8 @@ def orientations():
             "ville": request.args.get("ville", ""),
             "quartier_id": request.args.get("quartier_id", ""),
         },
-        can_edit_orientations=can("partenaires:edit"),
+        can_edit_orientations=can("partenaires:orienter"),
+        can_delete_orientations=can("partenaires:edit"),
         can_scope_all=_can_scope_all(),
         current_scope_secteur=_current_scope_secteur(),
         domain_label=_domain_label,
@@ -558,11 +575,9 @@ def orientations():
 
 @bp.route("/orientations/<int:orientation_id>/status", methods=["POST"])
 @login_required
-@require_perm("partenaires:edit")
+@require_perm("partenaires:orienter")
 def update_orientation_status(orientation_id: int):
-    item = db.get_or_404(OrientationAccesDroit, orientation_id)
-    from app.services.access_scope import require_sector
-    require_sector(item.secteur)
+    item = orientation_ou_refus(orientation_id)
     item.statut = _clean_choice(request.form.get("statut"), ORIENTATION_STATUTS, item.statut or "oriente")
     item.suite_prevue = _parse_date(request.form.get("suite_prevue"))
     extra_note = (request.form.get("note") or "").strip()

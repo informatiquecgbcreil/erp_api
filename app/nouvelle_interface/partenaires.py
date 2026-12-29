@@ -86,7 +86,7 @@ def fiche(p: Partenaire, filtre: str = "", v=None, probleme: str = "") -> dict:
         "contact": " ".join(x for x in (p.contact_prenom, p.contact_nom) if x), "adresse": p.adresse or "",
         "courriel": p.email_contact or p.email_general or "", "acces": (p.modalites_orientation or "").strip(),
         "domaines": ", ".join(ORIENTATION_DOMAINES[c] for c in p.competences_orientation() if c in ORIENTATION_DOMAINES),
-        "peut": can("partenaires:edit"), "filtre": filtre, "v": v, "probleme": probleme,
+        "peut": can("partenaires:orienter"), "filtre": filtre, "v": v, "probleme": probleme,
         "sujets": [(c, ORIENTATION_DOMAINES[c]) for c in sait], "sujet": v.get("domaine") or (filtre if filtre in sait else sait[0]),
         "delais": [{"jours": n, "nom": nom, "ici": str(n) == (v.get("delai") or str(DELAI))} for n, nom in DELAIS],
         "venues": [f"{(i.description or '').strip() or 'Venue au centre'}, {dire_date(i.date_intervention)}" for i in p.interventions[:MAX_VENUES]],
@@ -115,14 +115,10 @@ DITS = {"resolu": "c'est réglé.", "a_rappeler": "à rappeler dans une semaine.
 
 
 def _portee():
-    """Comme l'écran complet : tout le centre, ou son secteur."""
-    from app.partenaires.routes import _can_scope_all, _current_scope_secteur
+    """Comme l'écran complet."""
+    from app.partenaires.routes import orientations_visibles
 
-    q = OrientationAccesDroit.query
-    if _can_scope_all():
-        return q
-    secteur = _current_scope_secteur()
-    return q.filter(OrientationAccesDroit.secteur == secteur) if secteur else q.filter(db.false())
+    return orientations_visibles()
 
 
 def a_recontacter():
@@ -170,7 +166,7 @@ def page_suites() -> dict:
     domaines, n = Counter(d for d, _ in annuelles).most_common(MAX_BARRES), len(lignes)
     regle = sum(1 for _, s in annuelles if s == "resolu")
     return {
-        "onglets": onglets(SUITES), "peut": can("partenaires:edit"), "lignes": lignes, "reponses": REPONSES, "faite": _faite(),
+        "onglets": onglets(SUITES), "peut": can("partenaires:orienter"), "lignes": lignes, "reponses": REPONSES, "faite": _faite(),
         "titre": f"{n} personnes à recontacter" if n > 1 else "Une personne à recontacter" if n else "Personne à recontacter aujourd'hui",
         "sous": "Vous les avez orientées vers un partenaire. Où en sont-elles ?" if n > 1 else "Où en est-elle ?" if n else "Vous êtes à jour.",
         "demain": (date.today() + timedelta(days=1)).isoformat(),

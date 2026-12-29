@@ -98,6 +98,7 @@ DEFAULT_PERMS: list[tuple[str, str]] = [
     # Partenaires
     ("partenaires:view", "Voir l’annuaire partenaires"),
     ("partenaires:edit", "Créer / modifier un partenaire"),
+    ("partenaires:orienter", "Orienter une personne vers un partenaire, et suivre la réponse"),
     ("partenaires:delete", "Supprimer un partenaire"),
 
     # Questionnaires
@@ -215,6 +216,7 @@ ROLE_TEMPLATES: dict[str, dict[str, Iterable[str]]] = {
             "quartiers:delete",
             "partenaires:view",
             "partenaires:edit",
+            "partenaires:orienter",
             "partenaires:delete",
             "questionnaires:view",
             "questionnaires:edit",
@@ -298,7 +300,7 @@ ROLE_TEMPLATES: dict[str, dict[str, Iterable[str]]] = {
             "quartiers:view",
 
             # Partenaires
-            "partenaires:view", "partenaires:edit",
+            "partenaires:view", "partenaires:edit", "partenaires:orienter",
 
             # Questionnaires
             "questionnaires:view", "questionnaires:edit", "questionnaires:respond",
@@ -340,7 +342,7 @@ ROLE_TEMPLATES["animateur"] = {
         # Fréquentation de ses ateliers ; pas « stats:view » (pilotage et
         # coût unitaire, qui montrent les montants des financeurs).
         "statsimpact:view",
-        "salles:view", "partenaires:view", "quartiers:view",
+        "salles:view", "partenaires:view", "partenaires:orienter", "quartiers:view",
         "salarie:espace",
     ],
 }
@@ -366,7 +368,7 @@ ROLE_TEMPLATES["accueil"] = {
         "stats:view", "stats:view_all", "statsimpact:view", "statsimpact:view_all", "bilans:view",
         "questionnaires:view", "questionnaires:edit", "questionnaires:respond", "questionnaires:export",
         "salles:view", "salles:reserver", "locations:view", "locations:edit",
-        "partenaires:view", "partenaires:edit", "quartiers:view",
+        "partenaires:view", "partenaires:edit", "partenaires:orienter", "quartiers:view",
         "salarie:espace",
     ],
 }
@@ -381,7 +383,7 @@ ROLE_TEMPLATES["assistant_direction"] = {
         "recup:transmettre",
         "participants:view", "participants:view_all",
         "ateliers:view", "emargement:view",
-        "salles:view", "partenaires:view",
+        "salles:view", "partenaires:view", "partenaires:orienter",
     ],
 }
 
@@ -406,6 +408,9 @@ PERMS_AUTO_GRANT = {
     # Jusque-là, « Voir les bilans » suffisait pour réécrire les notes : ceux
     # qui rédigent gardent la main, l'accueil et l'admin technique consultent.
     "bilans:edit": ("direction", "directrice", "finance", "responsable_secteur"),
+    # Orienter quelqu'un se fait en plein atelier ou à l'accueil. Séparé de
+    # « partenaires:edit », qui permet de modifier l'annuaire de tout le centre.
+    "partenaires:orienter": ("direction", "directrice", "responsable_secteur", "accueil", "animateur", "assistant_direction"),
     # Accueil existant : le contrôle de secteur des écritures l'aurait bloqué.
     "participants:edit_all": ("accueil",),
     # Accueil existant : sans secteur, les inscriptions annuelles lui étaient fermées.
@@ -641,6 +646,10 @@ PERM_EQUIVALENTS: dict[str, set[str]] = {
     # --- Salles ---
     # Qui gère les salles les réservait déjà, avant que ce droit existe à part.
     "salles:reserver": {"salles:reserver", "salles:edit"},
+
+    # --- Partenaires ---
+    # Même chose pour qui modifie l'annuaire : il orientait déjà.
+    "partenaires:orienter": {"partenaires:orienter", "partenaires:edit"},
 
     # --- Legacy projets/budget AAP ---
     # Les routes Budget AAP utilisent parfois "projets_edit" (ancien). On accepte le nouveau.

@@ -373,6 +373,22 @@ def test_un_autre_secteur_ne_retrouve_pas_la_fiche(app, aide):
         assert OrientationAccesDroit.query.filter_by(partenaire_id=aide["id"]).one().participant_id is None
 
 
+def test_une_venue_au_kiosque_ne_fait_pas_planter_l_orientation(app, aide):
+    """Une présence posée par la personne elle-même laisse lire la fiche, pas agir dessus :
+    l'orientation garde le nom, au lieu de finir sur une page d'erreur."""
+    from app.extensions import db
+    from app.models import OrientationAccesDroit, PresenceActivite
+    client, _ = _essayer(app, "animateur", "Familles")
+    _, seance = _seance(app, AUJOURD_HUI, "Familles")
+    with app.app_context():
+        db.session.add(PresenceActivite(session_id=seance, participant_id=aide["qui"], origine="kiosque"))
+        db.session.commit()
+    r = client.post(f"/partenaires/{aide['id']}/orienter", data={"qui": f"Élodie {aide['nom_qui']}", "demande": "Loyer"}, follow_redirects=True)
+    assert "gardée avec le nom seul" in _lire(r)
+    with app.app_context():
+        assert OrientationAccesDroit.query.filter_by(partenaire_id=aide["id"]).one().participant_id is None
+
+
 def test_qui_ressort_dans_les_suites(app, aide):
     client, _ = _essayer(app, "accueil", None)
     j = timedelta(days=1)
@@ -415,7 +431,7 @@ def test_repondre_puis_annuler(app, aide):
 
 
 def test_chercher_sans_pouvoir_ecrire(app, aide):
-    client, _ = _essayer(app, "animateur")
+    client = _client_droits(app, "dashboard:view", "partenaires:view", "scope:all_secteurs")
     i, qui = _orientation(app, aide, suite_prevue=AUJOURD_HUI)
     assert "Orienter une personne" not in _lire(client.get(f"/partenaires/?i={aide['id']}"))
     page = _lire(client.get("/partenaires/orientations"))
@@ -424,6 +440,64 @@ def test_chercher_sans_pouvoir_ecrire(app, aide):
         assert client.post(adresse, data={"reponse": "resolu", "qui": "X", "demande": "Y"}).status_code == 403
     autre, _ = _essayer(app, "responsable_secteur", "Familles")
     assert autre.post(f"/partenaires/suites/{i}", data={"reponse": "resolu"}).status_code == 403
+
+
+def test_l_animation_oriente_sans_toucher_a_l_annuaire(app, aide):
+    client, _ = _essayer(app, "animateur")
+    page = _lire(client.get(f"/partenaires/?i={aide['id']}"))
+    assert "Orienter une personne" in page and "Modifier cette fiche" not in page and "Ajouter un partenaire" not in page
+    r = client.post(f"/partenaires/{aide['id']}/orienter", data={"qui": f"Élodie {aide['nom_qui']}", "demande": "Loyer"}, follow_redirects=True)
+    assert "C'est noté pour Élodie" in _lire(r)
+    i, qui = _orientation(app, aide, suite_prevue=AUJOURD_HUI)
+    assert client.post(f"/partenaires/suites/{i}", data={"reponse": "resolu"}).status_code == 302
+    assert _lue(app, "OrientationAccesDroit", i, "statut") == ("resolu",)
+    complet = _lire(client.get("/partenaires/orientations?vue=complete"))
+    assert "Nouvelle orientation" in complet and qui in complet and f"/orientations/{i}/delete" not in complet
+    for adresse in (f"/partenaires/orientations/{i}/delete", f"/partenaires/{aide['id']}/edit", "/partenaires/new"):
+        assert client.post(adresse, data={"nom": "X"}).status_code in (403, 404), adresse
+    assert _lue(app, "Partenaire", aide["id"], "nom") == (aide["nom"],)
+
+
+def test_sans_secteur_on_oriente_et_on_ne_suit_que_les_siennes(app, aide):
+    """L'assistant·e de direction n'a souvent pas de secteur : le geste finissait en erreur."""
+    client, _ = _essayer(app, "assistant_direction", None)
+    ailleurs, d_un_secteur = _orientation(app, aide, suite_prevue=AUJOURD_HUI)
+    direction, de_la_direction = _orientation(app, aide, suite_prevue=AUJOURD_HUI, secteur=None)
+    r = client.post(f"/partenaires/{aide['id']}/orienter", data={"qui": f"Karim {aide['suf']}", "demande": "RSA"}, follow_redirects=True)
+    assert "Votre compte n'a pas de secteur" in _lire(r)
+    from app.extensions import db
+    from app.models import OrientationAccesDroit
+    with app.app_context():
+        o = OrientationAccesDroit.query.filter_by(demandeur_libre=f"Karim {aide['suf']}").one()
+        assert o.secteur is None and o.created_by_user_id
+        o.suite_prevue, i = AUJOURD_HUI, o.id
+        db.session.commit()
+    for adresse in ("/partenaires/orientations", "/partenaires/orientations?vue=complete"):
+        page = _lire(client.get(adresse))
+        assert f"Karim {aide['suf']}" in page and d_un_secteur not in page and de_la_direction not in page, adresse
+        assert aide["nom_qui"] not in page, "pas de liste de tout le centre à qui n'a pas de secteur"
+    assert client.post(f"/partenaires/suites/{i}", data={"reponse": "resolu"}).status_code == 302
+    for autre in (ailleurs, direction):
+        assert client.post(f"/partenaires/suites/{autre}", data={"reponse": "resolu"}).status_code == 403
+        assert client.post(f"/partenaires/orientations/{autre}/status", data={"statut": "resolu"}).status_code == 403
+        assert _lue(app, "OrientationAccesDroit", autre, "statut") == ("oriente",)
+
+
+def test_le_droit_d_orienter_atteint_les_centres_deja_installes(app):
+    """Un droit nouveau n'est donné qu'à sa création : on rejoue la mise à jour."""
+    from app.extensions import db
+    from app.models import Permission, Role
+    from app.rbac import bootstrap_rbac
+    with app.app_context():
+        perm = Permission.query.filter_by(code="partenaires:orienter").one()
+        for role in Role.query.all():
+            role.permissions = [p for p in role.permissions if p is not perm]
+        db.session.delete(perm)
+        db.session.commit()
+        bootstrap_rbac()
+        ont = {r.code for r in Role.query.all() if any(p.code == "partenaires:orienter" for p in r.permissions)}
+        assert {"direction", "responsable_secteur", "accueil", "animateur", "assistant_direction", "admin_tech"} <= ont
+        assert "finance" not in ont
 
 
 def test_l_export_sans_nom_n_en_contient_vraiment_aucun(app, aide):

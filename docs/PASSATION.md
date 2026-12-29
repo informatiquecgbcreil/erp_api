@@ -789,6 +789,10 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   testé, comme sur l'écran « Préparer un bilan ».
 - **Trajets** : lieu et motif sont rangés dans `motif` (« Mairie : réunion »),
   pour que l'état de frais et l'export ne changent pas.
+- **Orienter** (`partenaires:orienter`) est distinct de modifier l'annuaire
+  (`partenaires:edit`, qui le vaut aussi et reste seul à pouvoir supprimer).
+  Un compte sans secteur ne suit que les orientations qu'il a notées
+  (`partenaires.routes.orientations_visibles`, commun aux deux écrans).
 - **Orientations** : `suite_prevue` est la date où la personne revient dans
   « Suites à donner » (deux semaines par défaut) ; un rendez-vous revient le
   lendemain. L'export `?sans_noms=1` ne contient que des totaux.

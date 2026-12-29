@@ -7,7 +7,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.models import OrientationAccesDroit, Partenaire
+from app.models import Partenaire
 from app.nouvelle_interface import appel, benevoles, equipe, mon_espace, partenaires
 from app.nouvelle_interface.finances import dire_date
 from app.nouvelle_interface.paiements import euros
@@ -16,6 +16,7 @@ from app.rbac import can, require_perm
 from app.salaries.commun import ma_fiche_ou_explication
 from app.services import courriels_rh
 from app.services import espace_salarie as es
+from app.services.access_scope import own_sector
 from app.services.audit import journaliser
 from app.utils.dates import utcnow
 
@@ -184,7 +185,7 @@ def partenaire_resume(partenaire_id: int):
 
 @bp.post("/partenaires/<int:partenaire_id>/orienter")
 @login_required
-@require_perm("partenaires:edit")
+@require_perm("partenaires:orienter")
 def partenaire_orienter(partenaire_id: int):
     from app.nouvelle_interface.personnes import retrouver
     from app.partenaires.routes import noter_orientation
@@ -208,23 +209,18 @@ def partenaire_orienter(partenaire_id: int):
         return partenaires.repondre_annuaire(partenaire=p, v=request.form, probleme=f"{erreur}{RIEN}"), 400
     flash(f"C'est noté pour {appel.nom_de(connue) if connue else qui}. À retrouver dans « Suites à donner » le {dire_date(reprise)}."
           + ("" if connue else " Plusieurs fiches portent ce nom : l'orientation n'est reliée à aucune." if fiches
-             else " Aucune fiche à ce nom : l'orientation est gardée avec le nom seul."), "success")
+             else " Votre compte n'a pas de secteur : l'orientation est gardée avec le nom seul, et vous êtes seul·e à la suivre ici."
+             if not can("scope:all_secteurs") and not own_sector() else " Aucune fiche à ce nom : l'orientation est gardée avec le nom seul."), "success")
     return redirect(url_for(partenaires.PAGE, i=p.id, filtre=partenaires._filtre() or None))
-
-
-def _orientation(orientation_id: int) -> OrientationAccesDroit:
-    from app.services.access_scope import require_sector
-
-    o = db.get_or_404(OrientationAccesDroit, orientation_id)
-    require_sector(o.secteur)
-    return o
 
 
 @bp.post("/partenaires/suites/<int:orientation_id>")
 @login_required
-@require_perm("partenaires:edit")
+@require_perm("partenaires:orienter")
 def suite_repondre(orientation_id: int):
-    o, reponse = _orientation(orientation_id), request.form.get("reponse") or ""
+    from app.partenaires.routes import orientation_ou_refus
+
+    o, reponse = orientation_ou_refus(orientation_id), request.form.get("reponse") or ""
     if reponse not in dict(partenaires.REPONSES):
         abort(400)
     suite = None
@@ -243,11 +239,11 @@ def suite_repondre(orientation_id: int):
 
 @bp.post("/partenaires/suites/<int:orientation_id>/revenir")
 @login_required
-@require_perm("partenaires:edit")
+@require_perm("partenaires:orienter")
 def suite_revenir(orientation_id: int):
-    from app.partenaires.routes import ORIENTATION_STATUTS
+    from app.partenaires.routes import ORIENTATION_STATUTS, orientation_ou_refus
 
-    o, avant = _orientation(orientation_id), request.form.get("avant") or ""
+    o, avant = orientation_ou_refus(orientation_id), request.form.get("avant") or ""
     if avant not in ORIENTATION_STATUTS:
         abort(400)
     o.statut, o.suite_prevue = avant, es.parse_date(request.form.get("suite"))
