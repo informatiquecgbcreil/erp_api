@@ -32,7 +32,8 @@ from .engine import (
     compute_participation_frequency_stats,
     compute_transversalite_stats,
     compute_demography_stats,
-    compute_participants_stats,
+    compute_participants_page,
+    seances_et_venues,
     compute_magatomatique,
     normalize_filters,
     _apply_common_filters,
@@ -49,6 +50,7 @@ from app.statsimpact.common import (
     _csv_fields_for_current_user,
     _enrich_stats_with_consumption,
     _individual_consumption_stats_for_filter,
+    consommations_par_seance,
     _query_args_preserve_lists,
 )
 from app.services.presences_comptees import seance_tenue, venue_reelle
@@ -128,6 +130,14 @@ def _build_activity_charts(flt):
         "presences": pres_values,
         "sessions_real": sess_values,
     }
+
+
+def _url_liste_personnes(**changements):
+    """Adresse de l'onglet « Liste des participants », filtres conservés."""
+    args = _query_args_preserve_lists(request.args)
+    args.pop("page_personnes", None)
+    args.update(tab="participants", **changements)
+    return url_for("statsimpact.dashboard", **{k: v for k, v in args.items() if v not in (None, "")})
 
 
 def _compute_compare_payload(flt, stats, freq):
@@ -217,9 +227,6 @@ def dashboard():
         flt.date_from = date(today.year, 1, 1)
         flt.date_to = date(today.year, 12, 31)
 
-    # Pre-compute participants for access control if we need to handle edits.
-    participants = compute_participants_stats(flt)
-
     if request.method == "POST":
         action = request.form.get("action")
         if action == "update_participant":
@@ -228,7 +235,8 @@ def dashboard():
             except Exception:
                 participant_id = 0
 
-            allowed_ids = {p["id"] for p in participants.get("participants", [])}
+            # On ne modifie d'ici que quelqu'un qui figure dans ces statistiques.
+            allowed_ids = {p.participant_id for p in seances_et_venues(flt)[1]}
             if not participant_id or participant_id not in allowed_ids:
                 abort(403)
 
@@ -293,13 +301,16 @@ def dashboard():
                   "(confirmation par le nom de famille).", "warning")
             return redirect(url_for("participants.edit_participant", participant_id=participant_id))
 
-    # Refresh computed stats after any potential mutation
-    participants = compute_participants_stats(flt)
+    # Lus une seule fois, partagés par tous les calculs de la page.
+    donnees = seances_et_venues(flt)
+    consommations = consommations_par_seance(flt)
+    individual_consumption_stats = _individual_consumption_stats_for_filter(flt)
+
     stats = compute_volume_activity_stats(flt)
-    stats = _enrich_stats_with_consumption(stats, flt)
-    freq = compute_participation_frequency_stats(flt)
-    trans = compute_transversalite_stats(flt)
-    demo = compute_demography_stats(flt)
+    stats = _enrich_stats_with_consumption(stats, flt, consommations, individual_consumption_stats)
+    freq = compute_participation_frequency_stats(flt, donnees)
+    trans = compute_transversalite_stats(flt, donnees)
+    demo = compute_demography_stats(flt, donnees)
     occupancy = compute_occupancy_stats(flt)
 
     # Le Magatomatique : calcul uniquement si l'onglet est affiché (sinon on garde la page légère)
@@ -329,7 +340,14 @@ def dashboard():
             max_participants=max_participants,
         )
 
-    participants = compute_participants_stats(flt)
+    # Même principe pour la liste des personnes : elle pesait 18 Mo sur une année
+    # chargée, envoyés à chaque affichage même pour lire un seul chiffre.
+    participants, quartiers = None, []
+    recherche = (request.args.get("personne") or "").strip()
+    if tab == "participants":
+        participants = compute_participants_page(
+            flt, donnees, recherche=recherche, page=request.args.get("page_personnes", 1, type=int))
+        quartiers = Quartier.query.order_by(Quartier.ville.asc(), Quartier.nom.asc()).all()
 
     secteurs = []
     if can("statsimpact:view_all") or can("scope:all_secteurs"):
@@ -350,8 +368,6 @@ def dashboard():
     # Tous les ateliers comptables sont envoyés ; les inactifs non cochés sont
     # masqués à l’écran tant que la case « inclure les inactifs » est vide.
     ateliers = ateliers_selectionnables(flt, inclure_inactifs=True)
-
-    quartiers = Quartier.query.order_by(Quartier.ville.asc(), Quartier.nom.asc()).all()
 
     # Années disponibles (pour presets "année") dans le périmètre accessible
     try:
@@ -390,8 +406,7 @@ def dashboard():
             compare = {"enabled": False}
 
     csv_groups, csv_defaults, _ = _csv_fields_for_current_user()
-    consumption_stats = _consumption_stats_for_filter(flt)
-    individual_consumption_stats = _individual_consumption_stats_for_filter(flt)
+    consumption_stats = _consumption_stats_for_filter(flt, consommations)
     return render_template(
         ["statsimpact/dashboard.html", "statsimpact_dashboard.html"],
         flt=flt,
@@ -405,6 +420,8 @@ def dashboard():
         secteur_effectif=_resolve_secteur_scope(flt),
         occupancy=occupancy,
         participants=participants,
+        recherche_personne=recherche,
+        url_liste=_url_liste_personnes,
         magato=magato,
         quartiers=quartiers,
         available_years=years,
