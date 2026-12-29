@@ -125,6 +125,7 @@
                   <span class="status-badge {{ 'status-info' if u.actif else 'status-danger' }}">{{ 'Actif' if u.actif else 'Désactivé' }}</span>
                 </td>
                 <td>
+                  {% if u.id in hors_de_portee %}<span class="muted">Géré par la direction</span>{% else %}
                   <div class="inline" style="gap:6px; flex-wrap:wrap;">
                     <a class="btn" href="{{ url_for('admin.edit_user', user_id=u.id) }}">Modifier</a>
                     <form method="POST" action="{{ url_for('admin.toggle_user_actif', user_id=u.id) }}" style="display:inline;">
@@ -135,7 +136,7 @@
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <button class="btn danger" type="submit" onclick="return confirm('Supprimer définitivement cet utilisateur ?')">Supprimer</button>
                     </form>
-                  </div>
+                  </div>{% endif %}
                 </td>
               </tr>
             {% endfor %}
@@ -165,6 +166,7 @@
                 </dd>
               </div>
             </dl>
+            {% if u.id in hors_de_portee %}<p class="muted">Géré par la direction</p>{% else %}
             <div class="inline-actions">
               <a class="btn" href="{{ url_for('admin.edit_user', user_id=u.id) }}">Modifier</a>
               <form method="POST" action="{{ url_for('admin.toggle_user_actif', user_id=u.id) }}">
@@ -175,7 +177,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn danger" type="submit" onclick="return confirm('Supprimer définitivement cet utilisateur ?')">Supprimer</button>
               </form>
-            </div>
+            </div>{% endif %}
           </article>
         {% else %}
           <div class="quick-empty"><strong>Aucun utilisateur.</strong>Créez le premier compte pour démarrer l’administration.</div>

@@ -88,6 +88,27 @@ def _role_attribuable(role) -> bool:
     return "admin:rbac" not in codes and all(current_user.has_perm(code) for code in codes)
 
 
+def _codes_perms(u) -> set[str]:
+    return {p.code for r in (getattr(u, "roles", None) or []) for p in (r.permissions or [])}
+
+
+def _compte_hors_de_portee(u) -> bool:
+    """« u » a-t-il des droits que le compte connecté n'a pas ?
+
+    Pendant de _role_attribuable : sans ce contrôle, « admin:users » seul
+    suffisait à changer le mot de passe de la direction, puis à se connecter
+    à sa place. On compare les droits inscrits dans les rôles, pas has_perm() :
+    un compte désactivé ou un outil éteint répondrait « aucun droit » et
+    passerait à tort pour un compte ordinaire."""
+    if can("admin:rbac"):
+        return False
+    return bool(_codes_perms(u) - _codes_perms(current_user))
+
+
+MESSAGE_HORS_DE_PORTEE = ("Ce compte a des droits que le vôtre n'a pas : seule une personne "
+                          "qui gère les droits d'accès peut le modifier.")
+
+
 def _est_admin(u) -> bool:
     admin_ids = _role_ids_admin_rbac()
     return any(r.id in admin_ids for r in (getattr(u, "roles", None) or []))
@@ -217,6 +238,7 @@ def users():
         roles=roles,
         secteurs=secteurs,
         role_sector_policy=role_sector_policy,
+        hors_de_portee={u.id for u in users if _compte_hors_de_portee(u)},
     )
 
 
@@ -229,6 +251,9 @@ def delete_user(user_id):
         return redirect(url_for("admin.users"))
 
     u = db.get_or_404(User, user_id)
+    if _compte_hors_de_portee(u):
+        flash(MESSAGE_HORS_DE_PORTEE, "danger")
+        return redirect(url_for("admin.users"))
     if _est_admin(u) and _nb_admins_actifs(exclure_user_id=u.id) == 0:
         flash("Impossible de supprimer le dernier administrateur (compte capable de gérer les droits).", "danger")
         return redirect(url_for("admin.users"))
@@ -255,6 +280,9 @@ def edit_user(user_id):
     from app.secteurs import get_secteur_labels
 
     u = db.get_or_404(User, user_id)
+    if _compte_hors_de_portee(u):
+        flash(MESSAGE_HORS_DE_PORTEE, "danger")
+        return redirect(url_for("admin.users"))
     roles = Role.query.order_by(Role.code).all()
     secteurs = get_secteur_labels(active_only=True)
 
@@ -321,6 +349,9 @@ def toggle_user_actif(user_id):
     if u.id == current_user.id:
         flash("Vous ne pouvez pas désactiver votre propre compte.", "danger")
         return redirect(url_for("admin.users"))
+    if _compte_hors_de_portee(u):
+        flash(MESSAGE_HORS_DE_PORTEE, "danger")
+        return redirect(url_for("admin.users"))
 
     if getattr(u, "actif", True):
         if _est_admin(u) and _nb_admins_actifs(exclure_user_id=u.id) == 0:
@@ -365,46 +396,13 @@ def droits():
     if request.method == "POST":
         action = request.form.get("action")
 
-        # --- Affecter un rôle (unique) à un user ---
+        # Une seule porte pour chaque geste : cette page recopiait les deux
+        # enregistrements sans le garde-fou « dernier administrateur » ni la
+        # trace dans l'historique.
         if action == "set_user_roles":
-            user_id = int(request.form.get("user_id") or 0)
-            u = db.get_or_404(User, user_id)
-
-            role_code = _get_single_role_code_from_form()
-            if _changement_role_refuse(u, Role.query.filter_by(code=role_code).first() if role_code else None):
-                flash(MESSAGE_SALAIRES, "danger")
-                return redirect(url_for("admin.droits"))
-
-            # Force: 1 seul rôle RBAC
-            u.roles = []
-            if role_code:
-                r = Role.query.filter_by(code=role_code).first()
-                if r:
-                    u.roles.append(r)
-                    # legacy sync
-
-            db.session.commit()
-            flash("Les rôles de l’utilisateur ont bien été mis à jour.", "success")
-            return redirect(url_for("admin.droits"))
-
-        # --- Affecter des permissions à un rôle ---
+            return set_user_roles()
         if action == "set_role_perms":
-            role_code = (request.form.get("role_code") or "").strip()
-            perm_codes = set(request.form.getlist("perm_codes"))
-
-            role = Role.query.filter_by(code=role_code).first_or_404()
-            if _changement_perms_refuse(role, perm_codes):
-                flash(MESSAGE_SALAIRES, "danger")
-                return redirect(url_for("admin.droits"))
-            role.permissions = []
-            for pcode in perm_codes:
-                p = Permission.query.filter_by(code=pcode).first()
-                if p:
-                    role.permissions.append(p)
-
-            db.session.commit()
-            flash("Les permissions du rôle ont bien été mises à jour.", "success")
-            return redirect(url_for("admin.droits"))
+            return save_role_perms()
 
     return render_template(
         "admin_droits.html",
