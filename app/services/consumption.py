@@ -36,6 +36,27 @@ def active_config_for_date(target_date: date | None):
     )
 
 
+def configs_actives() -> list:
+    """Barèmes actifs, du plus récent au plus ancien (l'ordre de
+    ``active_config_for_date``). À lire une fois quand on parcourt beaucoup de
+    séances : sinon, une requête par séance."""
+    return (
+        MaterielConsommationConfig.query
+        .filter(MaterielConsommationConfig.actif.is_(True))
+        .order_by(MaterielConsommationConfig.date_debut.desc(), MaterielConsommationConfig.id.desc())
+        .all()
+    )
+
+
+def _config_en_vigueur(target_date, configs):
+    if configs is None:
+        return active_config_for_date(target_date)
+    if not target_date:
+        return None
+    return next((c for c in configs
+                 if c.date_debut <= target_date and (c.date_fin is None or c.date_fin >= target_date)), None)
+
+
 def _session_date(session):
     return getattr(session, 'rdv_date', None) or getattr(session, 'date_session', None)
 
@@ -215,9 +236,9 @@ def _watt_map(cfg) -> dict[int, float]:
     return {line.materiel_id: float(line.watts or 0) for line in cfg.lignes}
 
 
-def calculate_session_consumption(session, atelier=None):
+def calculate_session_consumption(session, atelier=None, configs=None):
     target_date = _session_date(session)
-    cfg = getattr(session, 'consommation_config', None) or active_config_for_date(target_date)
+    cfg = getattr(session, 'consommation_config', None) or _config_en_vigueur(target_date, configs)
     if not cfg:
         return {'config': None, 'total_kwh': 0.0, 'co2_kg': 0.0, 'details': [], 'materiels_count': 0}
 
@@ -796,12 +817,17 @@ def aggregate_individual_consumption(
     }
 
 def aggregate_sessions_consumption(sessions):
+    configs = configs_actives()
+    return cumuler_consommations(calculate_session_consumption(s, configs=configs) for s in sessions)
+
+
+def cumuler_consommations(calculs):
+    """Totaux à partir de calculs déjà faits, un par séance."""
     total_kwh = 0.0
     total_co2 = 0.0
     session_count = 0
     by_materiel = defaultdict(float)
-    for s in sessions:
-        payload = calculate_session_consumption(s)
+    for payload in calculs:
         total_kwh += payload['total_kwh']
         total_co2 += payload['co2_kg']
         if payload['details']:

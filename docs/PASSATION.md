@@ -761,6 +761,16 @@ avant décembre 2026 (changer de questionnaire dans le menu en envoyait un)
 restent en base mais ne comptent nulle part : tout nouveau comptage d'avis doit
 filtrer avec `avis_rempli()`.
 
+### 7.13 L'analyse détaillée : lire une fois, n'envoyer que l'onglet ouvert
+
+`/stats-impact/dashboard` lit séances et venues une seule fois
+(`seances_et_venues`) et passe le résultat à chaque calcul (`donnees=`). Un
+nouveau calcul fait de même. La liste des personnes ne se charge qu'à
+l'ouverture de son onglet, par pages de cinquante : sur 3 000 personnes, la
+page est passée de 17 Mo à 0,1 Mo et de 6 s à moins d'1 s.
+`tests/test_analyse_detaillee_rapide.py` échoue si le nombre de requêtes se
+remet à suivre le nombre de séances.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

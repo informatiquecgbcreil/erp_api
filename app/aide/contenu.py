@@ -657,6 +657,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Les graphiques se mettent à jour automatiquement.",
             "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
             "Taux de remplissage : seules les séances dont le nombre de places est indiqué comptent. Pour compter les autres, remplissez « Capacité défaut » dans la fiche de l'atelier.",
+            "Onglet « Liste des participants » : cinquante personnes par page, rangées par nom. Pour retrouver quelqu'un, tapez son nom ou son prénom dans « Chercher une personne », avec ou sans accents. La recherche porte sur les personnes venues pendant la période affichée.",
         ],
     },
     "statsimpact.exports": {

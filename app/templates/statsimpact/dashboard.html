@@ -653,7 +653,16 @@
   {% endif %}
 </div>
 
-<div class="tab-pane" data-tab="participants">
+<div class="tab-pane" data-tab="participants" data-liste-loaded="{{ 1 if participants else 0 }}">
+  {% if not participants %}
+  {#- Chargée à l'ouverture de l'onglet (voir activate, en bas) : le lien sert si le script ne tourne pas. -#}
+  <div class="card" style="padding:16px;"><a class="btn" href="{{ url_liste() }}">Afficher la liste des participants</a></div>
+  {% else %}
+  {#- Villes déjà enregistrées : on choisit au lieu de retaper, et « Nogent sur Oise »
+      cesse de cohabiter avec « Nogent-sur-Oise ». Une seule liste pour toutes les fiches. -#}
+  <datalist id="villes-saisies">
+    {% for v in valeurs_deja_saisies('Participant', 'ville') %}<option value="{{ v }}">{% endfor %}
+  </datalist>
   <div class="kpi-card" style="margin-bottom:12px;">
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <div>
@@ -662,6 +671,21 @@
       </div>
       <div class="tag-soft">Total : {{ participants.total }}</div>
     </div>
+    <form method="get" role="search" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-top:12px;">
+      {% for cle, valeurs in request.args.lists() if cle not in ("personne", "page_personnes", "tab") %}{% for v in valeurs %}
+      <input type="hidden" name="{{ cle }}" value="{{ v }}">
+      {% endfor %}{% endfor %}
+      <input type="hidden" name="tab" value="participants">
+      <div>
+        <label for="si-personne">Chercher une personne</label><br>
+        <input class="in" type="search" id="si-personne" name="personne" value="{{ recherche_personne }}" placeholder="Nom ou prénom">
+      </div>
+      <button class="btn" type="submit">Chercher</button>
+      {% if recherche_personne %}
+        <a class="btn" href="{{ url_liste(personne=None) }}">Voir tout le monde</a>
+        <span>{{ participants.trouves }} personne{{ "s" if participants.trouves > 1 }} trouvée{{ "s" if participants.trouves > 1 }}</span>
+      {% endif %}
+    </form>
   </div>
   {% if participants.participants and participants.participants|length > 0 %}
     <div class="grid" style="grid-template-columns:1fr; gap:12px;">
@@ -702,13 +726,6 @@
                   </div>
                   <div>
                     <label for="si-p{{ p.id }}-ville">Ville</label>
-                    {#- Villes déjà enregistrées : on choisit au lieu de retaper, et
-                        « Nogent sur Oise » cesse de cohabiter avec « Nogent-sur-Oise ». Posé
-                        ici, DANS le bloc : hors bloc, un gabarit qui hérite de layout.html
-                        n'affiche rien. -#}
-                    <datalist id="villes-saisies">
-                      {% for v in valeurs_deja_saisies('Participant', 'ville') %}<option value="{{ v }}">{% endfor %}
-                    </datalist>
                     <input class="in" id="si-p{{ p.id }}-ville" name="ville" list="villes-saisies" value="{{ p.ville or '' }}" data-ville-input>
                   </div>
                   <div>
@@ -767,10 +784,18 @@
         </div>
       {% endfor %}
     </div>
+    {% if participants.pages > 1 %}
+    <nav aria-label="Pages de la liste des participants" style="display:flex; gap:12px; align-items:center; justify-content:center; margin-top:14px;">
+      {% if participants.page > 1 %}<a class="btn" rel="prev" href="{{ url_liste(page_personnes=participants.page - 1) }}">Page précédente</a>{% endif %}
+      <span>Page {{ participants.page }} sur {{ participants.pages }}</span>
+      {% if participants.page < participants.pages %}<a class="btn" rel="next" href="{{ url_liste(page_personnes=participants.page + 1) }}">Page suivante</a>{% endif %}
+    </nav>
+    {% endif %}
   {% else %}
     <div class="card" style="padding:16px; border:1px solid #eee;">
-      <p style="margin:0;">Aucun participant sur ce filtre.</p>
+      <p style="margin:0;">{% if recherche_personne %}Personne ne porte ce nom dans ces statistiques. Essayez une autre orthographe, ou élargissez la période.{% else %}Aucun participant sur ce filtre.{% endif %}</p>
     </div>
+  {% endif %}
   {% endif %}
 </div>
 
@@ -1122,6 +1147,9 @@
     const magatoPane = document.querySelector('[data-tab="magato"]');
     const magatoLoaded = magatoPane && magatoPane.getAttribute('data-magato-loaded') === '1';
 
+    const listePane = document.querySelector('[data-tab="participants"]');
+    const listeLoaded = listePane && listePane.getAttribute('data-liste-loaded') === '1';
+
     const csvButtons = document.querySelectorAll('[data-csv-select]');
     csvButtons.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1138,7 +1166,7 @@
       btns.forEach(b => b.classList.toggle("active", b.getAttribute("data-tab-btn") === tab));
       params.set("tab", tab);
       const url = `${window.location.pathname}?${params.toString()}`;
-      if (tab === 'magato' && !magatoLoaded) {
+      if ((tab === 'magato' && !magatoLoaded) || (tab === 'participants' && !listeLoaded)) {
         window.location.href = url;
         return;
       }

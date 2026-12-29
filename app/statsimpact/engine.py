@@ -11,6 +11,7 @@ from sqlalchemy import and_, func
 from app.extensions import db
 from app.models import AtelierActivite, PresenceActivite, SessionActivite, PeriodeFinancement, Participant
 from app.services.presences_comptees import est_seance_tenue, seance_tenue, venue_reelle
+from app.services.recherche_texte import normaliser_saisie
 from app.services.territoire import territoire
 
 
@@ -468,14 +469,14 @@ def compute_volume_activity_stats(flt: StatsFilters) -> Dict[str, Any]:
         span_days = (flt.date_to - flt.date_from).days + 1
         prev_end = flt.date_from - timedelta(days=1)
         prev_start = prev_end - timedelta(days=span_days - 1) if span_days > 0 else prev_end
-        prev_rows: List[Tuple[SessionActivite, AtelierActivite]] = _query_sessions_for_period(
-            flt, prev_start, prev_end
-        ).all()
-        previous_atelier_ids = {a.id for _, a in prev_rows}
+        previous_atelier_ids = {
+            aid for (aid,) in _query_sessions_for_period(flt, prev_start, prev_end)
+            .with_entities(AtelierActivite.id).distinct()
+        }
 
     if session_ids:
-        presences: List[PresenceActivite] = (
-            db.session.query(PresenceActivite)
+        presences = (
+            db.session.query(PresenceActivite.session_id, PresenceActivite.participant_id)
             .filter(PresenceActivite.session_id.in_(session_ids))
             .filter(venue_reelle())
             .all()
@@ -754,7 +755,13 @@ def compute_volume_activity_stats(flt: StatsFilters) -> Dict[str, Any]:
 # Phase 2 stats
 # ---------------------------
 
-def _get_scoped_sessions_and_presences(flt: StatsFilters):
+def seances_et_venues(flt: StatsFilters):
+    """Séances du périmètre et venues comptées, à lire une fois par affichage.
+
+    L'analyse détaillée relisait ces deux listes à chaque calcul, six fois par
+    page. Les fonctions de calcul acceptent donc le résultat de celle-ci
+    (``donnees=``) ; sans lui, elles le lisent elles-mêmes, comme les bilans.
+    """
     base = db.session.query(SessionActivite, AtelierActivite).join(
         AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id
     )
@@ -762,8 +769,10 @@ def _get_scoped_sessions_and_presences(flt: StatsFilters):
     sessions_rows = base.all()
     session_ids = [s.id for s, _ in sessions_rows]
     if session_ids:
+        # Deux colonnes suffisent : charger la présence entière (signature
+        # comprise) coûtait l'essentiel du temps de lecture.
         presences = (
-            db.session.query(PresenceActivite)
+            db.session.query(PresenceActivite.session_id, PresenceActivite.participant_id)
             .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
             .filter(PresenceActivite.session_id.in_(session_ids))
             .filter(venue_reelle())
@@ -775,8 +784,8 @@ def _get_scoped_sessions_and_presences(flt: StatsFilters):
     return sessions_rows, presences
 
 
-def compute_participation_frequency_stats(flt: StatsFilters) -> Dict[str, Any]:
-    sessions_rows, presences = _get_scoped_sessions_and_presences(flt)
+def compute_participation_frequency_stats(flt: StatsFilters, donnees=None) -> Dict[str, Any]:
+    sessions_rows, presences = donnees or seances_et_venues(flt)
     counts = Counter([p.participant_id for p in presences])
     uniques = len(counts)
     pres_total = sum(counts.values())
@@ -809,8 +818,8 @@ def compute_participation_frequency_stats(flt: StatsFilters) -> Dict[str, Any]:
     }
 
 
-def compute_transversalite_stats(flt: StatsFilters) -> Dict[str, Any]:
-    sessions_rows, presences = _get_scoped_sessions_and_presences(flt)
+def compute_transversalite_stats(flt: StatsFilters, donnees=None) -> Dict[str, Any]:
+    sessions_rows, presences = donnees or seances_et_venues(flt)
     scope_secteur = _resolve_secteur_scope(flt)
 
     scope_participants: Set[int] = set(p.participant_id for p in presences)
@@ -840,7 +849,6 @@ def compute_transversalite_stats(flt: StatsFilters) -> Dict[str, Any]:
         .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
         .filter(SessionActivite.is_deleted.is_(False))
         .filter(AtelierActivite.is_deleted.is_(False))
-        .filter(PresenceActivite.participant_id.in_(list(scope_participants)))
         .filter(venue_reelle())
         .filter(seance_tenue())
     )
@@ -849,11 +857,13 @@ def compute_transversalite_stats(flt: StatsFilters) -> Dict[str, Any]:
     if flt.date_to:
         base = base.filter(_session_date_expr() <= flt.date_to)
 
-    rows = base.all()
+    rows = base.distinct().all()
 
     secteurs_by_pid: Dict[int, Set[str]] = defaultdict(set)
     for pid, sect in rows:
-        if sect:
+        # Tri fait ici : une liste de milliers d'identifiants dans la requête
+        # la rendait trois fois plus lente.
+        if sect and pid in scope_participants:
             secteurs_by_pid[pid].add(str(sect).strip())
 
     multi_pids = [pid for pid, sset in secteurs_by_pid.items() if len(sset) >= 2]
@@ -882,8 +892,8 @@ def compute_transversalite_stats(flt: StatsFilters) -> Dict[str, Any]:
     }
 
 
-def compute_demography_stats(flt: StatsFilters) -> Dict[str, Any]:
-    sessions_rows, presences = _get_scoped_sessions_and_presences(flt)
+def compute_demography_stats(flt: StatsFilters, donnees=None) -> Dict[str, Any]:
+    sessions_rows, presences = donnees or seances_et_venues(flt)
     pids = sorted(set(p.participant_id for p in presences))
     if not pids:
         return {
@@ -1038,8 +1048,51 @@ def _add_participant_to_qpv_detail(bucket: Dict[str, Any], participant: Particip
     bucket["age_buckets"][_participant_age_bucket(participant, reference)] += 1
 
 
-def compute_participants_stats(flt: StatsFilters) -> Dict[str, Any]:
-    sessions_rows, presences = _get_scoped_sessions_and_presences(flt)
+#: Personnes affichées d'un coup dans « Liste des participants ». Chacune porte
+#: un formulaire complet : à 3 000 d'un bloc, la page pesait 18 Mo.
+PERSONNES_PAR_PAGE = 50
+
+
+def compute_participants_page(flt: StatsFilters, donnees=None, *, recherche: str = "", page: int = 1) -> Dict[str, Any]:
+    """Une page de la liste des participants, cherchée par nom ou prénom.
+
+    Le total annoncé reste celui de tout le périmètre ; ``trouves`` est le
+    nombre de personnes qui répondent à la recherche.
+    """
+    donnees = donnees or seances_et_venues(flt)
+    pids = {p.participant_id for p in donnees[1]}
+    personnes = (
+        db.session.query(Participant.id, Participant.nom, Participant.prenom)
+        .filter(Participant.id.in_(pids)).all()
+        if pids else []
+    )
+    total = len(personnes)
+
+    mots = [m for m in (normaliser_saisie(m) for m in (recherche or "").split()) if m]
+    if mots:
+        personnes = [
+            p for p in personnes
+            if all(m in normaliser_saisie(f"{p.nom or ''} {p.prenom or ''}") for m in mots)
+        ]
+    # Sans accents : « Éloi » se cherche à la lettre E, pas après Z sur la
+    # dernière page. L'identifiant départage les homonymes, sinon une personne
+    # pourrait figurer sur deux pages et une autre sur aucune.
+    personnes.sort(key=lambda p: (normaliser_saisie(p.nom or ""), normaliser_saisie(p.prenom or ""), p.id))
+
+    pages = max(1, -(-len(personnes) // PERSONNES_PAR_PAGE))
+    page = max(1, min(page, pages))
+    ids = [p.id for p in personnes[(page - 1) * PERSONNES_PAR_PAGE:page * PERSONNES_PAR_PAGE]]
+    fiches = {f["id"]: f for f in compute_participants_stats(flt, donnees, seulement=set(ids))["participants"]}
+    return {
+        "participants": [fiches[i] for i in ids if i in fiches],
+        "total": total, "trouves": len(personnes), "page": page, "pages": pages,
+    }
+
+
+def compute_participants_stats(flt: StatsFilters, donnees=None, *, seulement: Optional[Set[int]] = None) -> Dict[str, Any]:
+    sessions_rows, presences = donnees or seances_et_venues(flt)
+    if seulement is not None:
+        presences = [p for p in presences if p.participant_id in seulement]
     if not presences:
         return {"participants": [], "total": 0}
 

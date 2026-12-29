@@ -9,6 +9,7 @@ from flask import Blueprint, current_app
 from app.rbac import can
 
 from sqlalchemy import func
+from sqlalchemy.orm import contains_eager, selectinload
 
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -17,11 +18,15 @@ from app.extensions import db
 
 from app.models import (
     AtelierActivite,
+    MaterielConsommationConfig,
     SessionActivite,
+    SessionMateriel,
 )
 
 
-from app.services.consumption import aggregate_sessions_consumption, calculate_session_consumption, aggregate_individual_consumption
+from app.services.consumption import (
+    aggregate_individual_consumption, calculate_session_consumption, configs_actives, cumuler_consommations,
+)
 
 from app.services.genre import libelle as genre_libelle
 
@@ -422,12 +427,32 @@ def _sessions_for_consumption_stats(flt):
     query = _apply_common_filters(query, flt)
     query = query.filter(func.lower(func.coalesce(SessionActivite.statut, "")) != "annulee")
     query = query.order_by(_session_date_expr().asc(), SessionActivite.id.asc())
-    return query.all()
+    # Lus d'avance : sinon, plusieurs requêtes par séance.
+    return query.options(
+        contains_eager(SessionActivite.atelier),
+        selectinload(SessionActivite.materiels).selectinload(SessionMateriel.materiel),
+        selectinload(SessionActivite.consommation_config).selectinload(MaterielConsommationConfig.lignes),
+    ).all()
 
 
-def _consumption_stats_for_filter(flt):
+def consommations_par_seance(flt):
+    """(séance, calcul) pour tout le périmètre : le total et le tableau par
+    atelier de l'analyse détaillée partent du même calcul."""
+    configs = configs_actives()
+    calculs = []
+    for session_obj in _sessions_for_consumption_stats(flt):
+        try:
+            calculs.append((session_obj, calculate_session_consumption(session_obj, configs=configs)))
+        except Exception:
+            current_app.logger.exception("Impossible de calculer la consommation d'une séance stats-impact")
+    return calculs
+
+
+def _consumption_stats_for_filter(flt, calculs=None):
     try:
-        return aggregate_sessions_consumption(_sessions_for_consumption_stats(flt))
+        if calculs is None:
+            calculs = consommations_par_seance(flt)
+        return cumuler_consommations(calcul for _seance, calcul in calculs)
     except Exception:
         try:
             db.session.rollback()
@@ -473,20 +498,19 @@ def _individual_consumption_stats_for_filter(flt):
         }
 
 
-def _individual_consumption_by_atelier_for_filter(flt):
-    stats = _individual_consumption_stats_for_filter(flt)
+def _individual_consumption_by_atelier_for_filter(flt, stats=None):
+    stats = stats or _individual_consumption_stats_for_filter(flt)
     return {int(row.get('atelier_id')): row for row in (stats.get('by_atelier') or []) if row.get('atelier_id')}
 
-def _consumption_by_atelier_for_filter(flt):
+def _consumption_by_atelier_for_filter(flt, calculs=None):
     """Agrège la consommation par atelier, en respectant les filtres Stats-Impact."""
     out = {}
-    for session_obj in _sessions_for_consumption_stats(flt):
+    for session_obj, payload in consommations_par_seance(flt) if calculs is None else calculs:
         try:
             atelier = getattr(session_obj, "atelier", None) or db.session.get(AtelierActivite, session_obj.atelier_id)
             if not atelier:
                 continue
             key = _continuity_group_key(atelier)
-            payload = calculate_session_consumption(session_obj, atelier=atelier)
             bucket = out.setdefault(key, {"kwh": 0.0, "co2_kg": 0.0, "sessions_count": 0})
             bucket["kwh"] += float(payload.get("total_kwh") or 0.0)
             bucket["co2_kg"] += float(payload.get("co2_kg") or 0.0)
@@ -500,12 +524,12 @@ def _consumption_by_atelier_for_filter(flt):
     return out
 
 
-def _enrich_stats_with_consumption(stats, flt):
+def _enrich_stats_with_consumption(stats, flt, calculs=None, individuelles=None):
     """Ajoute kWh/CO₂ aux lignes table_ateliers sans casser les stats existantes."""
     if not isinstance(stats, dict):
         return stats
-    by_atelier = _consumption_by_atelier_for_filter(flt)
-    by_atelier_indiv = _individual_consumption_by_atelier_for_filter(flt)
+    by_atelier = _consumption_by_atelier_for_filter(flt, calculs)
+    by_atelier_indiv = _individual_consumption_by_atelier_for_filter(flt, individuelles)
     for row in stats.get("table_ateliers", []) or []:
         payload = by_atelier.get(row.get("atelier_id"), {})
         row["conso_kwh"] = round(float(payload.get("kwh") or 0.0), 3)
