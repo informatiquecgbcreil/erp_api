@@ -33,7 +33,8 @@ def demande() -> bool:
 
 
 #: Les écrans complets qui se rechargent après chaque geste, et la fin de leur adresse.
-ECRANS_COMPLETS = {FEUILLE: "/emargement?", "activite.sessions": "/sessions?"}
+ECRANS_COMPLETS = {FEUILLE: "/emargement?", "activite.sessions": "/sessions?",
+                   "salles.planning": "/planning?", "salles.reservations": "/reservations?"}
 
 
 def garder_la_feuille_complete(endpoint, values) -> None:

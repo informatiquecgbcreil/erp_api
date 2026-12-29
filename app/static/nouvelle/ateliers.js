@@ -27,18 +27,21 @@
         ici.innerHTML = n.innerHTML;
         tous(ici, 'details').forEach(function (d, i) { d.open = !!ouverts[i]; });
       });
-      // Le bouton touché vient d'être redessiné : le clavier reste au même endroit.
+      // Le bouton touché vient d'être redessiné : le clavier reste au même endroit,
+      // ou suit la réponse si ce bouton n'existe plus.
       if (garde && document.activeElement !== actif) {
-        var meme = tous(form, '[name="' + garde[0] + '"]').filter(function (c) { return c.value === garde[1]; })[0];
+        var meme = tous(form, '[name="' + garde[0] + '"]').filter(function (c) { return c.value === garde[1] && c.type !== 'hidden'; })[0]
+          || un(form, '[data-ni-dire]');
         if (meme) { meme.focus(); }
       }
       habiller();
       var titre = un(form, '[data-ni-dire]') || un(form, '[data-ni-part] h2');
       if (annonce && titre) { annonce.textContent = titre.textContent.trim(); }
     }
-    function relire() {
-      var moi = ++numero;
-      fetch(form.dataset.niSuivi, { method: 'POST', body: new FormData(form), headers: { 'X-Appel': '1' }, credentials: 'same-origin' })
+    function relire(bouton) {
+      var moi = ++numero, donnees = new FormData(form);
+      if (bouton && bouton.name) { donnees.set(bouton.name, bouton.value); }
+      fetch(form.dataset.niSuivi, { method: 'POST', body: donnees, headers: { 'X-Appel': '1' }, credentials: 'same-origin' })
         .then(function (r) {
           if (!r.ok || r.redirected) { throw new Error(r.redirected ? 'session' : 'refus'); }
           return r.text();
@@ -54,6 +57,10 @@
         });
     }
     function bientot(delai) { numero += 1; clearTimeout(attente); attente = setTimeout(relire, delai); }
+    form.addEventListener('click', function (ev) {
+      var bouton = ev.target.closest('[data-ni-relire]');
+      if (bouton) { ev.preventDefault(); clearTimeout(attente); relire(bouton); }
+    });
     form.addEventListener('input', function (ev) { if (!ev.target.closest('[data-ni-libre]')) { bientot(300); } });
     form.addEventListener('change', function (ev) { if (!ev.target.closest('[data-ni-libre]')) { bientot(0); } });
     habiller();

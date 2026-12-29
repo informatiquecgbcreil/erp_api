@@ -573,6 +573,40 @@ html[data-interface="nouvelle"] .ni-calendrier [data-prise] input:checked + span
 html[data-interface="nouvelle"] .ni-calendrier input:focus-visible + span{ outline:4px solid var(--ni-encre); outline-offset:3px; }
 html[data-interface="nouvelle"] .ni-page .ni-prevenir{ margin:0; padding:16px 20px; font-size:18px; background:var(--ni-vif); color:var(--ni-vif-encre) !important; outline:2px solid var(--ni-bord); outline-offset:-2px; }
 /* Ce qui ne sert pas au choix en cours ne se montre pas. Sans « :has », tout reste visible : rien n'est perdu. */
+html[data-interface="nouvelle"] .ni-trouver{ padding:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr)); gap:28px 44px; align-items:start; background:var(--ni-zone); outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-trouver .ni-champs{ margin:0; }
+html[data-interface="nouvelle"] .ni-trouver h2:focus{ outline:none; }
+html[data-interface="nouvelle"] .ni-prendre{ display:flex; flex-direction:column; gap:10px; }
+html[data-interface="nouvelle"] .ni-prendre button{ min-height:56px; padding:6px 18px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 16px; border:2px solid var(--ni-encre); border-radius:6px; background:var(--ni-page); color:var(--ni-encre); font:inherit; font-size:18px; text-align:left; cursor:pointer; }
+html[data-interface="nouvelle"] .ni-prendre__geste{ color:var(--ni-accent); font-weight:800; text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] form:not(:has([name="jour"][value="autre"]:checked)) .ni-si-autre{ display:none; }
+html[data-interface="nouvelle"] .ni-trouver:not(:has([name="origine"][value="location"]:checked)) .ni-si-location,
+html[data-interface="nouvelle"] .ni-trouver:has([name="origine"][value="location"]:checked) .ni-si-pas-location{ display:none; }
+html[data-interface="nouvelle"] .ni-salles header{ display:flex; flex-direction:column; gap:14px; }
+html[data-interface="nouvelle"] .ni-page .ni-fleche{ flex:none !important; width:52px; padding:0; justify-content:center; }
+html[data-interface="nouvelle"] .ni-page .ni-genres{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px 28px; }
+html[data-interface="nouvelle"] .ni-genres li{ display:inline-flex; align-items:center; gap:10px; }
+html[data-interface="nouvelle"] .ni-page .ni-genres .ni-creneau{ width:28px; min-height:22px; padding:0; }
+html[data-interface="nouvelle"] .ni-semaine__cadre{ overflow-x:auto; }
+html[data-interface="nouvelle"] .ni-page .ni-semaine{ width:100%; min-width:940px; table-layout:fixed; border-collapse:collapse; border-top:2px solid var(--ni-encre); background:transparent; }
+html[data-interface="nouvelle"] .ni-page .ni-semaine :is(th,td){ padding:8px 8px 8px 0; border:0; border-bottom:1px solid var(--ni-ligne); background:transparent !important; color:var(--ni-encre) !important; text-align:left; vertical-align:top; font-size:18px !important; text-transform:none; letter-spacing:0; }
+html[data-interface="nouvelle"] .ni-page .ni-semaine thead th{ border-bottom:2px solid var(--ni-encre); font-weight:800; }
+html[data-interface="nouvelle"] .ni-page .ni-semaine thead th[aria-current]{ text-decoration:underline; text-decoration-thickness:5px; text-decoration-color:var(--ni-vif); text-underline-offset:6px; }
+html[data-interface="nouvelle"] .ni-page .ni-semaine tr > th:first-child{ width:138px; }
+html[data-interface="nouvelle"] .ni-page .ni-semaine tbody th{ padding-top:14px; line-height:1.2; font-weight:800; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-page .ni-semaine tr{ background:transparent !important; }
+html[data-interface="nouvelle"] .ni-semaine small{ display:block; font-size:16px; font-weight:400; color:var(--ni-gris); }
+html[data-interface="nouvelle"] .ni-page .ni-creneau{ min-height:44px; box-sizing:border-box; margin:0 0 6px; padding:6px 8px; display:block; border:2px solid var(--ni-accent); border-radius:6px; background:var(--ni-bloc); color:var(--ni-bloc-encre); font-size:15px; line-height:1.3; text-decoration:none; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-page .ni-creneau strong{ display:block; color:inherit; }
+html[data-interface="nouvelle"] .ni-page a.ni-creneau:hover{ text-decoration:underline; }
+html[data-interface="nouvelle"] .ni-page .ni-creneau--reunion{ background:var(--ni-pale); color:var(--ni-pale-encre); }
+html[data-interface="nouvelle"] .ni-page .ni-creneau--location{ border:3px solid var(--ni-encre); background:var(--ni-page); color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-page .ni-creneau--option{ border:3px dashed var(--ni-encre); background:var(--ni-page); color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-page .ni-creneau--ferme{ padding-left:22px; border-color:var(--ni-gris); background:repeating-linear-gradient(135deg,var(--ni-encre) 0 3px,var(--ni-zone) 3px 8px) 0 0 / 14px 100% no-repeat,var(--ni-zone); color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-page .ni-genres .ni-creneau--ferme{ background:repeating-linear-gradient(135deg,var(--ni-encre) 0 3px,var(--ni-zone) 3px 8px); }
+html[data-interface="nouvelle"] .ni-page .ni-libre{ min-height:44px; box-sizing:border-box; padding:0 8px; display:flex; align-items:center; border-radius:6px; color:var(--ni-gris); font-size:16px; }
+html[data-interface="nouvelle"] .ni-page a.ni-libre{ color:var(--ni-accent); font-weight:700; text-decoration:none; }
+html[data-interface="nouvelle"] .ni-page a.ni-libre:hover{ background:var(--ni-zone); text-decoration:underline; }
 html[data-interface="nouvelle"] form:has([name="type_atelier"][value="INDIVIDUEL_MENSUEL"]:checked) .ni-si-groupe{ display:none; }
 html[data-interface="nouvelle"] form:has([name="fin"]):not(:has([name="fin"][value="date"]:checked)) .ni-si-date{ display:none; }
 html[data-interface="nouvelle"] form:has([name="fin"][value="une"]:checked) .ni-si-plusieurs{ display:none; }
@@ -583,6 +617,17 @@ html[data-interface="nouvelle"] form:not(:has([name="fin"][value="une"]:checked)
 }
 /* Sur un téléphone, les gestes viennent à la rencontre du pouce : la liste peut compter trente séances. */
 @media (max-width:900px){
+  html[data-interface="nouvelle"] .ni-trouver{ padding:18px; }
+  /* Une grille de sept colonnes ne se lit pas sur un téléphone : une salle, puis ses jours. */
+  html[data-interface="nouvelle"] .ni-semaine__cadre{ overflow:visible; }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine{ min-width:0; }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine :is(table,tbody,tr,td,th){ display:block; width:auto !important; }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine thead{ display:none; }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine tr{ padding:12px 0; border-bottom:2px solid var(--ni-encre); }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine tbody th{ padding:0 0 6px; border:0; font-size:20px; }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine td{ padding:4px 0; border:0; display:grid; grid-template-columns:7.2em minmax(0,1fr); gap:0 10px; }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine td::before{ content:attr(data-jour); padding-top:10px; font-weight:700; }
+  html[data-interface="nouvelle"] .ni-page .ni-semaine td > *{ grid-column:2; }
   html[data-interface="nouvelle"] .ni-choisies--pose{ position:fixed; left:0; right:0; bottom:66px; z-index:5; max-height:calc(42vh / var(--ni-zoom)); overflow-y:auto; padding:16px; gap:12px; border-top:3px solid var(--ni-encre); }
   html[data-interface="nouvelle"] .ni-choisies--pose .ni-gestes{ order:-1; }
   html[data-interface="nouvelle"] .ni-choisies--pose h2{ order:-2; }

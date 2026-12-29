@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.models import ORIGINES_A_VALIDER, AtelierActivite, Participant, PresenceActivite, SessionActivite
 from app.nouvelle_interface import accueil as page_accueil
-from app.nouvelle_interface import active, appel, ateliers, choisir, inscriptions, menu, paiements, personnes
+from app.nouvelle_interface import active, appel, ateliers, choisir, inscriptions, menu, paiements, personnes, salles
 from app.nouvelle_interface import seances as page_seances
 from app.rbac import require_perm
 from app.services import pointage
@@ -248,6 +248,21 @@ def atelier_cree(atelier_id: int):
     if not active():
         return redirect(url_for("activite.sessions", atelier_id=a.id))
     return render_template("nouvelle/atelier_cree.html", f=ateliers.page_creee(a))
+
+
+@bp.post("/salles/libres")
+@login_required
+@require_perm("salles:view")
+def salles_libres():
+    """« Il vous faut une salle ? », relu à chaque changement. N'écrit rien."""
+    from app.salles.routes import _site_courant
+
+    site = _site_courant(request.form.get("site_id", type=int))
+    if site is None:
+        abort(404)
+    if request.headers.get("X-Appel"):
+        return render_template("nouvelle/_salles_libres.html", page={"trouver": salles.recherche(request.form, site)})
+    return salles.montrer(site, v=request.form)
 
 
 # ------------------------------------------------------------- les personnes

@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+{% from "nouvelle/_guichet.html" import onglets %}
+{% set t = page.trouver %}
+{% block title %}Salles{% endblock %}
+{% macro fleche(lien, nom, trait) %}<a class="ni-bouton ni-fleche" href="{{ lien }}" aria-label="{{ nom }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="{{ trait }}"></path></svg></a>{% endmacro %}
+{% block body %}
+<div class="ni-page ni-salles">
+  <header><div class="ni-tete"><div><h1>Salles</h1></div>{% if page.louer %}<a class="ni-bouton" href="{{ page.louer }}">Louer une salle</a>{% endif %}</div>{{ onglets(page.onglets, "Salles") }}</header>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <form id="ni-trouver" class="ni-trouver" method="post" action="{{ url_for('salles.occuper_form') if t.peut else url_for('nouvelle.salles_libres') }}" data-ni-suivi="{{ url_for('nouvelle.salles_libres') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple">
+    <input type="hidden" name="semaine" value="{{ t.semaine }}"><input type="hidden" name="site_id" value="{{ t.site }}">
+    <div class="ni-bloc">
+      <h2>Il vous faut une salle&nbsp;?</h2>
+      <fieldset class="ni-groupe"><legend class="sr-only">Quel jour&nbsp;?</legend><div class="ni-choix ni-choix--jours">
+        {% for j in t.jours %}<label><input type="radio" name="jour" value="{{ j.iso }}"{% if j.ici %} checked{% endif %}>{{ j.nom }}</label>{% endfor %}
+        <label><input type="radio" name="jour" value="autre"{% if t.autre %} checked{% endif %}>Autre date</label>
+      </div></fieldset>
+      <div class="ni-champs ni-champs--serres">
+        <label class="ni-si-autre">Quel jour&nbsp;?<input type="date" name="autre_jour" value="{{ t.autre_jour }}"></label>
+        <label>De<input type="time" name="heure_debut" value="{{ t.debut }}"></label>
+        <label>À<input type="time" name="heure_fin" value="{{ t.fin }}"></label>
+        <label>Personnes<input name="effectif_prevu" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" value="{{ t.nb }}"></label>
+      </div>
+      <button class="ni-bouton" type="submit" formaction="{{ url_for('nouvelle.salles_libres') }}" formnovalidate data-ni-relire data-ni-sans-js>Chercher</button>
+    </div>
+    {% include "nouvelle/_salles_libres.html" %}
+  </form>
+  {% if page.note %}
+  <section id="ni-note" class="ni-choisies" aria-labelledby="ni-note-titre">
+    <h2 id="ni-note-titre">{{ page.note.titre }}</h2>
+    <p class="ni-grande-phrase">{{ page.note.detail }}{% if page.note.note %}<br>{{ page.note.note }}{% endif %}</p>
+    {% if page.note.agenda %}<p>Ce rendez-vous vient de l'agenda : c'est là qu'il se modifie.</p>
+    {% elif page.note.liberer %}<form method="post" action="{{ page.note.liberer }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="retour" value="{{ url_for('salles.planning', semaine=t.semaine, site_id=t.site) }}"><button class="ni-bouton" type="submit">Libérer la salle</button></form>{% endif %}
+  </section>
+  {% endif %}
+  <section class="ni-bloc" aria-labelledby="ni-semaine">
+    <div class="ni-tete"><h2 id="ni-semaine">{{ page.titre }}</h2>
+      <div class="ni-gestes">{{ fleche(page.avant, "Semaine précédente", "M10 3L5 8l5 5") }}{% if not page.cette_semaine %}<a class="ni-bouton" href="{{ page.maintenant }}">Cette semaine</a>{% endif %}{{ fleche(page.apres, "Semaine suivante", "M6 3l5 5l-5 5") }}</div></div>
+    {% if page.sites | length > 1 %}<nav class="ni-periodes" aria-label="Quel lieu"><ul>{% for s in page.sites %}<li><a href="{{ s.lien }}"{% if s.ici %} aria-current="page"{% endif %}>{{ s.nom }}</a></li>{% endfor %}</ul></nav>{% endif %}
+    <ul class="ni-genres" aria-label="Légende">
+      {% for genre, nom in (("atelier", "Atelier"), ("reunion", "Réunion"), ("location", "Location"), ("option", "Location en option"), ("ferme", "Inutilisable")) %}<li><span class="ni-creneau ni-creneau--{{ genre }}" aria-hidden="true"></span>{{ nom }}</li>{% endfor %}
+    </ul>
+    {% if page.lignes %}
+    <div class="ni-semaine__cadre" tabindex="0" role="region" aria-labelledby="ni-semaine">
+    <table class="ni-semaine">
+      <thead><tr><th scope="col"><span class="sr-only">Salle</span></th>{% for j in page.jours %}<th scope="col"{% if j.ici %} aria-current="date"{% endif %}>{{ j.nom }}{% if j.ferie %}<small>{{ j.ferie }}</small>{% endif %}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for l in page.lignes %}<tr><th scope="row">{{ l.nom }}{% if l.places %}<small>{{ l.places }} places</small>{% endif %}</th>
+          {% for c in l.cases %}<td data-jour="{{ c.jour }}"{% if not c.blocs %} class="ni-semaine__vide"{% endif %}>
+            {%- for b in c.blocs %}{% set dedans %}<strong>{{ b.quand }}</strong> {{ b.titre }}{% if b.via %} ({{ b.via }}){% endif %}{% if b.dit %}<span class="sr-only">, {{ b.dit }}</span>{% endif %}{% endset %}
+            {% if b.lien %}<a class="ni-creneau ni-creneau--{{ b.genre }}" href="{{ b.lien }}">{{ dedans }}</a>{% else %}<div class="ni-creneau ni-creneau--{{ b.genre }}">{{ dedans }}</div>{% endif %}{% endfor -%}
+            {%- if c.libre %}<a class="ni-libre" href="{{ c.libre }}" aria-label="Réserver {{ l.nom }}, {{ c.jour | lower }}">{{ '+' if c.blocs else 'Libre' }}</a>{% elif not c.blocs %}<span class="ni-libre">Libre</span>{% endif -%}
+          </td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p>Aucune salle à réserver ici. Ajoutez-en dans les réglages des salles, et cochez « Occupable ».</p>{% endif %}
+  </section>
+  <nav class="ni-bloc--trait" aria-label="Aller plus loin"><ul class="ni-suites">{% for nom, lien in page.liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul></nav>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+</div>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270105') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{#- « Il vous faut une salle ? » : la réponse du serveur, remplacée à chaque changement. -#}
+{% set t = page.trouver %}
+<div class="ni-bloc" data-ni-part="libres">
+{% if t.probleme %}<p class="ni-manque">{{ t.probleme }}</p>{% endif %}
+{% if t.choisie %}
+<h2 tabindex="-1" data-ni-dire>{{ t.choix }}</h2>
+<input type="hidden" name="espace_id" value="{{ t.choisie.id }}"><input type="hidden" name="date_debut" value="{{ t.jour }}"><input type="hidden" name="retour" value="{{ t.retour }}">
+{% if t.trop_petite %}<p class="ni-manque">Elle n'a que {{ t.choisie.places }} places.</p>{% endif %}
+<fieldset class="ni-groupe"><legend class="sr-only">C'est pour quoi&nbsp;?</legend><div class="ni-choix ni-choix--large" data-ni-libre>
+  {% for cle, nom in t.natures %}<label><input type="radio" name="origine" value="{{ cle }}"{% if cle == t.nature %} checked{% endif %}>{{ nom }}</label>{% endfor %}
+</div></fieldset>
+{% if t.louer %}<p class="ni-si-location ni-grande-phrase">Une location demande un nom et un prix.</p>{% endif %}
+<div class="ni-champs ni-si-pas-location" data-ni-libre><label>Pour quoi faire&nbsp;?<input name="titre" maxlength="200" autocomplete="off" value="{{ t.pour_quoi }}"></label></div>
+<div class="ni-gestes">
+  {% if t.louer %}<a class="ni-bouton ni-bouton--fort ni-si-location" href="{{ t.louer }}">Préparer la location</a>{% endif %}
+  <button class="ni-bouton ni-bouton--fort ni-si-pas-location" type="submit" data-ni-valider>Réserver la salle</button>
+  <button class="ni-bouton" type="submit" name="laisser" value="1" formaction="{{ url_for('nouvelle.salles_libres') }}" data-ni-relire>Choisir une autre salle</button>
+</div>
+{% else %}
+<h2 tabindex="-1" data-ni-dire>{{ t.titre }}</h2>
+{% if t.libres %}<div class="ni-prendre">
+  {% for r in t.libres %}
+  {% if t.peut %}<button type="submit" name="prendre" value="{{ r.id }}" formaction="{{ url_for('nouvelle.salles_libres') }}" data-ni-relire><span><strong>{{ r.nom }}</strong>{% if r.places %}, {{ r.places }} places{% endif %}</span><span class="ni-prendre__geste">Prendre</span></button>
+  {% else %}<p><strong>{{ r.nom }}</strong>{% if r.places %}, {{ r.places }} places{% endif %}</p>{% endif %}
+  {% endfor %}
+</div>{% endif %}
+{% if t.petites %}<p>{{ t.petites }}</p>{% endif %}
+{% endif %}
+</div>
