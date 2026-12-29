@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}{{ page.nom }}{% endblock %}
+{% block body %}
+<div class="ni-page ni-finances">
+  <header><a class="ni-lien" href="{{ url_for('main.subventions_list', annee=page.annee) }}">Retour aux financements</a>
+    <div class="ni-tete"><div><h1>{{ page.nom }}</h1><p>{{ page.sous }}</p></div>{% if page.ajouter %}<a class="ni-bouton ni-bouton--fort" href="{{ page.ajouter }}">Ajouter une dépense</a>{% endif %}</div></header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur" role="alert">{{ page.probleme }}</p>{% endif %}
+  <section class="ni-suite" aria-label="Où en est ce financement"><h2>{{ page.bandeau[0] }}</h2>{% if page.bandeau[1] %}<p>{{ page.bandeau[1] }}</p>{% endif %}
+    {% if page.a_repondre %}
+    <details class="ni-creer ni-creer--bouton" id="reponse"{% if page.etat == 'sans_reponse' or page.v.reponse %} open{% endif %}><summary>{{ 'Noter la somme accordée' if page.accord_note else 'Noter la réponse' }}</summary>
+      <form method="post" action="{{ url_for('nouvelle.financement_reponse', subvention_id=page.id) }}" class="ni-bloc ni-reponse"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset class="ni-groupe"><legend>Qu'a répondu le financeur&nbsp;?</legend><div class="ni-choix">
+          <label><input type="radio" name="reponse" value="oui" required{% if page.v.reponse == 'oui' or page.accord_note %} checked{% endif %}>Accordé</label>
+          <label><input type="radio" name="reponse" value="non"{% if page.v.reponse == 'non' %} checked{% endif %}>Refusé</label></div></fieldset>
+        <div class="ni-champs ni-champs--serres"><label class="ni-si-accorde">Somme accordée, en euros<input name="montant" inputmode="decimal" autocomplete="off" data-money-input value="{{ page.v.montant if page.v.reponse else page.demande }}"></label>
+          <label>Réponse reçue le<input type="date" name="date_decision" required max="{{ page.aujourd_hui }}" value="{{ page.v.date_decision or page.aujourd_hui }}"></label></div>
+        <div><button class="ni-bouton" type="submit">Enregistrer la réponse</button></div>
+      </form></details>{% endif %}
+  </section>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-argent"><h2 id="ni-argent">De la demande à la dépense</h2>
+      <ul class="ni-barres ni-montee">{% for m in page.sommes %}<li><span>{{ m.nom }}</span><span class="ni-barres__nb"><strong>{{ m.dit }}</strong></span><span class="ni-barres__piste{{ ' ni-montee__vif' if m.vif }}" aria-hidden="true"><span style="--part:{{ m.part }}"></span></span></li>{% endfor %}</ul>
+      {% if page.manque %}<p class="ni-grande-phrase">{{ page.manque }}</p>{% endif %}{% if page.avance %}<p class="ni-prevenir">{{ page.avance }}</p>{% endif %}
+      {% if page.verser %}
+      <details class="ni-creer ni-creer--bouton" id="versement"{% if page.v.recu_le %} open{% endif %}><summary>{{ 'Dater un versement' if page.que_dater else 'Noter un versement' }}</summary>
+        <form method="post" action="{{ url_for('nouvelle.financement_versement', subvention_id=page.id) }}" class="ni-bloc"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-champs ni-champs--serres"><label>Somme reçue, en euros<input name="montant" inputmode="decimal" autocomplete="off" required data-money-input value="{{ page.v.montant or page.attendu }}"></label>
+            <label>Reçue le<input type="date" name="recu_le" required max="{{ page.aujourd_hui }}" value="{{ page.v.recu_le or page.aujourd_hui }}"></label></div>
+          {% if page.sans_date %}{% if page.que_dater %}<input type="hidden" name="deja_compte" value="1"><p>{{ page.sans_date }} sont déjà comptés, sans leur date. Vous pouvez la noter ici.</p>
+          {% else %}<label class="ni-bascule">Il fait partie des {{ page.sans_date }} déjà comptés<input type="checkbox" name="deja_compte" value="1"{% if page.v.deja_compte %} checked{% endif %}></label>{% endif %}{% endif %}
+          <div><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button></div>
+        </form></details>{% endif %}
+      {% if page.versements %}<details class="ni-creer"><summary>Corriger un versement</summary><p>Retirez celui qui est faux, puis notez-le à nouveau.</p>
+        <ul class="ni-liste">{% for x in page.versements %}<li><div>{{ x.dit }}</div><form method="post" action="{{ url_for('nouvelle.financement_versement_retirer', versement_id=x.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-bouton" type="submit" aria-label="Retirer le versement de {{ x.dit }}">Retirer</button></form></li>{% endfor %}</ul></details>{% endif %}
+    </section>
+    <section class="ni-bloc" aria-labelledby="ni-etapes"><h2 id="ni-etapes">Les étapes du dossier</h2>
+      <ol class="ni-etapes">{% for e in page.etapes %}<li{% if e.fait %} data-fait{% elif e.ici %} aria-current="step"{% endif %}>{{ f.coche(e.fait) }}<span><strong>{{ e.nom }}</strong>{% if e.dit %}<small>{{ e.dit }}</small>{% elif not e.fait %}<span class="sr-only">pas encore</span>{% endif %}</span></li>{% endfor %}</ol>
+      {% if page.etat != 'sans_reponse' %}<div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('main.subvention_justificatif', subvention_id=page.id) }}">Préparer le justificatif</a></div>{% endif %}
+      {% if page.terminer %}<details class="ni-creer"><summary>Le bilan est rendu</summary><p>Le dossier rejoint « Terminés », et ses échéances ne s'affichent plus. Vous pourrez le rouvrir avec « Modifier le dossier ».</p>
+        <form method="post" action="{{ url_for('nouvelle.financement_terminer', subvention_id=page.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-bouton" type="submit">Oui, terminer le dossier</button></form></details>{% endif %}
+    </section>
+  </div>
+  <section class="ni-bloc" aria-labelledby="ni-par-poste"><h2 id="ni-par-poste">Poste par poste</h2>
+    {% if page.a_repartir %}<p class="ni-prevenir">{{ page.a_repartir }} accordés n'ont pas encore de poste&nbsp;: {% if page.peut %}<a href="{{ url_for('main.subvention_pilotage', subvention_id=page.id, vue='complete', _anchor='postes') }}">indiquez à quoi ils servent</a>, sinon vous ne pourrez pas les dépenser.{% else %}ils ne peuvent pas être dépensés pour l'instant.{% endif %}</p>{% endif %}
+    {% if page.postes %}<ul class="ni-postes ni-postes--deux">{% for p in page.postes %}<li>{{ f.somme(p) }}</li>{% endfor %}</ul>{% elif not page.a_repartir %}<p>Aucun poste de dépense.</p>{% endif %}</section>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-dernieres"><h2 id="ni-dernieres">Dernières dépenses</h2>
+      {% if page.depenses %}<ul class="ni-liste">{% for d in page.depenses %}<li><div>{% if d.lien %}<a class="ni-lien" href="{{ d.lien }}">{{ d.nom }}</a>{% else %}<strong>{{ d.nom }}</strong>{% endif %}<br>{{ d.dit }}</div><strong>{{ d.combien }}</strong></li>{% endfor %}</ul>
+      {% if page.nb_depenses > page.depenses | length %}<p><a class="ni-lien" href="{{ url_for('budget.depenses_list', subvention_id=page.id) }}">Voir les {{ page.nb_depenses }} dépenses</a></p>{% endif %}
+      {% else %}<p>Rien n'a encore été dépensé.</p>{% endif %}</section>
+    <section class="ni-bloc" aria-labelledby="ni-finance"><h2 id="ni-finance">Ce qu'il finance</h2>
+      {% if page.ateliers %}<ul class="ni-liste">{% for a in page.ateliers %}<li><div>{{ a.nom }}</div><strong>{{ a.part }}</strong></li>{% endfor %}</ul>
+      {% else %}<p>Aucun atelier choisi&nbsp;: le justificatif ne pourra pas dire ce qui a été fait.{% if page.peut %} <a class="ni-lien" href="{{ url_for('main.subvention_pilotage', subvention_id=page.id, vue='complete', _anchor='ateliers') }}">Choisir les ateliers</a>{% endif %}</p>{% endif %}
+      {% for p in page.projets %}<p>Projet&nbsp;: {% if p.lien %}<a class="ni-lien" href="{{ p.lien }}">{{ p.nom }}</a>{% else %}{{ p.nom }}{% endif %}</p>{% endfor %}</section>
+  </div>
+  {% call f.pied(page.liens) %}{% if page.reconduire %}<li><form method="post" action="{{ url_for('nouvelle.financement_reconduire', subvention_id=page.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-lien" type="submit">Reconduire en {{ page.reconduire }}</button></form></li>{% endif %}{% endcall %}
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

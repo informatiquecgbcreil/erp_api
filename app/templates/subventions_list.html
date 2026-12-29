@@ -28,6 +28,7 @@
       </div>
       <div class="hero-actions">
         <form method="get" action="{{ url_for('main.subventions_list') }}" class="inline-actions" data-filter-summary="true">
+          {% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
           <label class="field-stack slim"><span>Exercice</span><select id="annee" name="annee">{% for y in available_years %}<option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
           <button class="btn" type="submit">Afficher</button>
         </form>

@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% set p = page.p %}
+{% block title %}{{ p.nom if p else 'Projets' }}{% endblock %}
+{% block body %}
+<div class="ni-page ni-finances ni-projet">
+  <header class="ni-bloc"><div class="ni-tete"><h1>Finances</h1>{% if page.creer %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('projets.projets_new') }}">Créer un projet</a>{% endif %}</div>
+    {{ guichet.onglets(page.onglets, "Finances") }}</header>
+  {% if page.en_liste %}
+  <form method="get" action="{{ url_for('projets.projets_list') }}" class="ni-annee"><label>Projet<select name="p" data-ni-envoyer>{% for x in page.choix %}<option value="{{ x.id }}"{% if x.ici %} selected{% endif %}>{{ x.nom }}</option>{% endfor %}</select></label><button class="ni-bouton" type="submit" data-ni-sans-js>Voir</button></form>
+  {% elif page.choix | length > 1 %}<nav class="ni-periodes" aria-label="Quel projet"><ul>{% for x in page.choix %}<li><a href="{{ x.lien }}"{% if x.ici %} aria-current="true"{% endif %}>{{ x.nom }}</a></li>{% endfor %}</ul></nav>{% endif %}
+  {% if not p %}<p class="ni-grande-phrase">Aucun projet pour le moment. Un projet rassemble des ateliers, l'argent qui les finance et ce qu'ils donnent.</p>
+  {% else %}
+  <section><h2 class="ni-projet__nom">{{ p.nom }}</h2>{% if p.but %}<p class="ni-grande-phrase ni-projet__but">{{ p.but }}</p>{% endif %}</section>
+  {% if page.suite %}
+  <section class="ni-suite ni-suite--ligne" aria-label="La suite"><div><h2>{{ page.suite.nom }}</h2><p>{{ page.suite.quand }}{% if page.suite.apres %}. Ensuite, <a href="{{ page.etapes }}">{{ page.suite.apres }} autre{{ 's' if page.suite.apres > 1 }} étape{{ 's' if page.suite.apres > 1 }}</a>{% endif %}</p></div>
+    {% if page.peut %}<form method="post" action="{{ url_for('nouvelle.projet_etape_faite', projet_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="jalon_id" value="{{ page.suite.id }}"><button class="ni-bouton ni-bouton--fort" type="submit">C'est fait</button></form>{% endif %}</section>
+  {% else %}<p>{{ 'Toutes les étapes sont faites.' if page.eu_des_etapes else "Aucune étape n'est prévue." }}{% if page.peut %} <a class="ni-lien" href="{{ page.etapes }}">Ajouter une étape</a>{% endif %}</p>{% endif %}
+  {% if page.annees | length > 1 %}<nav class="ni-periodes" aria-label="Année"><ul>{% for a, nom in page.annees[:5] %}<li><a href="{{ url_for('projets.projets_edit', projet_id=p.id, year=a) }}"{% if a == page.annee %} aria-current="true"{% endif %}>{{ nom }}</a></li>{% endfor %}</ul></nav>{% endif %}
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-donne"><h2 id="ni-donne">Ce que ça donne</h2>
+      {% if page.resultats %}<ul class="ni-postes">{% for r in page.resultats %}<li><div class="ni-poste"><p class="ni-poste__tete ni-resultat"><span><strong>{{ r.nb }}</strong> {{ r.nom }}</span>{% if r.but %}<span>{{ r.but }}</span>{% endif %}</p>{% if r.part is not none %}{{ f.jauge(r.part) }}{% endif %}</div></li>{% endfor %}</ul>
+      {% else %}<p>Aucun objectif n'est suivi.{% if page.peut %} <a class="ni-lien" href="{{ page.indicateurs }}">Choisir ce que vous voulez compter</a>{% endif %}</p>{% endif %}
+      {% if page.publics %}<p>{{ page.publics }}</p>{% endif %}</section>
+    <section class="ni-bloc" aria-labelledby="ni-quel-argent"><h2 id="ni-quel-argent">Avec quel argent</h2>
+      {% if page.argent %}<p class="ni-grande-phrase">{{ page.argent }}</p>{% endif %}
+      {% if page.sources %}<ul class="ni-postes">{% for s in page.sources %}<li>{{ f.somme({'nom': s.nom, 'gros': s.gros, 'part': s.part, 'barre': s.dit != '', 'dit': s.dit, 'qui': s.qui, 'lien': s.lien}) }}</li>{% endfor %}</ul>
+      {% else %}<p>Aucun financement relié pour {{ page.annee }}.</p>{% endif %}</section>
+  </div>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-actions"><h2 id="ni-actions">Ce qu'on fait</h2>
+      {% if page.actions %}<ul class="ni-trouvees">{% for a in page.actions %}<li><a href="{{ a.lien }}"><span><strong>{{ a.nom }}</strong>{% if a.dit %}<span>{{ a.dit }}</span>{% endif %}</span><span class="ni-trouvees__etat">{{ a.etat }}</span></a></li>{% endfor %}</ul>{% else %}<p>Aucune action pour le moment.</p>{% endif %}
+      {% if page.peut %}<details class="ni-creer ni-creer--bouton"><summary>Ajouter une action</summary>
+        <form method="post" action="{{ url_for('projets.projet_synthese', projet_id=p.id, year=page.annee) }}" class="ni-bloc"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add_project_action">
+          <div class="ni-champs"><label>Quelle action&nbsp;?<input name="titre" maxlength="200" required autocomplete="off"></label></div>
+          <div class="ni-champs ni-champs--serres"><label>Du<input type="date" name="date_debut"></label><label>Au<input type="date" name="date_fin"></label></div>
+          <div><button class="ni-bouton" type="submit">Ajouter</button></div></form></details>{% endif %}</section>
+    <section class="ni-bloc" aria-labelledby="ni-carnet"><h2 id="ni-carnet">Le carnet du projet</h2>
+      {% if page.peut %}<form method="post" action="{{ url_for('nouvelle.projet_note', projet_id=p.id) }}" class="ni-bloc"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="ni-champs"><label>Ce qui s'est passé, en une phrase<textarea name="contenu" rows="2" required maxlength="4000"></textarea></label></div><div><button class="ni-bouton" type="submit">Garder</button></div></form>{% endif %}
+      {% for n in page.carnet %}<p class="ni-carnet"><strong>{{ n.quand }}</strong><br>{% if n.titre %}{{ n.titre }}. {% endif %}{{ n.quoi }}</p>{% else %}<p>Une phrase par temps fort suffit&nbsp;: elle resservira dans le bilan.</p>{% endfor %}
+      {% if page.notes_en_plus %}<p><a class="ni-lien" href="{{ page.journal }}">{{ page.notes_en_plus }} notes plus anciennes</a></p>{% endif %}</section>
+  </div>
+  {% endif %}
+  {% call f.pied(page.liens) %}{% if p and page.peut %}<li><form method="post" action="{{ url_for('projets.projets_duplicate', projet_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-lien" type="submit">Dupliquer</button></form></li>{% endif %}{% endcall %}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270113') }}" defer></script>
+{% endblock %}

@@ -142,6 +142,11 @@ def endpoint_module(endpoint):
                          "nouvelle.passeports_chercher", "nouvelle.passeport_phrase", "nouvelle.passeport_suite"), "accompagnement"),
         **dict.fromkeys(("nouvelle.questionnaire_faire_repondre", "nouvelle.questionnaire_code", "nouvelle.questionnaire_enregistrer",
                          "nouvelle.questionnaire_supprimer", "nouvelle.questionnaire_arreter"), "questionnaires"),
+        **dict.fromkeys(("nouvelle.financement_versement", "nouvelle.financement_versement_retirer", "nouvelle.financement_reponse",
+                         "nouvelle.financement_terminer", "nouvelle.financement_reconduire", "nouvelle.justificatif_mot",
+                         "nouvelle.depense_relire", "nouvelle.depense_enregistrer", "nouvelle.depenses_chercher",
+                         "nouvelle.depense_resume", "nouvelle.depense_facture", "nouvelle.projet_etape_faite",
+                         "nouvelle.projet_note"), "finances"),
         "nouvelle.paiements_chercher": "adhesions", "nouvelle.paiement_resume": "adhesions",
         "nouvelle.paiement_encaisser": "adhesions", "nouvelle.paiement_relancer": "adhesions",
     }

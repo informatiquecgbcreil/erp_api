@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Dépenses{% endblock %}
+{% block body %}
+<div class="ni-page ni-finances ni-guichet{{ ' ni-guichet--ouvert' if page.choisie }}" data-ni-guichet>
+  <header class="ni-bloc"><div class="ni-tete"><h1>Finances</h1>{% if page.ajouter %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('budget.depense_new', subvention_id=page.champs.subvention_id) }}">Ajouter une dépense</a>{% endif %}</div>
+    {{ guichet.onglets(page.onglets, "Finances") }}</header>
+  {% if page.portee %}<p class="ni-grande-phrase">Payées par <strong>{{ page.portee }}</strong>. <a class="ni-lien" href="{{ url_for('budget.depenses_list') }}">Voir toutes les dépenses</a></p>
+  {% elif page.annees | length > 1 %}{{ guichet.annees(page, url_for('budget.depenses_list')) }}{% endif %}
+  <form class="ni-quoi" method="get" action="{{ url_for('budget.depenses_list') }}" role="search" data-ni-qui="{{ url_for('nouvelle.depenses_chercher') }}">
+    <label for="ni-qui">Un achat, un fournisseur ou un montant</label>
+    <input id="ni-qui" name="q" type="search" autocomplete="off" value="{{ page.recherche.q }}">
+    <input type="hidden" name="annee" value="{{ page.annee }}">{% for cle, valeur in page.champs.items() %}<input type="hidden" name="{{ cle }}" value="{{ valeur }}" data-ni-garde>{% endfor %}
+    <button class="ni-bouton" type="submit" data-ni-sans-js>Chercher</button>
+  </form>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-cote">
+    <div class="ni-guichet__liste" data-ni-gens>{% with r = page.recherche %}{% include "nouvelle/_depenses_liste.html" %}{% endwith %}</div>
+    <aside class="ni-apercu" aria-label="La dépense choisie" data-ni-apercu{% if not page.choisie %} data-vide{% endif %}>
+      {%- if page.choisie %}{% with f = page.choisie %}{% include "nouvelle/_depense_resume.html" %}{% endwith %}
+      {%- else %}<p>Choisissez une dépense&nbsp;: elle s'affiche ici.</p>{% endif -%}
+    </aside>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270113') }}" defer></script>
+{% endblock %}

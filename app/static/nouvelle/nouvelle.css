@@ -142,6 +142,8 @@ html[data-interface="nouvelle"] .ni-choix label{
 }
 html[data-interface="nouvelle"] .ni-choix input{ position:absolute; inset:0; width:100% !important; height:100%; margin:0; opacity:0; cursor:pointer; }
 html[data-interface="nouvelle"] .ni-choix label:has(input:checked){ background:var(--ni-vif-btn); color:var(--ni-vif-btn-encre); border-color:var(--ni-vif-btn); }
+/* En sombre, la feuille habituelle repeint tous les libellés en clair, « !important » : blanc sur jaune une fois cochés. */
+html[data-interface="nouvelle"] .ni-choix label:not([data-apercu]):has(input:checked){ color:var(--ni-vif-btn-encre) !important; }
 html[data-interface="nouvelle"] .ni-choix label:has(input:focus-visible){ outline:4px solid var(--ni-encre); outline-offset:3px; }
 html[data-interface="nouvelle"] .ni-choix--deux label{ min-height:78px; text-align:left; }
 html[data-interface="nouvelle"] .ni-choix--deux label span{ font-weight:400; font-size:16px; }
@@ -830,6 +832,68 @@ html[data-interface="nouvelle"] .ni-ecran__libre{ min-height:130px; font-size:18
 @media print{
   html[data-interface="nouvelle"] .ni-questionnaires .ni-deux{ display:block; }
   html[data-interface="nouvelle"] .ni-questionnaires .ni-bloc{ break-inside:avoid; }
+}
+/* ---------- Finances : ce qui reste, une dépense, un projet, le justificatif ----------
+   Une barre dit la part dépensée ; la phrase dessous dit la même chose en chiffres. */
+html[data-interface="nouvelle"] .ni-page .ni-postes{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:22px; }
+html[data-interface="nouvelle"] .ni-page .ni-postes--deux{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr)); gap:22px 48px; }
+html[data-interface="nouvelle"] .ni-poste{ display:flex; flex-direction:column; gap:6px; }
+html[data-interface="nouvelle"] .ni-page .ni-poste p{ margin:0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 20px; }
+html[data-interface="nouvelle"] .ni-poste p > *{ min-width:0; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-page .ni-poste__tete{ font-size:20px; color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-poste__tete a{ margin:-8px 0; padding:8px 0; display:inline-block; color:var(--ni-encre); text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-poste__tete > strong:last-child{ font-variant-numeric:tabular-nums; }
+html[data-interface="nouvelle"] .ni-page .ni-resultat{ font-size:18px; }
+html[data-interface="nouvelle"] .ni-resultat strong{ font-size:24px; }
+html[data-interface="nouvelle"] .ni-page .ni-poste__trop{ color:var(--ni-alerte); }
+html[data-interface="nouvelle"] .ni-page .ni-dates{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; }
+html[data-interface="nouvelle"] .ni-page .ni-dates p{ margin:0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 16px; }
+html[data-interface="nouvelle"] .ni-page .ni-montee{ margin:0; }
+html[data-interface="nouvelle"] .ni-montee__vif > span{ background:var(--ni-ok); }
+html[data-interface="nouvelle"] .ni-page .ni-titre2{ font-size:26px; line-height:1.2; font-weight:800; }
+html[data-interface="nouvelle"] .ni-page .ni-fichier{ max-width:100%; min-height:52px; box-sizing:border-box; padding:8px; border:2px dashed var(--ni-encre) !important; border-radius:6px !important; background:var(--ni-page); color:var(--ni-encre); font-size:17px; }
+html[data-interface="nouvelle"] .ni-fichier::file-selector-button{ min-height:34px; margin-right:12px; padding:0 14px; border:0; border-radius:4px; background:var(--ni-vif-btn); color:var(--ni-vif-btn-encre); font:inherit; font-weight:700; cursor:pointer; }
+html[data-interface="nouvelle"] .ni-reponse:has([value="non"]:checked) .ni-si-accorde{ display:none; }
+html[data-interface="nouvelle"] :is(.ni-reponse,.ni-montee ~ details) .ni-champs{ align-items:end; }
+html[data-interface="nouvelle"] .ni-depense__cadre{ max-width:860px; display:flex; flex-direction:column; gap:32px; }
+html[data-interface="nouvelle"] .ni-page .ni-depense__montant input{ max-width:260px; min-height:64px; font-size:28px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-depense__cadre [data-ni-part]:empty{ display:none; }
+html[data-interface="nouvelle"] .ni-page .ni-depense .ni-choix--lignes label span{ font-variant-numeric:tabular-nums; }
+html[data-interface="nouvelle"] .ni-trouvees .ni-depense__combien{ margin-left:auto; align-items:flex-end; text-align:right; font-variant-numeric:tabular-nums; }
+html[data-interface="nouvelle"] .ni-page .ni-projet__nom{ margin:0 0 6px; font-size:32px; }
+html[data-interface="nouvelle"] .ni-page .ni-projet__but{ max-width:68ch; white-space:pre-line; }
+html[data-interface="nouvelle"] .ni-page .ni-carnet{ margin:0; padding-left:16px; border-left:4px solid var(--ni-accent); white-space:pre-line; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-justificatif__cadre{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:32px 40px; align-items:start; }
+html[data-interface="nouvelle"] .ni-a-regler li{ flex-wrap:wrap; }
+html[data-interface="nouvelle"] .ni-a-regler li > span{ flex:1; min-width:min(200px,70%); }
+html[data-interface="nouvelle"] .ni-a-regler li:not([data-fait]) svg{ color:var(--ni-alerte); }
+html[data-interface="nouvelle"] .ni-page .ni-blocs label{ justify-content:flex-start; gap:14px; font-weight:600; }
+html[data-interface="nouvelle"] .ni-blocs label > span{ flex:1; min-width:0; }
+html[data-interface="nouvelle"] .ni-blocs label::before{ content:""; flex:none; width:22px; height:22px; box-sizing:border-box; border:2px solid currentColor; border-radius:4px; }
+html[data-interface="nouvelle"] .ni-blocs label:has(input:checked)::before{ content:"\2713"; display:grid; place-items:center; font-size:18px; line-height:1; font-weight:800; }
+html[data-interface="nouvelle"] .ni-feuille{ padding:32px; display:flex; flex-direction:column; gap:22px; background:var(--ni-carte); border:2px solid var(--ni-ligne); overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-page .ni-feuille :where(p,h2,h3){ margin:0; }
+html[data-interface="nouvelle"] .ni-page .ni-feuille h2{ font-size:28px; }
+html[data-interface="nouvelle"] .ni-page .ni-feuille h3{ margin-bottom:8px; font-size:20px; color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-feuille .ni-tableau th{ text-transform:none; letter-spacing:inherit; font-size:16px !important; }
+html[data-interface="nouvelle"] .ni-feuille .ni-tableau tr > :not(:first-child){ white-space:nowrap; }
+html[data-interface="nouvelle"] .ni-page.ni-finances .ni-suite :is(h2,h3,div > p){ margin:0; }
+html[data-interface="nouvelle"] .ni-page .ni-feuille__phrase{ font-size:20px; font-weight:600; }
+html[data-interface="nouvelle"] .ni-page .ni-feuille__mot{ white-space:pre-line; }
+html[data-interface="nouvelle"] .ni-feuille .ni-tableau table{ width:100%; min-width:0; }
+html[data-interface="nouvelle"] .ni-feuille .ni-tableau :where(th,td):last-child{ padding-right:0; }
+html[data-interface="nouvelle"] .ni-feuille .ni-tableau thead{ display:table-header-group; }
+html[data-interface="nouvelle"] .ni-feuille__total td{ font-weight:800; }
+@media (max-width:1100px){ html[data-interface="nouvelle"] .ni-justificatif__cadre{ grid-template-columns:minmax(0,1fr); } }
+@media (max-width:640px){
+  html[data-interface="nouvelle"] .ni-feuille{ padding:18px; }
+  html[data-interface="nouvelle"] .ni-feuille .ni-tableau :where(th,td){ padding-right:10px; font-size:16px; }
+}
+@media print{
+  html[data-interface="nouvelle"] .ni-justificatif__cadre{ display:block; }
+  html[data-interface="nouvelle"] .ni-feuille{ padding:0; border:0; }
+  html[data-interface="nouvelle"] .ni-feuille :is(tr,li,h3){ break-inside:avoid; }
+  html[data-interface="nouvelle"] .ni-feuille h3{ break-after:avoid; }
 }
 /* ---------- Sur le papier ----------
    Toujours les couleurs claires, même si l'écran est sombre ; et les barres des

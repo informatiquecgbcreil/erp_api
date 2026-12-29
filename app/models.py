@@ -924,6 +924,8 @@ class Subvention(db.Model):
 
     est_archive = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=utcnow)
+    #: Le mot du centre, en tête du justificatif remis au financeur.
+    mot_financeur = db.Column(db.Text, nullable=True)
 
     @property
     def statut_label(self):
@@ -979,6 +981,28 @@ class Subvention(db.Model):
         if base <= 0:
             base = float(self.montant_demande or 0)
         return round(base - float(self.total_impute_affectations or 0), 2)
+
+
+class SubventionVersement(db.Model):
+    """Un virement du financeur, avec sa date.
+
+    ``Subvention.montant_recu`` reste le total qui fait foi partout ailleurs :
+    noter un versement l'augmente, le retirer le diminue. Un total saisi avant,
+    ou à la main, n'a pas de date : l'écran le dit au lieu d'en inventer une.
+    """
+    __tablename__ = "subvention_versement"
+
+    id = db.Column(db.Integer, primary_key=True)
+    subvention_id = db.Column(db.Integer, db.ForeignKey("subvention.id", ondelete="CASCADE"), nullable=False, index=True)
+    recu_le = db.Column(db.Date, nullable=False)
+    montant = db.Column(db.Float, nullable=False)
+    #: La somme était déjà dans le total reçu : seule sa date a été ajoutée.
+    deja_compte = db.Column(db.Boolean, nullable=False, default=False)
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    subvention = db.relationship("Subvention", backref=db.backref(
+        "versements", cascade="all, delete-orphan", order_by="SubventionVersement.recu_le, SubventionVersement.id"))
 
 
 class LigneBudget(db.Model):

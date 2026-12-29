@@ -1,0 +1,15 @@
+{#- Ce qui change à chaque lettre tapée : renvoyé seul par « depenses_chercher ». -#}
+<nav class="ni-periodes" aria-label="Quelles dépenses"><ul>
+  {% for t in r.filtres %}<li><a href="{{ t.lien }}" data-ni-filtrer="{{ t.cle }}"{% if t.ici %} aria-current="true"{% endif %}>{{ t.nom }}</a></li>{% endfor %}
+</ul></nav>
+<h2>{{ r.titre }}</h2>
+{% if r.lignes %}
+<ul class="ni-trouvees">
+  {% for d in r.lignes %}
+  <li><a href="{{ d.lien }}" data-ni-personne="{{ d.resume }}" data-ni-cle="{{ d.id }}">
+    <span><strong>{{ d.nom }}</strong><span>{{ d.dit }}</span></span>
+    <span class="ni-depense__combien"><strong>{{ d.combien }}</strong>{% if d.souci %}<span class="ni-poste__trop">{{ d.souci }}</span>{% endif %}</span></a></li>
+  {% endfor %}
+</ul>
+{% if r.encore %}<p>{{ r.encore }} de plus&nbsp;: tapez un mot, ou <a class="ni-lien" href="{{ r.tout }}">affichez tout</a>.</p>{% endif %}
+{% elif r.q %}<p>Vérifiez l'orthographe, ou cherchez par le montant.</p>{% endif %}

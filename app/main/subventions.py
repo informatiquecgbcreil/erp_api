@@ -32,7 +32,7 @@ from app.main.common import bp, can_see_secteur
 from app.services.engagements import lignes_avec_engage, parts_payees, subventions_avec_engage
 from app.utils.delete_guard import commit_delete
 from app.utils.montants import BUDGET_MAX, MontantIllisible, lire_montant_strict, lire_nombre_strict
-from app.services.presences_comptees import seance_tenue, venue_reelle
+from app.services.presences_comptees import venue_reelle
 
 # Horizon (en jours) au-delà duquel une échéance n'est plus signalée comme « proche ».
 ECHEANCE_HORIZON_JOURS = 30
@@ -184,6 +184,10 @@ def _compute_prorata(lignes, montant_cible: float):
 @login_required
 @require_perm("subventions:view")
 def subventions_list():
+    from app.nouvelle_interface import finances as nouvelle_vue
+    if nouvelle_vue.demandee():
+        return nouvelle_vue.repondre_liste()
+
     secteurs = get_secteur_labels(active_only=True)
     voir_archives = request.args.get("archives") == "1"
 
@@ -300,6 +304,10 @@ def subvention_create():
 @login_required
 @require_perm("subventions:view")
 def subvention_pilotage(subvention_id):
+    from app.nouvelle_interface import finances as nouvelle_vue
+    if nouvelle_vue.demandee() and request.method == "GET":
+        return nouvelle_vue.repondre_financement(subvention_id)
+
     sub = db.get_or_404(Subvention, subvention_id, options=subventions_avec_engage())
     if not can_see_secteur(sub.secteur):
         abort(403)
@@ -559,6 +567,10 @@ def subvention_historique(subvention_id):
 def subvention_justificatif(subvention_id):
     """Justificatif financeur : activité réelle des ateliers financés par la
     subvention sur son exercice (séances, heures, participants, coûts unitaires)."""
+    from app.nouvelle_interface import finances as nouvelle_vue
+    if nouvelle_vue.demandee():
+        return nouvelle_vue.repondre_justificatif(subvention_id)
+
     from app.main.couts import mesures_activite, couts_unitaires
 
     sub = db.get_or_404(Subvention, subvention_id)
@@ -592,58 +604,10 @@ def subvention_justificatif(subvention_id):
     couts_global = couts_unitaires(montant_global, mesures_global) if montant_global else None
 
     # --- Dossier de justification : démographie, dépenses, bénévolat ---
-    from app.models import (
-        BenevoleHeures, Participant,
-        PresenceActivite, SessionActivite,
-    )
+    from app.models import BenevoleHeures
+    from app.services.publics_ateliers import demographie as publics
 
-    atelier_ids = [l.atelier_id for l in liens]
-    demographie = None
-    if atelier_ids:
-        eff = db.func.coalesce(SessionActivite.rdv_date, SessionActivite.date_session)
-        participants = (
-            Participant.query
-            .join(PresenceActivite, PresenceActivite.participant_id == Participant.id)
-            .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
-            .filter(
-                SessionActivite.atelier_id.in_(atelier_ids),
-                SessionActivite.is_deleted.is_(False),
-                seance_tenue(), venue_reelle(),
-                eff >= d1, eff <= d2,
-            )
-            .distinct()
-            .all()
-        )
-        if participants:
-            genres: dict[str, int] = {}
-            tranches = {"0-11 ans": 0, "12-17 ans": 0, "18-25 ans": 0, "26-59 ans": 0, "60 ans et +": 0, "Âge inconnu": 0}
-            qpv = 0
-            for pers in participants:
-                g = (pers.genre or "Non renseigné").strip() or "Non renseigné"
-                genres[g] = genres.get(g, 0) + 1
-                age = pers.age
-                if age is None:
-                    tranches["Âge inconnu"] += 1
-                elif age <= 11:
-                    tranches["0-11 ans"] += 1
-                elif age <= 17:
-                    tranches["12-17 ans"] += 1
-                elif age <= 25:
-                    tranches["18-25 ans"] += 1
-                elif age <= 59:
-                    tranches["26-59 ans"] += 1
-                else:
-                    tranches["60 ans et +"] += 1
-                if pers.is_qpv:
-                    qpv += 1
-            total = len(participants)
-            demographie = {
-                "total": total,
-                "genres": sorted(genres.items(), key=lambda kv: -kv[1]),
-                "tranches": [(k, v) for k, v in tranches.items() if v],
-                "qpv": qpv,
-                "qpv_pct": round(qpv * 100.0 / total) if total else 0,
-            }
+    demographie = publics([l.atelier_id for l in liens], d1, d2)
 
     # Dépenses payées par la subvention : les mêmes que celles du budget.
     depenses = [{"libelle": dep.libelle, "date": dep.date_paiement,
@@ -759,6 +723,25 @@ def subvention_restore(subvention_id):
     return redirect(url_for("main.subventions_list", annee=sub.annee_exercice, archives=1))
 
 
+def reconduire(src: Subvention, annee: int) -> Subvention:
+    """Le même dossier pour une autre année : ses postes, sans rien d'accordé ni de reçu."""
+    copie = Subvention(
+        nom=src.nom, secteur=src.secteur, annee_exercice=annee,
+        financeur=src.financeur, reference=src.reference,
+        statut_cycle="sollicitee",
+        montant_demande=src.montant_demande, montant_attribue=0.0, montant_recu=0.0,
+    )
+    db.session.add(copie)
+    db.session.flush()
+    for l in src.lignes:
+        db.session.add(LigneBudget(
+            subvention_id=copie.id, nature=getattr(l, "nature", "charge"),
+            compte=l.compte, libelle=l.libelle,
+            montant_base=float(l.montant_base or 0), montant_reel=0.0,
+        ))
+    return copie
+
+
 @bp.route("/subventions/reconduire", methods=["POST"])
 @login_required
 @require_perm("subventions:edit")
@@ -794,20 +777,7 @@ def subventions_reconduire():
         cle = ((src.nom or "").strip().lower(), (src.financeur or "").strip().lower())
         if cle in existants:
             continue
-        copie = Subvention(
-            nom=src.nom, secteur=src.secteur, annee_exercice=annee_cible,
-            financeur=src.financeur, reference=src.reference,
-            statut_cycle="sollicitee",
-            montant_demande=src.montant_demande, montant_attribue=0.0, montant_recu=0.0,
-        )
-        db.session.add(copie)
-        db.session.flush()
-        for l in src.lignes:
-            db.session.add(LigneBudget(
-                subvention_id=copie.id, nature=getattr(l, "nature", "charge"),
-                compte=l.compte, libelle=l.libelle,
-                montant_base=float(l.montant_base or 0), montant_reel=0.0,
-            ))
+        reconduire(src, annee_cible)
         existants.add(cle)
         cree += 1
 

@@ -768,6 +768,16 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
 - **Questionnaires** : un geste (ajouter, monter, enlever) redessine l'écran
   sans rien écrire en base ; seul « Enregistrer » écrit, d'un bloc. Dès le
   premier avis, les questions sont verrouillées, côté serveur aussi.
+- **Finances** (`services/financements.py`) : le reste se compte sur la somme
+  *accordée*, poste par poste, sans jamais modifier la répartition saisie dans
+  l'écran complet (`montant_reel`), qui compte encore, lui, sur ce qui est
+  reçu. Un poste ne paie pas plus que ce qui lui reste : la différence va à un
+  autre poste ou aux fonds propres, choisi par la personne. Une facture
+  manquante se signale, elle ne bloque pas.
+- **Versements** : `SubventionVersement` garde la date, `montant_recu` reste le
+  total qui fait foi. Une somme déjà comptée peut être datée après coup sans
+  être ajoutée une seconde fois (`deja_compte`).
+- **Justificatif** : aucun nom, et pas d'âge ni de genre sous cinq personnes.
 - **Papier** : `nouvelle.css` impose à l'impression les couleurs claires et les
   fonds des graphiques. Ce qui ne doit pas sortir porte `no-print` ; sur la
   feuille remise à la personne et le bilan pour un financeur, c'est testé.
@@ -789,7 +799,9 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_caisse.py`,
 `tests/test_nouvelle_interface_apprentissages.py`,
 `tests/test_nouvelle_interface_questionnaires.py`,
-`tests/test_nouvelle_interface_apprentissages_navigateur.py`.
+`tests/test_nouvelle_interface_apprentissages_navigateur.py`,
+`tests/test_nouvelle_interface_finances.py`,
+`tests/test_nouvelle_interface_finances_navigateur.py`.
 
 ### 7.11 Chaque page a sa fiche d'aide
 

@@ -220,6 +220,10 @@ def allowed_cr(filename: str) -> bool:
 @login_required
 @require_perm("projets:view")
 def projets_list():
+    from app.nouvelle_interface import projets as nouvelle_vue
+    if nouvelle_vue.demandee():
+        return nouvelle_vue.repondre_liste()
+
     voir_archives = request.args.get("archives") == "1"
     q = Projet.query.filter(Projet.is_archive.is_(True) if voir_archives else Projet.is_archive.is_(False))
     if not can("scope:all_secteurs"):
@@ -443,6 +447,10 @@ def projets_new():
 @login_required
 @require_perm("projets:view")
 def projets_edit(projet_id):
+    from app.nouvelle_interface import projets as nouvelle_vue
+    if nouvelle_vue.demandee() and request.method == "GET":
+        return nouvelle_vue.repondre_projet(projet_id)
+
     p = db.get_or_404(Projet, projet_id)
     if not can_see_secteur(p.secteur):
         abort(403)
