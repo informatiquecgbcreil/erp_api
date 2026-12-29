@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_apprendre.html" as a with context %}
+{% block title %}Apprentissages{% endblock %}
+{% block body %}
+{% set b = page.bilan %}{% set c = page.choisie %}
+<div class="ni-page ni-apprendre">
+  <header class="ni-bloc"><h1>Apprentissages</h1>{{ guichet.onglets(page.onglets, "Apprentissages") }}</header>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  {% if c %}
+  <section class="ni-suite ni-suite--ligne" aria-label="Séance choisie">
+    <div><h2>{{ c.nom }}, {{ c.jour[:1] | lower }}{{ c.jour[1:] }}</h2><p>{{ c.detail }}</p></div>
+    <a class="ni-bouton ni-bouton--fort" href="{{ c.lien }}">{{ c.geste if page.peut_evaluer else 'Voir la séance' }}</a>
+  </section>
+  {% endif %}
+  <div class="ni-deux">
+    <div class="ni-colonne">
+      <section class="ni-bloc">
+        <h2>Les séances</h2>
+        <nav class="ni-periodes" aria-label="Quelles séances"><ul>{% for o in page.periodes %}<li><a href="{{ o.lien }}"{% if o.ici %} aria-current="page"{% endif %}>{{ o.nom }}</a></li>{% endfor %}</ul></nav>
+        {% if page.seances %}
+        <ul class="ni-trouvees">{% for s in page.seances %}
+          <li><a href="{{ s.choisir }}"{% if c and s.id == c.id %} aria-current="true"{% endif %}><span><strong>{{ s.nom }}</strong><span>{{ s.jour }}</span></span><span>{{ s.etat }}</span></a></li>{% endfor %}</ul>
+        {% if page.encore > 0 %}<p><a class="ni-lien" href="{{ page.tout }}">Voir les {{ page.encore }} autres</a></p>{% endif %}
+        {% elif page.faites_ici %}<p>Aucune séance évaluée depuis un an.</p>
+        {% else %}<p>Rien à évaluer. Les séances apparaissent ici une fois l'appel fait, dans les ateliers où des compétences ont été choisies.</p>{% endif %}
+        {% if page.autres and not page.faites_ici %}
+        <details class="ni-creer"><summary>Évaluer une séance d'un autre atelier</summary>
+          <p>Dans ces ateliers, aucune compétence n'est encore choisie. Vous la choisirez en ouvrant la séance.</p>
+          <ul class="ni-trouvees">{% for s in page.autres %}<li><a href="{{ s.lien }}"><span><strong>{{ s.nom }}</strong><span>{{ s.jour }}</span></span><span>{{ s.etat }}</span></a></li>{% endfor %}</ul></details>
+        {% endif %}
+      </section>
+      <section class="ni-bloc">
+        {% if b.comptes %}
+        <h2>{% if b.progresses %}{{ b.progresses }} personne{{ 's' if b.progresses > 1 }} sur {{ b.comptes }} {{ 'ont' if b.progresses > 1 else 'a' }} appris quelque chose{% else %}Personne n'a encore appris de nouvelle compétence{% endif %}</h2>
+        {% if page.silhouettes %}<div class="ni-silhouettes" role="img" aria-label="{{ b.progresses }} sur {{ b.comptes }}">{% for i in range(b.comptes) %}<svg viewBox="0 0 30 46" aria-hidden="true" focusable="false"{% if i < b.progresses %} class="ni-plein"{% endif %}><circle cx="15" cy="9" r="7"/><path d="M3 44V31a12 12 0 0 1 24 0v13z"/></svg>{% endfor %}</div>
+        {% else %}<span class="ni-jauge" style="--part:{{ (b.progresses / b.comptes) | round(3) }}" aria-hidden="true"><span></span></span>{% endif %}
+        <p>Depuis un an, parmi les personnes évaluées au moins deux fois.</p>
+        {% else %}<h2>Ce que les personnes apprennent</h2><p>Un progrès se voit entre deux évaluations. Évaluez une séance, puis une autre plus tard : le résultat s'affichera ici.</p>{% endif %}
+        {% set n = b.une_seule_fois %}{% if n %}
+        <p>{% if n == 1 %}<strong>1 {{ 'autre ' if b.comptes }}personne</strong> n'a été évaluée qu'une fois. Elle comptera dans le bilan après sa deuxième évaluation.{% else %}<strong>{{ n }} {{ 'autres ' if b.comptes }}personnes</strong> n'ont été évaluées qu'une fois. Elles compteront dans le bilan après leur deuxième évaluation.{% endif %}</p>
+        <div class="ni-gestes"><a class="ni-bouton" href="{{ page.voir_une_fois }}">{{ 'Voir cette personne' if n == 1 else 'Voir ces ' ~ n ~ ' personnes' }}</a></div>
+        {% endif %}
+      </section>
+    </div>
+    <section class="ni-choisies" id="ni-passeports" aria-labelledby="ni-ouvrir">
+      <form class="ni-quoi" method="get" action="{{ url_for('pedagogie.index') }}" role="search" data-ni-qui="{{ url_for('nouvelle.passeports_chercher') }}">
+        <h2 id="ni-ouvrir"><label for="ni-passeport">Ouvrir un passeport</label></h2>
+        <input type="search" id="ni-passeport" name="q" value="{{ page.recherche.q }}" maxlength="80" autocomplete="off" placeholder="Prénom ou nom">
+        <button class="ni-bouton" type="submit" data-ni-sans-js>Chercher</button>
+      </form>
+      <p class="sr-only" role="status" data-ni-annonce></p>
+      <div data-ni-gens>{% with r = page.recherche %}{% include "nouvelle/_passeports_liste.html" %}{% endwith %}</div>
+    </section>
+  </div>
+  {% set liens = [("Listes de compétences", url_for("pedagogie.referentiels_list"))]
+      + [("Modules", url_for("pedagogie.modules_pedagogiques")), ("Objectifs", url_for("pedagogie.objectifs")),
+         ("Exercices en ligne", url_for("pedagogie.portail_competences")), ("Écran complet", url_for("pedagogie.index", vue="complete"))] %}
+  {{ a.pied(liens) }}
+</div>
+{{ a.script() }}
+{% endblock %}

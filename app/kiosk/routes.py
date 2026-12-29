@@ -624,6 +624,7 @@ def kiosk_feedback(token: str):
             saisies=saisies or {},
             oubliees=[q.id for q in oubliees],
             refus=REFUS,
+            merci=request.method == "GET" and request.args.get("merci") == "1" and selected_questionnaire is not None,
         )
 
     if request.method == "POST":
@@ -673,7 +674,7 @@ def kiosk_feedback(token: str):
         enregistrer_reponses(group, questions, saisies)
         db.session.commit()
         flash("Merci ! Votre ressenti a bien été enregistré.", "success")
-        return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id))
+        return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id, merci=1))
 
     return _page()
 

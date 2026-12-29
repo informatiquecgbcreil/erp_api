@@ -674,3 +674,171 @@ html[data-interface="nouvelle"] .ni-locations .ni-suite .ni-champs{ margin:0; }
   html[data-interface="nouvelle"] body{ zoom:1; padding:0; background:#fff !important; color:#000; }
   html[data-interface="nouvelle"] .ni-menu,html[data-interface="nouvelle"] .ni-barre,html[data-interface="nouvelle"] .ni-fenetre,html[data-interface="nouvelle"] .ni-pause,html[data-interface="nouvelle"] .ni-aide{ display:none !important; }
 }
+/* ---------- Apprentissages ----------
+   « Au départ » est pâle et cerclé, « appris depuis » est plein : la différence se
+   lit aussi en noir et blanc. */
+html[data-interface="nouvelle"] .ni-periode{ align-items:end; max-width:860px; }
+html[data-interface="nouvelle"] .ni-silhouettes{ display:flex; flex-wrap:wrap; gap:10px; }
+html[data-interface="nouvelle"] .ni-silhouettes svg{ width:30px; height:46px; fill:none; stroke:var(--ni-accent); stroke-width:2.5; }
+html[data-interface="nouvelle"] .ni-silhouettes .ni-plein{ fill:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-page .ni-champs textarea{ min-height:84px; box-sizing:border-box; width:100%; padding:10px 14px; border:2px solid var(--ni-encre) !important; border-radius:6px !important; background:var(--ni-carte); color:var(--ni-encre); font-size:18px; line-height:1.4; resize:vertical; }
+html[data-interface="nouvelle"] .ni-puces{ margin:0; display:flex; flex-wrap:wrap; gap:10px; }
+html[data-interface="nouvelle"] .ni-page button.ni-puce{ min-height:48px; box-sizing:border-box; margin:0; padding:8px 18px; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--ni-accent) !important; border-radius:6px !important; background:transparent !important; color:var(--ni-encre) !important; font-size:17px; font-weight:600; line-height:1.2; box-shadow:none; transform:none; cursor:pointer; touch-action:manipulation; }
+html[data-interface="nouvelle"] .ni-page button.ni-puce[aria-pressed="true"]{ border-color:var(--ni-vif-btn) !important; background:var(--ni-vif-btn) !important; color:var(--ni-vif-btn-encre) !important; font-weight:800; }
+html[data-interface="nouvelle"] .ni-page button.ni-puce:hover{ text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-autre-chose{ margin:0; display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; }
+html[data-interface="nouvelle"] .ni-autre-chose .ni-champs{ margin:0; flex:0 1 460px; }
+html[data-interface="nouvelle"] .ni-regards ul{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; border-bottom:2px solid var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-regards a{ min-height:60px; box-sizing:border-box; padding:4px 22px; display:flex; align-items:center; gap:8px; border-bottom:5px solid transparent; color:var(--ni-encre); font-size:21px; text-decoration:none; }
+html[data-interface="nouvelle"] .ni-regards a span{ font-size:17px; font-weight:400; white-space:nowrap; }
+html[data-interface="nouvelle"] .ni-regards a:hover{ text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-regards a[aria-current]{ border-color:var(--ni-accent); font-weight:800; }
+html[data-interface="nouvelle"] .ni-groupe-note{ list-style:none; margin:0; padding:0; }
+/* « Une phrase » reste au bout de la ligne ; ce qu'elle ouvre prend toute la largeur dessous. */
+html[data-interface="nouvelle"] .ni-groupe-note > li{ position:relative; padding:12px 0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; border-bottom:1px solid var(--ni-ligne); scroll-margin-top:16px; }
+html[data-interface="nouvelle"] .ni-groupe-note__qui{ flex:1 1 180px; min-width:0; display:flex; flex-direction:column; color:var(--ni-gris); overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-groupe-note__qui strong{ font-size:20px; line-height:1.25; color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-niveaux{ margin:0; flex:999 1 540px; min-width:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+html[data-interface="nouvelle"] .ni-groupe-note > li:has(details) .ni-niveaux{ margin-right:116px; }
+html[data-interface="nouvelle"] .ni-page .ni-niveaux button.ni-puce{ min-height:66px; padding:6px 4px; flex-direction:column; gap:4px; border-color:var(--ni-encre) !important; font-size:16px; }
+html[data-interface="nouvelle"] .ni-page .ni-niveaux button.ni-puce[aria-pressed="true"]{ border-color:var(--ni-vif-btn) !important; }
+html[data-interface="nouvelle"] .ni-page .ni-niveaux button.ni-puce:disabled{ opacity:1; }
+html[data-interface="nouvelle"] .ni-marches{ width:34px; height:22px; fill:currentColor; }
+html[data-interface="nouvelle"] .ni-groupe-note [data-ni-phrases]{ flex:1 1 100%; }
+html[data-interface="nouvelle"] .ni-groupe-note [data-ni-phrases]:not(:has(ul)){ display:none; }
+html[data-interface="nouvelle"] .ni-groupe-note details{ flex:1 1 100%; }
+html[data-interface="nouvelle"] .ni-groupe-note details:not([open]){ position:absolute; top:19px; right:0; }
+html[data-interface="nouvelle"] .ni-groupe-note summary{ width:108px; justify-content:flex-end; list-style:none; }
+html[data-interface="nouvelle"] .ni-groupe-note details[open] summary{ margin-left:auto; }
+html[data-interface="nouvelle"] .ni-groupe-note summary::-webkit-details-marker{ display:none; }
+html[data-interface="nouvelle"] .ni-phrases{ list-style:none; margin:0; padding:0 0 0 14px; border-left:4px solid var(--ni-ligne); display:flex; flex-direction:column; gap:4px; }
+html[data-interface="nouvelle"] .ni-phrases .ni-discret{ margin-left:8px; font-size:16px; }
+html[data-interface="nouvelle"] .ni-choisies form .ni-champs,html[data-interface="nouvelle"] form.ni-choisies .ni-champs{ margin:0; }
+html[data-interface="nouvelle"] main:has(.ni-evaluer){ overflow:visible; }
+html[data-interface="nouvelle"] .ni-evaluer__fin{ position:sticky; bottom:0; z-index:5; padding:16px 28px; }
+html[data-interface="nouvelle"] .ni-evaluer__compte{ font-size:22px; }
+html[data-interface="nouvelle"] .ni-creer--bouton > summary{ width:fit-content; min-height:50px; box-sizing:border-box; padding:0 22px; border:2px solid var(--ni-accent); border-radius:6px; text-decoration:none; list-style:none; }
+html[data-interface="nouvelle"] .ni-creer--bouton > summary::-webkit-details-marker{ display:none; }
+html[data-interface="nouvelle"] .ni-creer--bouton > summary:hover{ text-decoration:underline; }
+html[data-interface="nouvelle"] .ni-creer--bouton[open] > summary{ margin-bottom:14px; }
+html[data-interface="nouvelle"] .ni-ajouts{ display:flex; flex-wrap:wrap; gap:12px; }
+html[data-interface="nouvelle"] .ni-ajouts details[open]{ flex:1 1 100%; }
+html[data-interface="nouvelle"] .ni-legende .ni-legende__depart::before{ border-radius:3px; background:var(--ni-pale); box-shadow:inset 0 0 0 2px var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-savoirs{ list-style:none; margin:0; padding:0; }
+html[data-interface="nouvelle"] .ni-savoirs li{ padding:14px 0; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-page .ni-savoirs p{ margin:0; }
+html[data-interface="nouvelle"] .ni-page .ni-savoirs__nom{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 20px; font-size:19px; }
+html[data-interface="nouvelle"] .ni-page .ni-savoirs .ni-discret{ font-size:16px; color:var(--ni-gris) !important; }
+html[data-interface="nouvelle"] .ni-crans{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+html[data-interface="nouvelle"] .ni-crans span{ height:16px; box-sizing:border-box; border:2px solid var(--ni-ligne); border-radius:3px; }
+html[data-interface="nouvelle"] .ni-crans .ni-crans__depart{ border-color:var(--ni-accent); background:var(--ni-pale); }
+html[data-interface="nouvelle"] .ni-crans .ni-crans__appris{ border-color:var(--ni-accent); background:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-page .ni-paroles{ font-size:27px; line-height:1.25; font-weight:800; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-escalier{ display:flex; align-items:flex-end; gap:5px; height:150px; }
+html[data-interface="nouvelle"] .ni-escalier label{ position:relative; display:block; flex:1; min-width:0; padding:0; height:calc(20px + var(--marche) * 16px); margin:0; }
+html[data-interface="nouvelle"] .ni-escalier input{ position:absolute; inset:0; width:100% !important; height:100%; min-height:0 !important; margin:0; opacity:0; cursor:pointer; }
+html[data-interface="nouvelle"] .ni-escalier input:disabled{ cursor:default; }
+html[data-interface="nouvelle"] .ni-escalier span{ width:100%; height:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border:2px solid var(--ni-accent); border-radius:4px 4px 0 0; color:var(--ni-encre); font-size:19px; font-weight:800; letter-spacing:0; }
+html[data-interface="nouvelle"] .ni-escalier .ni-passee span{ background:var(--ni-pale); color:var(--ni-pale-encre); }
+html[data-interface="nouvelle"] .ni-escalier input:checked + span{ background:var(--ni-accent); color:var(--ni-page); }
+html[data-interface="nouvelle"] .ni-escalier input:focus-visible + span{ outline:4px solid var(--ni-encre); outline-offset:3px; }
+html[data-interface="nouvelle"] .ni-parcours{ list-style:none; margin:0; padding:0; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-parcours li{ padding:14px 0; display:flex; flex-wrap:wrap; gap:4px 28px; border-bottom:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-parcours__jour{ flex:0 0 150px; font-weight:600; }
+html[data-interface="nouvelle"] .ni-parcours li > div{ flex:1 1 380px; min-width:0; font-size:19px; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-parcours .ni-discret{ font-size:17px; }
+html[data-interface="nouvelle"] .ni-avant-apres{ display:flex; gap:2px; box-shadow:inset 0 -2px 0 var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-avant-apres > span{ flex:none; border-radius:3px; }
+html[data-interface="nouvelle"] .ni-avant-apres > .ni-avant-apres__depart{ background:var(--ni-pale); box-shadow:inset 0 0 0 2px var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-entonnoir{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+html[data-interface="nouvelle"] .ni-entonnoir li{ display:flex; flex-direction:column; gap:4px; font-size:18px; }
+html[data-interface="nouvelle"] .ni-entonnoir__barre{ height:40px; width:calc(100% * var(--part)); min-width:60px; box-sizing:border-box; padding:0 12px; display:flex; align-items:center; border-radius:0 4px 4px 0; background:var(--ni-pale); color:var(--ni-pale-encre); outline:2px solid var(--ni-bord); outline-offset:-2px; font-size:21px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-entonnoir li:last-child .ni-entonnoir__barre{ background:var(--ni-accent); color:var(--ni-page); }
+html[data-interface="nouvelle"] .ni-page > .ni-message.ni-reste{ position:static; }
+html[data-interface="nouvelle"] .ni-preuves :where(th,td){ text-align:left; }
+html[data-interface="nouvelle"] .ni-papier{ display:none; }
+@media (max-width:900px){
+  html[data-interface="nouvelle"] .ni-evaluer__fin{ position:static; }
+}
+@media (max-width:760px){
+  html[data-interface="nouvelle"] .ni-groupe-note__qui{ flex-basis:100%; padding-right:112px; }
+  html[data-interface="nouvelle"] .ni-groupe-note > li:has(details) .ni-niveaux{ margin-right:0; }
+  html[data-interface="nouvelle"] .ni-niveaux{ flex-basis:100%; gap:6px; }
+  html[data-interface="nouvelle"] .ni-page .ni-niveaux button.ni-puce{ font-size:14px; padding:6px 2px; }
+  html[data-interface="nouvelle"] .ni-groupe-note details:not([open]){ top:10px; }
+  html[data-interface="nouvelle"] .ni-regards a{ padding:4px 12px; font-size:18px; }
+}
+@media print{
+  html[data-interface="nouvelle"] .ni-papier{ display:block; }
+  html[data-interface="nouvelle"] .ni-page .ni-papier__titre{ margin:0 0 4px; font-size:30px; font-weight:800; }
+  html[data-interface="nouvelle"] .ni-bilan-acquis .ni-deux{ display:block; }
+  html[data-interface="nouvelle"] .ni-bilan-acquis :where(section,li){ break-inside:avoid; }
+  html[data-interface="nouvelle"] .ni-bilan-acquis .ni-deux > *{ margin-bottom:24px; }
+}
+/* ---------- Questionnaires ---------- */
+html[data-interface="nouvelle"] .ni-gestes form{ margin:0; }
+html[data-interface="nouvelle"] .ni-reponses{ gap:26px; align-self:start; }
+html[data-interface="nouvelle"] .ni-page .ni-reponses__titre{ margin:2px 0 6px; font-size:32px !important; line-height:1.1; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-reponses__blocs{ display:flex; flex-direction:column; gap:26px; }
+html[data-interface="nouvelle"] .ni-page .ni-reponses h3{ margin:0; color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-rangs{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+html[data-interface="nouvelle"] .ni-rangs li{ display:grid; grid-template-columns:minmax(96px,150px) minmax(0,1fr) 40px; align-items:center; gap:12px; }
+html[data-interface="nouvelle"] .ni-rangs li > span{ overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-rangs strong{ text-align:right; font-variant-numeric:tabular-nums; }
+html[data-interface="nouvelle"] .ni-rangs__piste{ height:20px; }
+html[data-interface="nouvelle"] .ni-rangs__piste span{ display:block; height:100%; width:calc(100% * var(--part)); border-radius:0 4px 4px 0; background:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-legende--ronds span::before{ box-sizing:border-box; width:16px; height:16px; border-radius:50%; }
+html[data-interface="nouvelle"] .ni-legende--ronds .ni-legende__vide::before{ border:3px solid var(--ni-accent); background:var(--ni-page); }
+html[data-interface="nouvelle"] .ni-haltere{ display:flex; flex-direction:column; gap:8px; }
+html[data-interface="nouvelle"] .ni-haltere p{ display:flex; justify-content:space-between; gap:16px; font-size:18px; }
+html[data-interface="nouvelle"] .ni-haltere strong{ white-space:nowrap; }
+html[data-interface="nouvelle"] .ni-haltere__ligne{ position:relative; height:24px; background:linear-gradient(var(--ni-gris),var(--ni-gris)) center/100% 2px no-repeat; }
+html[data-interface="nouvelle"] .ni-haltere__ligne i{ position:absolute; left:var(--de); width:var(--large); top:9px; height:6px; background:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-haltere__ligne b{ position:absolute; left:var(--a); top:4px; width:16px; height:16px; margin-left:-8px; box-sizing:border-box; border:3px solid var(--ni-accent); border-radius:50%; background:var(--ni-page); }
+html[data-interface="nouvelle"] .ni-haltere__ligne span{ position:absolute; left:var(--b); top:2px; width:20px; height:20px; margin-left:-10px; border-radius:50%; background:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-page .ni-haltere__bornes{ display:flex; justify-content:space-between; gap:16px; }
+html[data-interface="nouvelle"] .ni-code__image{ width:min(440px,100%); height:auto; padding:16px; box-sizing:border-box; background:#fff; }
+html[data-interface="nouvelle"] .ni-code__adresse{ font-weight:800; overflow-wrap:anywhere; letter-spacing:0; }
+html[data-interface="nouvelle"] .ni-page .ni-numeros{ margin:0; padding-left:1.4em; font-size:19px; list-style:decimal outside; }
+html[data-interface="nouvelle"] .ni-numeros li{ display:list-item; padding:4px 0; }
+html[data-interface="nouvelle"] main:has(.ni-preparer){ overflow:visible; }
+html[data-interface="nouvelle"] .ni-question{ padding:16px 20px; display:flex; flex-direction:column; gap:12px; box-shadow:inset 0 0 0 1px var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-question--ici{ background:var(--ni-zone); box-shadow:inset 0 0 0 2px var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-question__plus{ display:flex; flex-direction:column; gap:12px; }
+html[data-interface="nouvelle"] .ni-preparer--suivi .ni-question:not(.ni-question--ici) .ni-question__plus{ display:none; }
+html[data-interface="nouvelle"] .ni-question:not(:has([value="multi"]:checked)) .ni-si-choix{ display:none; }
+html[data-interface="nouvelle"] .ni-gestes--liens{ gap:4px 24px; }
+html[data-interface="nouvelle"] .ni-preparer__vue{ position:sticky; top:16px; }
+html[data-interface="nouvelle"] .ni-ecran{ padding:18px; border-radius:22px; background:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-ecran > div{ min-height:480px; box-sizing:border-box; padding:24px; display:flex; flex-direction:column; gap:22px; border-radius:8px; background:var(--ni-page); color:var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-ecran__haut,html[data-interface="nouvelle"] .ni-ecran__bas{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-weight:600; }
+html[data-interface="nouvelle"] .ni-page .ni-ecran__bas{ margin-top:auto; }
+html[data-interface="nouvelle"] .ni-ecran__bas span{ text-decoration:underline; }
+html[data-interface="nouvelle"] .ni-ecran__bas strong{ padding:12px 24px; border-radius:6px; background:var(--ni-vif-btn); color:var(--ni-vif-btn-encre); font-size:19px; }
+html[data-interface="nouvelle"] .ni-ecran__son{ padding:8px 14px; display:inline-flex; align-items:center; gap:8px; border:2px solid currentColor; border-radius:6px; }
+html[data-interface="nouvelle"] .ni-page .ni-ecran__texte{ font-size:28px; line-height:1.2; font-weight:800; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-ecran__visages{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+html[data-interface="nouvelle"] .ni-ecran__visages span{ min-height:104px; padding:8px 2px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:2px solid var(--ni-encre); border-radius:8px; font-size:14px; line-height:1.15; font-weight:600; text-align:center; letter-spacing:0; word-spacing:0; }
+html[data-interface="nouvelle"] .ni-ecran__visages svg{ width:40px; height:40px; }
+html[data-interface="nouvelle"] .ni-ecran__choix{ display:flex; flex-direction:column; gap:10px; }
+html[data-interface="nouvelle"] .ni-ecran__choix span,html[data-interface="nouvelle"] .ni-ecran__libre{ padding:14px 20px; border:2px solid var(--ni-encre); border-radius:8px; font-size:21px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-ecran__libre{ min-height:130px; font-size:18px; font-weight:400; color:var(--ni-gris); }
+@media (max-width:1100px){
+  html[data-interface="nouvelle"] .ni-preparer .ni-atelier__cadre{ grid-template-columns:minmax(0,1fr); }
+  html[data-interface="nouvelle"] .ni-preparer__vue{ position:static; }
+}
+@media print{
+  html[data-interface="nouvelle"] .ni-questionnaires .ni-deux{ display:block; }
+  html[data-interface="nouvelle"] .ni-questionnaires .ni-bloc{ break-inside:avoid; }
+}
+/* ---------- Sur le papier ----------
+   Toujours les couleurs claires, même si l'écran est sombre ; et les barres des
+   graphiques s'impriment : par défaut, le navigateur retire tous les fonds. */
+@media print{
+  html[data-interface="nouvelle"]:root{
+    color-scheme:light;
+    --ni-page:#FFFFFF;--ni-carte:#FFFFFF;--ni-encre:#16211F;--ni-gris:#414F4C;--ni-ligne:#B9C7C2;--ni-zone:#E4EFED;--ni-barre:#0B4F5C;--ni-barre-encre:#FFFFFF;--ni-accent:#0B4F5C;--ni-vif:#FFD54A;--ni-vif-encre:#16211F;--ni-vif-btn:#16211F;--ni-vif-btn-encre:#FFFFFF;--ni-actif:#FFD54A;--ni-actif-encre:#16211F;--ni-alerte:#A32D16;--ni-ok:#17603A;--ni-attention:#7A4300;--ni-pale:#BFDDDC;--ni-pale-encre:#16211F;--ni-bloc:#0B4F5C;--ni-bloc-encre:#FFFFFF;--ni-bord:transparent;
+  }
+  html[data-interface="nouvelle"] .ni-page,html[data-interface="nouvelle"] .ni-page *,html[data-interface="nouvelle"] .ni-page *::before{ print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  html[data-interface="nouvelle"] :is(.no-print,.flash-stack,.breadcrumb,.skip-link){ display:none !important; }
+}

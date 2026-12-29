@@ -1,0 +1,103 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_apprendre.html" as a with context %}
+{% block title %}Passeport de {{ page.nom }}{% endblock %}
+{% block body %}
+{% if feuille %}<link rel="stylesheet" href="{{ url_for('static', filename='css/acquis.css') }}">{% endif %}
+<div class="ni-page ni-passeport">
+  <header class="ni-bloc no-print">
+    <p><a class="ni-lien" href="{{ url_for('pedagogie.index') }}">Retour aux apprentissages</a></p>
+    <div class="ni-tete"><div><h1>{{ page.nom }}</h1><p>{{ page.phrase }}</p></div>
+      <a class="ni-bouton ni-bouton--fort" href="{{ url_for('pedagogie.participant_passeport_feuille', participant_id=page.id) }}">Imprimer sa feuille</a></div>
+    <nav class="ni-periodes" aria-label="Quel passeport"><ul>{% for v in page.vues %}<li><a href="{{ v.lien }}"{% if v.ici %} aria-current="page"{% endif %}>{{ v.nom }}</a></li>{% endfor %}</ul></nav>
+  </header>
+  {% if page.vue_partielle %}<p class="no-print">Vous voyez ce qui vient de votre secteur. D'autres secteurs peuvent avoir noté d'autres choses.</p>{% endif %}
+  {% if feuille %}
+  {% with participant=feuille.participant, lignes=feuille.lignes, reussites=feuille.reussites, niveaux=feuille.niveaux, paroles=feuille.paroles,
+          observations=feuille.observations, suite=feuille.suite, place=feuille.place, premiere=feuille.premiere, structure=feuille.structure,
+          aujourd_hui=feuille.aujourd_hui %}{% include "pedagogie/_feuille.html" %}{% endwith %}
+  <p class="ni-grande-phrase no-print">Les notes réservées à l'équipe n'apparaissent jamais ici.{% if feuille.place_masquee %} Sa place au centre non plus : pour le moment, c'est une observation pour l'équipe.{% endif %}</p>
+  {% else %}
+  <div class="ni-deux">
+    <section class="ni-bloc">
+      <h2>{{ page.titre }}</h2>
+      {% if page.savoirs %}
+      {{ a.legende() }}
+      <ul class="ni-savoirs">{% for x in page.savoirs %}
+        <li><p class="ni-savoirs__nom"><span>{{ x.nom }}</span><strong>{{ x.dit }}</strong></p>
+          <div class="ni-crans" role="img" aria-label="{{ x.lu }}">{% for i in range(4) %}<span{% if i <= x.depart %} class="ni-crans__depart"{% elif i <= x.actuel %} class="ni-crans__appris"{% endif %}></span>{% endfor %}</div>
+          <p class="ni-discret">{{ x.preuve }}</p></li>{% endfor %}</ul>
+      {% else %}<p>Un progrès se voit entre deux évaluations : faites la première dès les premières séances.</p>{% endif %}
+      {% if page.peut and page.competences %}
+      <details class="ni-creer ni-creer--bouton"><summary>Évaluer une compétence</summary>
+        <form class="ni-choisies" method="post" action="{{ url_for('pedagogie.participant_passeport_evaluation', participant_id=page.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-champs"><label>Laquelle&nbsp;?<select name="competence_id" required><option value="">Choisir</option>
+            {% for liste, choix in page.competences %}<optgroup label="{{ liste }}">{% for c in choix %}<option value="{{ c.id }}">{{ c.nom }}</option>{% endfor %}</optgroup>{% endfor %}</select></label></div>
+          <fieldset class="ni-groupe"><legend>Aujourd'hui, {{ page.prenom }}&hellip;</legend><div class="ni-choix ni-choix--mots">
+            {% for n in page.niveaux %}<label><input type="radio" name="etat" value="{{ n.valeur }}" required>{{ n.equipe }}</label>{% endfor %}</div></fieldset>
+          <p>Cette évaluation n'est rattachée à aucune séance. Pour tout un groupe, passez par la séance.</p>
+          <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button></div>
+        </form></details>
+      {% endif %}
+    </section>
+    <div class="ni-colonne">
+      {% if page.parole %}<section class="ni-suite" aria-label="Ses mots"><p class="ni-paroles">{{ page.parole.texte }}</p>{% if page.parole.quand %}<p>{{ page.parole.quand }}</p>{% endif %}</section>{% endif %}
+      <section class="ni-bloc" id="ni-sa-place" aria-labelledby="ni-place">
+        <h2 id="ni-place">Sa place au centre</h2>
+        <form method="post" action="{{ url_for('main.hart_evaluer', participant_id=page.id) }}" class="ni-bloc" data-ni-place="{{ page.place.niveau }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple">
+          <input type="hidden" name="type_evaluation" value="{{ 'suivi' if page.place.niveau else 'initiale' }}">
+          <input type="hidden" name="next" value="{{ url_for('pedagogie.participant_passeport', participant_id=page.id, _anchor='ni-sa-place') }}">
+          <p role="status"><strong class="ni-grande-phrase" data-ni-marche>{% if page.place.niveau %}«&nbsp;{{ page.place.marches[page.place.niveau - 1].nom }}&nbsp;»{% else %}Pas encore placée sur les marches{% endif %}</strong><br><span data-ni-marche-dit>{{ page.place.dit or 'De 1, « on me fait venir », à 8, « mon projet, on le fait ensemble ».' }}</span></p>
+          <fieldset class="ni-groupe"><legend class="sr-only">Sa place au centre, de 1 à 8</legend><div class="ni-escalier">
+            {% for m in page.place.marches %}<label style="--marche:{{ m.n }}" title="{{ m.nom }}"{% if m.n < page.place.niveau %} class="ni-passee"{% endif %}><input type="radio" name="niveau" value="{{ m.n }}" required data-ni-nom="{{ m.nom }}" data-ni-aide="{{ m.aide }}" aria-label="Marche {{ m.n }} : {{ m.nom }}"{% if m.n == page.place.niveau %} checked{% endif %}{% if not page.place.peut %} disabled{% endif %}><span>{{ m.n }}</span></label>{% endfor %}
+          </div></fieldset>
+          {% if page.place.peut %}<div class="ni-gestes" data-ni-placer><button class="ni-bouton ni-bouton--fort" type="submit">Placer sur cette marche</button><button class="ni-bouton" type="reset">Laisser comme avant</button></div>{% endif %}
+        </form>
+      </section>
+      {% if page.peut or page.suite %}
+      <section class="ni-choisies" id="ni-la-suite" aria-labelledby="ni-suite-titre">
+        <h2 id="ni-suite-titre">La suite, choisie ensemble</h2>
+        {% if page.peut %}
+        <form method="post" action="{{ url_for('nouvelle.passeport_suite', participant_id=page.id) }}" class="ni-bloc">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-champs"><label>Sa prochaine étape<input name="contenu" required maxlength="300" autocomplete="off" value="{{ page.suite.texte if page.suite else '' }}"></label></div>
+          <label class="ni-bascule">L'écrire sur sa feuille<input type="checkbox" name="partage" value="1"{% if not page.suite or page.suite.partage %} checked{% endif %}></label>
+          <div class="ni-gestes"><button class="ni-bouton" type="submit">Enregistrer</button></div>
+        </form>
+        {% else %}<p class="ni-grande-phrase">{{ page.suite.texte }}</p>{% endif %}
+      </section>
+      {% endif %}
+    </div>
+  </div>
+  <section class="ni-bloc ni-bloc--trait" id="ni-parcours" aria-labelledby="ni-parcours-titre">
+    <h2 id="ni-parcours-titre">Son parcours</h2>
+    {% if page.peut %}<div class="ni-ajouts">
+      <details class="ni-creer ni-creer--bouton"><summary>Ajouter une phrase</summary>
+        <form class="ni-choisies" method="post" action="{{ url_for('nouvelle.passeport_phrase', participant_id=page.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-champs"><label>Que s'est-il passé&nbsp;?<textarea name="contenu" rows="3" maxlength="2000" required></textarea></label></div>
+          {{ a.lecteurs(page.prenom, page.prenom) }}
+          <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Garder dans le passeport</button></div>
+        </form></details>
+      <details class="ni-creer ni-creer--bouton"><summary>Ajouter un document</summary>
+        <form class="ni-choisies" method="post" enctype="multipart/form-data" action="{{ url_for('pedagogie.participant_passeport_file_upload', participant_id=page.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-champs"><label>Le fichier, ou une photo<input type="file" name="file" required></label><label>Son nom, si vous voulez<input name="titre" maxlength="200" autocomplete="off"></label></div>
+          <p>Le document reste dans l'équipe. Vous le retrouverez dans «&nbsp;Documents&nbsp;», en bas de page.</p>
+          <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Ajouter</button></div>
+        </form></details>
+    </div>{% endif %}
+    <nav class="ni-periodes" aria-label="Montrer"><ul>{% for f in page.filtres %}<li><a href="{{ f.lien }}"{% if f.ici %} aria-current="page"{% endif %}>{{ f.nom }}</a></li>{% endfor %}</ul></nav>
+    {% if page.faits %}<ul class="ni-parcours">{% for x in page.faits %}
+      <li><span class="ni-parcours__jour">{{ x.jour }}</span><div>{{ x.texte }}{% if x.preuve or x.type %}<br><span class="ni-discret">{{ x.type }}{% if x.preuve %}, {{ x.preuve }}{% endif %}</span>{% endif %}
+        {% if x.detail %}<details class="ni-creer"><summary>Voir ses réponses</summary><p>{{ x.detail }}</p></details>{% endif %}</div>
+        {% if x.interne %}<strong>Équipe seulement</strong>{% endif %}</li>{% endfor %}</ul>
+      {% if page.encore %}<p><a class="ni-lien" href="{{ page.tout }}">Voir les {{ page.encore }} autres</a></p>{% endif %}
+    {% else %}<p>Rien à montrer ici pour le moment.</p>{% endif %}
+  </section>
+  {% endif %}
+  <div class="no-print">{{ a.pied(page.liens) }}</div>
+</div>
+{{ a.script() }}
+{% endblock %}

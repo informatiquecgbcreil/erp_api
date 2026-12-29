@@ -109,7 +109,9 @@ def test_duplication(app, admin_client, questionnaire_avec_reponses):
             url = url_for("questionnaires.duplicate", questionnaire_id=qid)
     admin_client.post(url, follow_redirects=True)
     with app.app_context():
-        copie = Questionnaire.query.filter(Questionnaire.nom.like("%(copie)%")).first()
+        # La copie de CE questionnaire : d'autres tests en laissent aussi en base.
+        nom = db.session.get(Questionnaire, qid).nom
+        copie = Questionnaire.query.filter_by(nom=f"{nom} (copie)").first()
         assert copie is not None
         assert copie.is_active is False
         assert copie.type_questionnaire == "satisfaction"

@@ -138,6 +138,10 @@ def endpoint_module(endpoint):
         "nouvelle.personne_completer": "presences", "nouvelle.personne_inscrire": "presences",
         "nouvelle.inscriptions_chercher": "presences", "nouvelle.inscription_resume": "presences",
         "nouvelle.inscription_faite": "presences", "nouvelle.inscription_ressemblances": "presences",
+        **dict.fromkeys(("nouvelle.evaluer_niveau", "nouvelle.evaluer_phrase", "nouvelle.evaluer_competence",
+                         "nouvelle.passeports_chercher", "nouvelle.passeport_phrase", "nouvelle.passeport_suite"), "accompagnement"),
+        **dict.fromkeys(("nouvelle.questionnaire_faire_repondre", "nouvelle.questionnaire_code", "nouvelle.questionnaire_enregistrer",
+                         "nouvelle.questionnaire_supprimer", "nouvelle.questionnaire_arreter"), "questionnaires"),
         "nouvelle.paiements_chercher": "adhesions", "nouvelle.paiement_resume": "adhesions",
         "nouvelle.paiement_encaisser": "adhesions", "nouvelle.paiement_relancer": "adhesions",
     }

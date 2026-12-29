@@ -9,6 +9,7 @@ Aucune écriture en base : ces fonctions sont purement lecture.
 from __future__ import annotations
 
 import json
+from datetime import date
 
 from flask import has_request_context
 
@@ -135,12 +136,16 @@ def comparer_avant_apres(*filtres) -> list[dict]:
 
     « Même question » : même libellé, aux majuscules et aux espaces près. Pour
     un questionnaire rempli deux fois, l'« après » est un autre jour que l'« avant ».
+    Le jour est celui de la séance : des feuilles papier du début et de la fin se
+    recopient souvent le même après-midi.
     """
-    from app.models import Questionnaire
+    from app.models import Questionnaire, SessionActivite
+    from app.services.presences_comptees import date_seance
 
     q = (db.session.query(QuestionnaireResponseGroup.participant_id, Questionnaire.type_questionnaire, Question.label,
-                          QuestionResponse.value_number, QuestionnaireResponseGroup.created_at)
+                          QuestionResponse.value_number, QuestionnaireResponseGroup.created_at, date_seance())
          .join(Questionnaire, QuestionnaireResponseGroup.questionnaire_id == Questionnaire.id)
+         .outerjoin(SessionActivite, QuestionnaireResponseGroup.session_id == SessionActivite.id)
          .join(QuestionResponse, QuestionResponse.response_group_id == QuestionnaireResponseGroup.id)
          .join(Question, QuestionResponse.question_id == Question.id)
          .filter(QuestionnaireResponseGroup.participant_id.isnot(None),
@@ -150,8 +155,10 @@ def comparer_avant_apres(*filtres) -> list[dict]:
         from app.services.access_scope import sector_filter
         q = q.filter(sector_filter(QuestionnaireResponseGroup.secteur))
     avant, apres, libelles = {}, {}, {}
-    for pid, genre, libelle, note, quand in q.order_by(QuestionnaireResponseGroup.created_at, QuestionnaireResponseGroup.id):
-        cle, jour = " ".join((libelle or "").split()).casefold(), quand.date() if quand else None
+    avis = [(seance or (quand.date() if quand else date.min), pid, genre, libelle, note) for pid, genre, libelle, note, quand, seance
+            in q.order_by(QuestionnaireResponseGroup.created_at, QuestionnaireResponseGroup.id)]
+    for jour, pid, genre, libelle, note in sorted(avis, key=lambda a: a[0]):
+        cle = " ".join((libelle or "").split()).casefold()
         libelles.setdefault(cle, libelle)
         if genre != "apres":
             avant.setdefault((cle, pid), (note, jour))      # la première réponse « avant »

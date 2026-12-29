@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_questionnaire_parts.html" as parts with context %}
+{% import "nouvelle/_apprendre.html" as a with context %}
+{% set v = page.v %}
+{% block title %}{{ page.titre }}{% endblock %}
+{% block body %}
+<div class="ni-page ni-preparer">
+  <header class="ni-bloc"><p><a class="ni-lien" href="{{ page.retour }}">Retour aux questionnaires</a></p><h1>{{ page.titre }}</h1></header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p><p class="sr-only" role="status" data-ni-annonce></p>
+  {% if page.modeles %}
+  <section class="ni-bloc"><h2>Partir de</h2>
+    <nav class="ni-periodes" aria-label="Modèle"><ul>{% for m in page.modeles %}<li><a href="{{ m.lien }}"{% if m.ici %} aria-current="page"{% endif %}>{{ m.nom }}</a></li>{% endfor %}</ul></nav>
+    {% for m in page.modeles if m.ici %}<p>{{ m.aide }}</p>{% endfor %}</section>
+  {% endif %}
+  <form class="ni-atelier__cadre" method="post" action="{{ page.envoi }}"{% if not page.verrouille %} data-ni-suivi="{{ page.envoi }}"{% endif %} data-ni-preparer>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="modele" value="{{ v.modele }}"><input type="hidden" name="type_questionnaire" value="{{ v.type }}">
+    {#- La touche Entrée prend le premier bouton du formulaire : que ce soit celui-ci. -#}
+    <button class="sr-only" type="submit" tabindex="-1" aria-hidden="true">Enregistrer</button>
+    <div class="ni-colonne">
+      <div class="ni-champs"><label>Nom du questionnaire<input name="nom" required maxlength="180" autocomplete="off" data-ni-libre value="{{ v.nom }}"></label></div>
+      <section class="ni-bloc"><h2>Pour quels ateliers&nbsp;?</h2>
+        <div class="ni-choix ni-choix--large" data-ni-tous><label><input type="checkbox" name="tous" value="1" data-ni-libre{% if not v.ateliers %} checked{% endif %}>Tous</label>
+          {% for x in page.ateliers %}<label><input type="checkbox" name="atelier_id" value="{{ x.id }}" data-ni-libre{% if x.ici %} checked{% endif %}>{{ x.nom }}</label>{% endfor %}</div>
+        {% if page.secteurs %}<p>Réservé {{ 'au secteur' if page.secteurs | length == 1 else 'aux secteurs' }} {{ page.secteurs | join(', ') }}. Pour l'ouvrir à d'autres, passez par l'écran complet.</p>{% endif %}
+        <label class="ni-bascule">Le faire remplir deux fois, au début et à la fin, pour comparer<input type="checkbox" name="deux_fois" value="1" data-ni-libre{% if page.deux_fois %} checked{% endif %}></label>
+        <label class="ni-bascule">Le proposer aux séances dès maintenant<input type="checkbox" name="actif" value="1" data-ni-libre{% if v.actif %} checked{% endif %}></label></section>
+      {% if page.verrouille %}
+      <section class="ni-bloc"><h2>{{ page.combien }}</h2>
+        <p class="ni-prevenir">Des personnes ont déjà répondu : ces questions ne changent plus, sinon leurs réponses n'auraient plus de sens. Pour les changer, repartez d'une copie.</p>
+        <ol class="ni-numeros">{% for x in v.questions %}<li>{{ x.texte }}</li>{% endfor %}</ol>
+        <div class="ni-gestes"><button class="ni-bouton" type="submit" form="ni-copie">Refaire une version</button></div></section>
+      {% else %}
+      <section class="ni-bloc" data-ni-part="questions">{{ parts.questions() }}</section>
+      {% endif %}
+      <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button></div>
+    </div>
+    <section class="ni-bloc ni-preparer__vue"><h2>Ce que la personne voit</h2>
+      <div data-ni-part="apercu">{{ parts.apercu() }}</div>
+      <p>Une question par écran. La tablette peut la lire à voix haute.</p></section>
+  </form>
+  {% if page.peut_copier %}<form method="post" id="ni-copie" action="{{ url_for('questionnaires.duplicate', questionnaire_id=v.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple"></form>{% endif %}
+  {{ a.pied([("Écran complet", page.complet)]) }}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270105') }}" defer></script>
+{{ a.script() }}
+{% endblock %}

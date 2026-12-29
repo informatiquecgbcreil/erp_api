@@ -558,7 +558,13 @@ def kiosk_open(session_id: int):
     s = db.get_or_404(SessionActivite, session_id)
     if not _session_est_accessible(s):
         return _deny_activity_access()
+    pin = ouvrir_tablette(s)
+    flash(f"Pointage tablette ouvert (code : {pin}).", "success")
+    return _redirect_emargement_with_period(session_id)
 
+
+def ouvrir_tablette(s) -> str | None:
+    """Une nouvelle adresse et un nouveau code pour la séance ; renvoie le code."""
     token = secrets.token_urlsafe(24)
 
     for _ in range(50):
@@ -574,9 +580,7 @@ def kiosk_open(session_id: int):
     s.kiosk_pin = pin
     s.kiosk_opened_at = utcnow()
     db.session.commit()
-
-    flash(f"Pointage tablette ouvert (code : {pin}).", "success")
-    return _redirect_emargement_with_period(session_id)
+    return pin
 
 
 @bp.route("/session/<int:session_id>/kiosk_close", methods=["POST"])

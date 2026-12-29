@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block title %}Le code à scanner{% endblock %}
+{% block body %}
+<div class="ni-page ni-code">
+  <header class="ni-bloc"><p class="no-print"><a class="ni-lien" href="{{ retour }}">Retour aux questionnaires</a></p><h1>Scannez pour répondre</h1><p class="ni-grande-phrase">«&nbsp;{{ q.nom }}&nbsp;», {{ seance }}</p></header>
+  <img class="ni-code__image" src="{{ url_for('launcher.launcher_qr', u=adresse) }}" alt="Code à scanner avec l'appareil photo d'un téléphone">
+  <section class="ni-bloc"><h2>Comment faire</h2>
+    <ol class="ni-numeros"><li>Ouvrez l'appareil photo du téléphone.</li><li>Visez le code, puis touchez le lien qui apparaît.</li><li>Répondez, une question à la fois.</li></ol>
+    <p>Le code marche jusqu'à {{ s.kiosk_expire_heure }}. {% if '://localhost' in adresse or '://127.' in adresse %}<strong>Attention : cette adresse ne marche que sur cet ordinateur.</strong>{% endif %}</p>
+    {% if s.kiosk_pin %}<p>Sans appareil photo&nbsp;: ouvrez <span class="ni-code__adresse">{{ borne }}</span>, tapez le code <span class="ni-code__adresse">{{ s.kiosk_pin }}</span>, puis touchez «&nbsp;Donner mon avis&nbsp;».</p>{% endif %}</section>
+  <div class="ni-gestes no-print"><button class="ni-bouton" type="button" onclick="window.print()">Imprimer</button>
+    <form method="post" action="{{ url_for('activite.kiosk_close', session_id=s.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-bouton" type="submit">Fermer le code</button></form></div>
+  <p class="no-print">Fermer le code arrête aussi la tablette de cette séance.</p>
+</div>
+{% endblock %}

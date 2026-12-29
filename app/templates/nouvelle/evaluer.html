@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_apprendre.html" as a with context %}
+{% block title %}Évaluer le groupe{% endblock %}
+{% block body %}
+<div class="ni-page ni-evaluer" data-ni-seance="{{ page.id }}">
+  <header class="ni-bloc"><p><a class="ni-lien" href="{{ page.retour }}">{{ 'Retour aux apprentissages' if can('pedagogie:view') else "Retour à l'appel" }}</a></p>
+    <h1>Évaluer le groupe</h1><p class="ni-grande-phrase">{{ page.phrase }}</p></header>
+  <p class="ni-message ni-message--erreur" role="alert" data-ni-panne hidden></p>
+  {% if page.a_venir %}<p class="ni-prevenir">Cette séance n'a pas encore eu lieu.</p>{% endif %}
+  {% if page.peut_noter %}
+  <section class="ni-choisies" id="ni-travail" aria-labelledby="ni-travaille">
+    <h2 id="ni-travaille">Qu'avez-vous travaillé&nbsp;?</h2>
+    {% if page.competences %}
+    <form method="post" action="{{ url_for('nouvelle.evaluer_competence', session_id=page.id) }}" class="ni-puces">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for c in page.competences %}<button class="ni-puce" type="submit" name="competence_id" value="{{ c.id }}" formaction="{{ url_for('nouvelle.evaluer_competence', session_id=page.id, garder=0 if c.prise else 1) }}" aria-pressed="{{ 'true' if c.prise else 'false' }}">{{ c.nom }}</button>
+      {% endfor %}
+    </form>
+    {% else %}<p>Écrivez ce que le groupe a appris à faire&nbsp;: «&nbsp;Envoyer un message&nbsp;», «&nbsp;Coudre un bouton&nbsp;»&hellip;</p>{% endif %}
+    <form method="post" action="{{ url_for('nouvelle.evaluer_competence', session_id=page.id) }}" class="ni-autre-chose">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="geste" value="ajouter">
+      <div class="ni-champs"><label>{{ 'Autre chose' if page.competences else 'Ce que vous avez travaillé' }}<input name="nom" required minlength="3" maxlength="200" autocomplete="off" list="ni-connues"></label></div>
+      <datalist id="ni-connues">{% for nom in page.connues %}<option value="{{ nom }}"></option>{% endfor %}</datalist>
+      <button class="ni-bouton" type="submit">Ajouter</button>
+    </form>
+  </section>
+  {% endif %}
+  {% if not page.lignes and page.choisie %}
+  <p class="ni-grande-phrase">Personne n'est noté présent à cette séance. <a class="ni-lien" href="{{ page.feuille }}">Faire l'appel</a></p>
+  {% elif not page.choisie %}
+  <p class="ni-grande-phrase">{{ 'Choisissez au moins une compétence pour voir le groupe.' if page.peut_noter else "Aucune compétence n'est choisie pour cette séance." }}</p>
+  {% else %}
+  <section class="ni-bloc" id="ni-groupe" aria-label="Le groupe">
+    <nav class="ni-regards" aria-label="Compétence regardée"><ul>
+      {% for r in page.regards %}<li><a href="{{ r.lien }}"{% if r.ici %} aria-current="true"{% endif %}>{{ r.nom }} <span data-ni-compte="{{ r.id }}">{{ r.compte }}</span></a></li>{% endfor %}
+    </ul></nav>
+    <ul class="ni-groupe-note">
+      {% for g in page.lignes %}
+      <li id="p-{{ g.id }}">
+        <div class="ni-groupe-note__qui"><strong>{{ g.nom }}</strong><span>{{ g.avant }}</span></div>
+        <form method="post" action="{{ url_for('nouvelle.evaluer_niveau', session_id=page.id) }}" class="ni-niveaux" role="group" aria-label="{{ g.nom }}, {{ page.choisie.nom }}" data-ni-niveaux data-ni-nom="{{ g.nom }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="participant_id" value="{{ g.id }}"><input type="hidden" name="competence_id" value="{{ page.choisie.id }}">
+          {% for n in page.niveaux %}<button class="ni-puce" type="submit" name="etat" value="{{ 'efface' if g.etat == n.valeur else n.valeur }}" data-ni-niveau="{{ n.valeur }}" aria-pressed="{{ 'true' if g.etat == n.valeur else 'false' }}"{% if not page.peut_noter %} disabled{% endif %}>{{ a.marches(n.valeur) }}<span>{{ n.equipe }}</span></button>
+          {% endfor %}
+        </form>
+        <div data-ni-phrases>{% with phrases = g.phrases %}{% include "nouvelle/_phrases.html" %}{% endwith %}</div>
+        {% if page.peut_noter %}
+        <details class="ni-creer" id="phrase-{{ g.id }}"><summary>Une phrase<span class="sr-only"> sur {{ g.nom }}</span></summary>
+          <form class="ni-choisies" method="post" action="{{ url_for('nouvelle.evaluer_phrase', session_id=page.id) }}" data-ni-phrase data-ni-nom="{{ g.nom }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="participant_id" value="{{ g.id }}"><input type="hidden" name="competence_id" value="{{ page.choisie.id }}">
+            <div class="ni-champs"><label>Que s'est-il passé&nbsp;?<textarea name="contenu" rows="2" maxlength="2000" required></textarea></label></div>
+            {{ a.lecteurs("La personne", g.prenom) }}
+            <div class="ni-gestes"><button class="ni-bouton" type="submit">Garder cette phrase</button></div>
+          </form></details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="ni-suite ni-suite--ligne ni-evaluer__fin">
+      <p role="status"><strong class="ni-evaluer__compte" data-ni-bilan>{{ page.suivi.bilan }}</strong><br><span data-ni-reste>{{ page.suivi.reste }}</span></p>
+      <a class="ni-bouton ni-bouton--fort" href="{{ page.retour }}" data-ni-terminer>Terminer</a>
+    </div>
+  </section>
+  {% endif %}
+  {{ a.pied(page.liens) }}
+</div>
+{{ a.script() }}
+{% endblock %}

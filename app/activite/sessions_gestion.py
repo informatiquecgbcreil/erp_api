@@ -646,6 +646,9 @@ def evaluation_batch(session_id: int):
         return redirect(url_for("activite.sessions", atelier_id=atelier.id, corbeille=1))
     if not _session_est_accessible(s):
         return _deny_activity_access()
+    from app.nouvelle_interface import apprentissages
+    if request.method == "GET" and apprentissages.demandee():
+        return apprentissages.repondre_evaluer(s)
 
     # Une personne excusée n'était pas là : on ne peut rien observer d'elle.
     presences = [p for p in PresenceActivite.query.filter_by(session_id=session_id).all()

@@ -756,6 +756,18 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
 - **Relances** : reliées par `#<cotisation>` ou `#b<bulletin>` dans le titre du
   rappel. Changer ce titre, c'est perdre la date affichée dans la liste.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
+- **Apprentissages** : les niveaux s'enregistrent un par un
+  (`/apprentissages/seance/<id>/niveau`), jamais pour une personne absente ou
+  une compétence non travaillée. Une séance est « à évaluer » si son atelier a
+  des compétences choisies : sinon, un atelier qui n'évalue pas serait
+  éternellement en retard. « Autre chose » crée la compétence dans la liste
+  « Ajoutées pendant une séance », une seule fois par nom.
+- **Questionnaires** : un geste (ajouter, monter, enlever) redessine l'écran
+  sans rien écrire en base ; seul « Enregistrer » écrit, d'un bloc. Dès le
+  premier avis, les questions sont verrouillées, côté serveur aussi.
+- **Papier** : `nouvelle.css` impose à l'impression les couleurs claires et les
+  fonds des graphiques. Ce qui ne doit pas sortir porte `no-print` ; sur la
+  feuille remise à la personne et le bilan pour un financeur, c'est testé.
 
 Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_navigateur.py`,
@@ -771,7 +783,10 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_salles.py`,
 `tests/test_nouvelle_interface_locations.py`,
 `tests/test_nouvelle_interface_salles_navigateur.py`,
-`tests/test_nouvelle_interface_caisse.py`.
+`tests/test_nouvelle_interface_caisse.py`,
+`tests/test_nouvelle_interface_apprentissages.py`,
+`tests/test_nouvelle_interface_questionnaires.py`,
+`tests/test_nouvelle_interface_apprentissages_navigateur.py`.
 
 ### 7.11 Chaque page a sa fiche d'aide
 
@@ -806,6 +821,15 @@ Un avis sans aucune réponse n'est plus enregistré. Ceux que la tablette a cré
 avant décembre 2026 (changer de questionnaire dans le menu en envoyait un)
 restent en base mais ne comptent nulle part : tout nouveau comptage d'avis doit
 filtrer avec `avis_rempli()`.
+
+**Avant et après.** `comparer_avant_apres` (`app/questionnaires/stats.py`) ne
+compare que les mêmes personnes, sur la même question, à deux jours différents.
+Le jour est celui de la séance, pas de la saisie : des feuilles papier se
+recopient souvent le même après-midi.
+
+**La tablette** (`app/static/kiosk-avis.js`) montre une question par écran et
+la lit avec la voix de l'appareil : rien n'est envoyé à un service extérieur.
+Sans JavaScript, toutes les questions restent sur la même page.
 
 ### 7.13 L'analyse détaillée : lire une fois, n'envoyer que l'onglet ouvert
 

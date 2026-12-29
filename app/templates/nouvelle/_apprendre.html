@@ -1,0 +1,20 @@
+{#- Ce que partagent les écrans « Apprentissages ». -#}
+
+{#- Quatre barres qui montent : le niveau se lit sans la couleur ni le mot. -#}
+{% macro marches(n) %}<svg class="ni-marches" viewBox="0 0 34 22" aria-hidden="true" focusable="false">{% for i in range(4) %}<rect x="{{ i * 9 }}" y="{{ 15 - i * 5 }}" width="7" height="{{ 7 + i * 5 }}" rx="1"{% if i > n %} opacity=".28"{% endif %}/>{% endfor %}</svg>{% endmacro %}
+
+{% macro legende() %}<p class="ni-legende"><span class="ni-legende__depart">Au départ</span><span>Appris depuis</span></p>{% endmacro %}
+
+{#- Qui lira la phrase. « nom » : le prénom de la personne, ou « La personne ». -#}
+{% macro lecteurs(nom, prenom) %}
+<fieldset class="ni-groupe"><legend>Qui pourra la lire&nbsp;?</legend><div class="ni-choix ni-choix--large">
+  <label><input type="radio" name="lecteur" value="equipe" checked data-ni-dit="Cette phrase ne sera jamais imprimée sur sa feuille.">L'équipe seulement</label>
+  <label><input type="radio" name="lecteur" value="observation" data-ni-dit="Cette phrase sera sur la feuille remise à {{ prenom }}.">{{ nom }} aussi</label>
+  <label><input type="radio" name="lecteur" value="parole" data-ni-dit="Avec son accord, ses mots seront cités sur sa feuille.">Ce sont ses mots</label>
+</div></fieldset>
+<p data-ni-lecture>Seul « L'équipe seulement » reste hors de la feuille remise à {{ prenom }}.</p>
+{% endmacro %}
+
+{% macro pied(liens) %}<ul class="ni-suites">{% for nom, lien in liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul>{% endmacro %}
+
+{% macro script() %}<script src="{{ url_for('static', filename='nouvelle/apprentissages.js', v='20270111') }}" defer></script>{% endmacro %}

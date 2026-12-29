@@ -473,3 +473,7 @@ def paiement_relancer(cle: str):
         abort(403)
     flash(paiements.relancer(d, annee), "success")
     return redirect(url_for(paiements.PAGE, annee=annee, i=cle))
+
+
+# En dernier : ces routes ont besoin de « bp » et des portes ci-dessus.
+from app.nouvelle_interface import routes_apprentissages, routes_questionnaires  # noqa: E402, F401

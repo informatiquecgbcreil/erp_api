@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_apprendre.html" as a with context %}
+{% block title %}Bilan des acquis{% endblock %}
+{% block body %}
+{% macro v(x) %}{{ ('%.1f' | format(x)).replace('.', ',').replace(',0', '') }}{% endmacro %}
+<div class="ni-page ni-bilan-acquis">
+  <header class="ni-bloc no-print"><h1>Bilan des acquis</h1>
+    <div class="ni-tete">{{ guichet.onglets(page.onglets, "Apprentissages") }}
+      {% if b.comptes %}<button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer pour un financeur</button>{% endif %}</div></header>
+  <div class="ni-papier">{% with logo_plaque = true %}{% include "_logo_structure.html" %}{% endwith %}
+    <p class="ni-papier__titre">Bilan des acquis</p>
+    <p>{{ structure }}{{ ', ' if structure }}{{ page.ou }}, du {{ b.du.strftime('%d/%m/%Y') }} au {{ b.au.strftime('%d/%m/%Y') }}</p></div>
+  <section class="ni-bloc no-print" aria-label="Choisir">
+    <form method="get" class="ni-champs ni-champs--serres ni-periode">
+      <label>Du<input type="date" name="du" value="{{ page.du }}" required></label>
+      <label>Au<input type="date" name="au" value="{{ page.au }}" required></label>
+      {% if secteurs %}<label>Secteur<select name="secteur"><option value="">Tous</option>{% for x in secteurs %}<option value="{{ x }}"{% if x == secteur %} selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>{% endif %}
+      {% if page.liste_longue %}<label>Atelier<select name="atelier_id"><option value="">Tous les ateliers</option>{% for x in page.choix %}<option value="{{ x.id }}"{% if x.id == page.atelier_id %} selected{% endif %}>{{ x.nom }}</option>{% endfor %}</select></label>
+      {% elif page.atelier_id %}<input type="hidden" name="atelier_id" value="{{ page.atelier_id }}">{% endif %}
+      <button class="ni-bouton" type="submit">Afficher</button>
+    </form>
+    {% if not page.liste_longue %}{{ guichet.onglets(page.ateliers, "Quel atelier") }}{% endif %}
+  </section>
+  <section class="ni-suite" aria-label="Résultat"><h2>{{ page.titre }}</h2>{% if page.plus %}<p>{{ page.plus }}</p>{% endif %}
+    {% if not b.comptes %}<p>Pour montrer un progrès, il faut évaluer la même compétence à deux dates différentes, chez la même personne.
+      {% if b.evalues %}Sur cette période, {{ b.evalues }} personne{{ 's ont été évaluées' if b.evalues > 1 else ' a été évaluée' }}, mais une seule fois par compétence.{% else %}Aucune évaluation n'est enregistrée sur cette période.{% endif %}</p>
+      <div class="ni-gestes no-print"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('pedagogie.index') }}">Évaluer une séance</a></div>{% endif %}</section>
+  {% if b.comptes %}
+  {% if b.petit_groupe %}<p class="ni-message ni-message--erreur ni-reste no-print"><strong>Petit groupe.</strong> Certains chiffres portent sur moins de {{ seuil }} personnes. Même sans nom, on peut reconnaître quelqu'un. Relisez avant d'envoyer.</p>{% endif %}
+  <div class="ni-deux">
+    <section class="ni-bloc"><h2>Combien savent le faire&nbsp;?</h2>
+      {{ a.legende() }}
+      <ul class="ni-barres ni-barres--large">{% for c in b.competences %}
+        <li><span>{{ c.competence.nom }}</span><span class="ni-barres__nb"><strong>{{ c.depart }} puis {{ c.fin }}, sur {{ c.nb }}</strong></span>
+          <span class="ni-barres__piste ni-avant-apres" aria-hidden="true"><span class="ni-avant-apres__depart" style="--part:{{ (c.gardes / c.nb) | round(4) }}"></span><span style="--part:{{ (c.acquis / c.nb) | round(4) }}"></span></span>
+          {% if c.perdus %}<span class="ni-barres__detail">{{ c.perdus }} ne {{ 'savent' if c.perdus > 1 else 'sait' }} plus le faire</span>{% endif %}</li>{% endfor %}</ul>
+      {% if b.place or b.ressentis %}<h3>Et aussi</h3><ul class="ni-liste">
+        {% if b.place %}<li><div>Participent vraiment à la vie du centre</div><strong>{{ b.place.depart }} puis {{ b.place.fin }}, sur {{ b.place.nb }}</strong></li>{% endif %}
+        {% for r in b.ressentis[:4] %}<li><div>«&nbsp;{{ r.label }}&nbsp;», {{ r.nb }} personne{{ 's' if r.nb > 1 }}</div><strong>{{ v(r.avant) }} puis {{ v(r.apres) }} sur 5</strong></li>{% endfor %}</ul>{% endif %}
+    </section>
+    <div class="ni-colonne">
+      <section class="ni-bloc"><h2>Qui est compté&nbsp;?</h2>
+        <ul class="ni-entonnoir">{% for e in page.etapes %}<li><span class="ni-entonnoir__barre" style="--part:{{ e.part }}">{{ e.nb }}</span><span>{{ e.nom }}</span></li>{% endfor %}</ul>
+        <p>«&nbsp;Acquis&nbsp;» veut dire «&nbsp;{{ niveaux[2].equipe | lower }}&nbsp;», seul. C'est ce que l'équipe a observé pendant les activités, pas un examen.</p>
+        {% if secteur or page.atelier_id %}<p>Les évaluations faites hors séance n'ont pas d'atelier&nbsp;: elles ne comptent pas ici.</p>{% endif %}</section>
+      <section class="ni-choisies no-print"><h2>À coller dans votre rapport</h2><p class="ni-grande-phrase" id="ni-texte">{{ texte }}</p>
+        <div class="ni-gestes no-print"><button class="ni-bouton" type="button" data-ni-copier="ni-texte" hidden>Copier le paragraphe</button></div></section>
+    </div>
+  </div>
+  {% if b.preuves %}
+  <details class="ni-creer ni-creer--bouton no-print"><summary>Voir les preuves</summary>
+    <p>Réservé à l'équipe. Ce tableau n'est jamais imprimé.</p>
+    <div class="ni-tableau ni-preuves"><table><thead><tr><th scope="col">Qui</th><th scope="col">Compétence</th><th scope="col">Au départ</th><th scope="col">Aujourd'hui</th></tr></thead><tbody>
+      {% for p in b.preuves %}<tr><td>Personne {{ '%02d' | format(p.numero) }}</td><td>{{ p.debut.competence.nom }}</td>
+        <td>{{ niveaux[p.debut.etat].equipe }}, {{ p.debut.date_evaluation.strftime('%d/%m/%Y') }}</td>
+        <td><strong>{{ niveaux[p.fin.etat].equipe }}</strong>, {% if p.fin.session_id %}<a href="{{ url_for('activite.evaluation_batch', session_id=p.fin.session_id, competence=p.fin.competence_id) }}">{{ p.fin.date_evaluation.strftime('%d/%m/%Y') }}</a>{% else %}{{ p.fin.date_evaluation.strftime('%d/%m/%Y') }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></details>
+  {% endif %}
+  {% endif %}
+  <div class="no-print">{{ a.pied(page.liens) }}</div>
+</div>
+{{ a.script() }}
+{% endblock %}

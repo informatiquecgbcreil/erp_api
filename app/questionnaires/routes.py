@@ -137,6 +137,9 @@ def _questionnaires_for_session(session: SessionActivite) -> list[Questionnaire]
 @login_required
 @require_perm("questionnaires:view")
 def index():
+    from app.nouvelle_interface import apprentissages, questionnaires as nouvelle
+    if apprentissages.demandee() and not request.args.get("q"):
+        return nouvelle.repondre_liste()
     q = (request.args.get("q") or "").strip()
     questionnaires = Questionnaire.query
     if q:
@@ -165,6 +168,9 @@ def index():
 @login_required
 @require_perm("questionnaires:edit")
 def create():
+    from app.nouvelle_interface import apprentissages, questionnaires as nouvelle
+    if request.method == "GET" and apprentissages.demandee():
+        return nouvelle.repondre_preparer()
     ateliers = AtelierActivite.query.filter_by(is_deleted=False).order_by(AtelierActivite.nom.asc()).all()
     if request.method == "POST":
         nom = (request.form.get("nom") or "").strip()
@@ -210,6 +216,11 @@ def create():
 @require_perm("questionnaires:edit")
 def edit(questionnaire_id: int):
     questionnaire = db.get_or_404(Questionnaire, questionnaire_id)
+    from app.nouvelle_interface import apprentissages, questionnaires as nouvelle
+    if request.method == "GET" and apprentissages.demandee():
+        # Un questionnaire commun se lit, mais ne se change pas, depuis un seul secteur.
+        nouvelle.ou_refus(questionnaire_id, modifier=True)
+        return nouvelle.repondre_preparer(questionnaire)
     ateliers = AtelierActivite.query.filter_by(is_deleted=False).order_by(AtelierActivite.nom.asc()).all()
 
     if request.method == "POST":
@@ -488,6 +499,9 @@ def export_csv(questionnaire_id: int):
 @require_perm("questionnaires:view")
 def statistiques(questionnaire_id: int):
     questionnaire = db.get_or_404(Questionnaire, questionnaire_id)
+    from app.nouvelle_interface import apprentissages, questionnaires as nouvelle
+    if apprentissages.demandee():
+        return nouvelle.repondre_liste(questionnaire)
     stats = compute_questionnaire_stats(questionnaire)
     comparaison = compute_projet_comparison(questionnaire.projet) if questionnaire.projet_id else None
     return render_template(
@@ -599,5 +613,8 @@ def duplicate(questionnaire_id: int):
         ))
 
     db.session.commit()
-    flash("Questionnaire dupliqué (désactivé par défaut).", "success")
+    if request.form.get("ecran") == "simple":
+        flash("Voici la copie. Changez ce que vous voulez : elle ne sera proposée qu'une fois activée.", "success")
+    else:
+        flash("Questionnaire dupliqué (désactivé par défaut).", "success")
     return redirect(url_for("questionnaires.edit", questionnaire_id=copie.id))
