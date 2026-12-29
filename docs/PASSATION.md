@@ -651,8 +651,8 @@ et faire tourner `tests/test_agenda_ics.py` après toute modification.
 
 Tout passe par `app/services/acquis.py`.
 
-- **Une seule échelle** : 0 non acquis, 1 en cours (avec aide), 2 acquis
-  (seul), 3 expert. Un écran qui affiche ses propres libellés fausse le bilan.
+- **Une seule échelle** : 0 découvre, 1 avec de l'aide, 2 sait le faire,
+  3 peut l'expliquer (« acquis » dans un bilan = 2 ou 3). Un écran qui affiche ses propres libellés fausse le bilan.
 - **Une saisie passe par `poser_evaluation`** : elle ne touche pas une ligne
   inchangée (l'évaluateur reste le bon) et n'écrase pas le point de départ.
 - **Bilan** : une personne ne compte que si une même compétence a été évaluée

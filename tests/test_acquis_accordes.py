@@ -1,6 +1,6 @@
 """Un même acquis, un même chiffre : PDF personnel, rapport annuel, bilan.
 
-Le PDF d'une personne oubliait ses compétences « Expert », et le rapport
+Le PDF d'une personne oubliait ses compétences du dernier niveau, et le rapport
 annuel comptait des évaluations là où le bilan compte des personnes : un
 financeur pouvait recevoir deux chiffres pour la même question.
 """
@@ -47,7 +47,7 @@ def test_une_competence_expert_figure_au_bilan_de_la_personne(app, admin_client,
     a = _personne(app, m, "Durand")
     _noter(app, m, a, m.c_mail, dt.date(2008, 1, 8), 3)
     assert [(m.mail in x["competence"], x["date"], x["niveau"]) for x in _lignes_pdf(app, a)] == [
-        (True, "08/01/2008", "Expert")]
+        (True, "08/01/2008", "Peut l’expliquer")]
     assert m.mail in _lire(admin_client, FICHE.format(a))
 
 
@@ -61,7 +61,7 @@ def test_un_acquis_revu_dix_fois_reste_un_acquis(app, admin_client, monde):  # n
     _noter(app, m, a, m.c_souris, dt.date(2008, 1, 7), 2)
     _noter(app, m, a, m.c_souris, dt.date(2008, 1, 28), 1)
     lignes = _lignes_pdf(app, a)
-    assert [(x["date"], x["niveau"], x["atelier"]) for x in lignes] == [("14/01/2008", "Expert", f"Atelier-{m.suf}")]
+    assert [(x["date"], x["niveau"], x["atelier"]) for x in lignes] == [("14/01/2008", "Peut l’expliquer", f"Atelier-{m.suf}")]
     assert m.mail in lignes[0]["competence"]
 
 
@@ -77,7 +77,7 @@ def test_le_document_remis_dit_le_niveau(app, admin_client, monde, tmp_path):  #
         chemin = generate_participant_bilan_docx(app, db.session.get(Participant, a), lignes, folder=str(tmp_path))
     tableau = Document(chemin).tables[0]
     assert [c.text for c in tableau.rows[0].cells] == ["Référentiel", "Compétence", "Niveau", "Date", "Atelier"]
-    assert tableau.rows[1].cells[2].text == "Expert"
+    assert tableau.rows[1].cells[2].text == "Peut l’expliquer"
 
 
 def test_la_fiche_suit_les_droits_du_passeport(app, monde):  # noqa: F811
@@ -163,7 +163,7 @@ def test_l_accueil_ne_propose_plus_deux_saisies(app, admin_client):
     avant, avance = page.split("Configuration avancée")
     assert "/pedagogie/kiosk" not in avant and 'id="evaluer"' in avant
     assert "/pedagogie/kiosk" in avance     # rien n'est supprimé
-    assert "Non acquis" in avant and "très à l’aise" not in avant
+    assert "avec de l’aide" in avant.lower() and "très à l’aise" not in avant
 
 
 def test_les_anciens_ecrans_menent_a_l_evaluation(app, admin_client, monde):  # noqa: F811

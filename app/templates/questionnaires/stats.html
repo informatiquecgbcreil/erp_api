@@ -42,10 +42,12 @@
 
   {% if comparaison %}
   <div class="section-card">
-    <h2 class="section-title">Comparaison avant / après (moyenne des échelles)</h2>
+    <h2 class="section-title">Avant et après, chez les mêmes personnes</h2>
+    {% if comparaison.nb_personnes %}
+    <p class="muted">Moyenne des notes de {{ comparaison.nb_personnes }} personne{{ 's' if comparaison.nb_personnes > 1 }} qui {{ 'ont' if comparaison.nb_personnes > 1 else 'a' }} répondu les deux fois à la même question. Les avis sans nom ne sont pas comparés.</p>
     <div class="kpi-grid-modern">
-      <div class="kpi-box"><div class="muted">Avant ({{ comparaison.nb_avant }} quest.)</div><strong>{{ comparaison.moy_avant }}/5</strong></div>
-      <div class="kpi-box"><div class="muted">Après ({{ comparaison.nb_apres }} quest.)</div><strong>{{ comparaison.moy_apres }}/5</strong></div>
+      <div class="kpi-box"><div class="muted">Avant</div><strong>{{ comparaison.moy_avant }}/5</strong></div>
+      <div class="kpi-box"><div class="muted">Après</div><strong>{{ comparaison.moy_apres }}/5</strong></div>
       <div class="kpi-box">
         <div class="muted">Évolution</div>
         <strong style="color: {{ 'var(--ok,#2e7d32)' if comparaison.evolution >= 0 else 'var(--danger,#dc2626)' }};">
@@ -53,6 +55,9 @@
         </strong>
       </div>
     </div>
+    {% else %}
+    <p class="muted">Personne n’a encore répondu deux fois en donnant son nom : rien à comparer pour le moment.</p>
+    {% endif %}
   </div>
   {% endif %}
 

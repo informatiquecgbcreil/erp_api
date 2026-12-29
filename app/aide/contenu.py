@@ -2032,7 +2032,7 @@ AIDE_PAGES: dict[str, dict] = {
             "« Obligatoire » sur Oui : l'enregistrement attend une réponse, ou « Ne souhaite pas répondre ».",
             "Vérifiez qu'il est « actif », sinon il ne sera proposé à personne.",
         ],
-        "astuce": "Évitez de changer une question qui a déjà des réponses : dupliquez plutôt le questionnaire. Et au-delà de cinq questions, les gens répondent n'importe quoi pour en finir.",
+        "astuce": "Dès la première réponse, les questions ne changent plus : pour les modifier, faites une copie du questionnaire. Et au-delà de cinq questions, les gens répondent n'importe quoi pour en finir.",
     },
     "questionnaires.respond": {
         "titre": "Remplir un questionnaire avec une personne",
@@ -2053,7 +2053,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Un envoi sans aucune réponse n'est pas compté : l'écran indique combien ont été laissés de côté.",
             "Exportez vers Excel ou imprimez pour votre bilan.",
         ],
-        "astuce": "Ici, l'avant / après compare la moyenne de tout le monde, anonymes compris. Pour comparer les mêmes personnes entre le début et la fin, ouvrez « Bilan des acquis ».",
+        "astuce": "L'avant / après ne compte que les personnes qui ont répondu les deux fois à la même question en donnant leur nom. Les avis anonymes comptent dans les autres résultats, pas dans celui-là.",
     },
 
     # ---------------------- Partenaires, quartiers, transitions ---------
@@ -2814,7 +2814,7 @@ NOTICE: list[dict] = [
         "intro": "Suivre ce que les personnes apprennent, séance après séance.",
         "sections": [
             ("La logique du module", [
-                "Le module pédagogique part d'une séance réelle : on choisit les quelques savoir-faire travaillés ce jour-là, puis on note où en est chaque participant (acquis, en cours, à revoir).",
+                "Le module pédagogique part d'une séance réelle : on choisit les quelques savoir-faire travaillés ce jour-là, puis on note où en est chaque participant (découvre, avec de l'aide, sait le faire, peut l'expliquer).",
                 "Pas besoin de tout remplir : deux ou trois compétences par séance suffisent pour suivre une progression dans le temps.",
             ]),
             ("Référentiels, modules et objectifs", [
@@ -2822,7 +2822,7 @@ NOTICE: list[dict] = [
                 "Un module regroupe des compétences qui vont ensemble, pour les réutiliser. Les objectifs et le plan de projet relient ces compétences à vos projets.",
             ]),
             ("Le passeport et le pilotage", [
-                "Pendant ou après la séance, « Évaluer le groupe » enregistre le niveau de chaque personne : non acquis, en cours, acquis ou expert.",
+                "Pendant ou après la séance, « Évaluer le groupe » enregistre le niveau de chaque personne : découvre, avec de l'aide, sait le faire, ou peut l'expliquer. Les bilans comptent comme « acquis » les deux derniers.",
                 "Chaque participant a un passeport de compétences qui garde la trace de son parcours, avec notes et pièces jointes.",
                 "La feuille à remettre reprend le passeport en mots simples, sans les notes de l'équipe.",
                 "Le bilan des acquis compare la première et la dernière évaluation de chaque personne, pour vos rapports. Le détail des preuves reste dans l'équipe.",
@@ -2885,7 +2885,7 @@ NOTICE: list[dict] = [
                 "Secteurs et ateliers décident où il sera proposé. Rien de choisi : il est proposé partout. « Actif » sur Non : il n'est proposé nulle part.",
                 "Quatre sortes de questions : une échelle de 1 à 5, oui ou non, un choix multiple (écrivez une réponse possible par ligne) et un texte libre. Seules les échelles donnent une moyenne et permettent de comparer avant et après.",
                 "Restez court : cinq questions, avec des mots de tous les jours. À une question « Obligatoire », il faut répondre, ou choisir « Ne souhaite pas répondre » : personne n'est forcé de se livrer. Ces refus sont comptés à part dans les résultats.",
-                "Une question ne se modifie pas : on la supprime et on la recrée. Relisez bien avant de lancer le questionnaire, et ne touchez plus aux questions une fois les premières réponses arrivées.",
+                "Tant que personne n'a répondu, une question mal écrite se supprime et se recrée. Dès la première réponse, les questions ne changent plus : les réponses déjà données perdraient leur sens. Pour les changer, faites une copie du questionnaire.",
             ]),
             ("Faire répondre", [
                 "Avec vous : dans la liste des séances de l'atelier, le bouton « Questionnaire » ouvre la saisie. Choisissez le questionnaire et la personne, cliquez sur « Charger », puis remplissez avec elle. Seules les personnes pointées à cette séance sont proposées : faites l'émargement d'abord.",

@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import json
 
-from app.extensions import db
 from flask import has_request_context
+
+from app.extensions import db
 from app.models import (
     Question,
     QuestionnaireResponseGroup,
@@ -124,52 +125,70 @@ def compute_questionnaire_stats(questionnaire) -> dict:
     }
 
 
-def scale_average_global(questionnaire) -> float | None:
-    """Moyenne de toutes les réponses aux questions à échelle d'un questionnaire."""
-    query = (
-        db.session.query(QuestionResponse.value_number)
-        .join(QuestionnaireResponseGroup, QuestionResponse.response_group_id == QuestionnaireResponseGroup.id)
-        .join(Question, QuestionResponse.question_id == Question.id)
-        .filter(QuestionnaireResponseGroup.questionnaire_id == questionnaire.id)
-        .filter(Question.kind == "scale")
-        .filter(QuestionResponse.value_number.isnot(None))
-    )
+def comparer_avant_apres(*filtres) -> list[dict]:
+    """La même question, avant puis après, par les mêmes personnes.
+
+    Seules comptent les personnes qui ont répondu les deux fois. Faire la
+    moyenne de tout le monde montrait un progrès (ou une chute) quand les
+    premiers répondants n'étaient simplement pas les derniers. Un avis sans nom
+    ne se rattache à personne : il n'entre pas dans la comparaison.
+
+    « Même question » : même libellé, aux majuscules et aux espaces près. Pour
+    un questionnaire rempli deux fois, l'« après » est un autre jour que l'« avant ».
+    """
+    from app.models import Questionnaire
+
+    q = (db.session.query(QuestionnaireResponseGroup.participant_id, Questionnaire.type_questionnaire, Question.label,
+                          QuestionResponse.value_number, QuestionnaireResponseGroup.created_at)
+         .join(Questionnaire, QuestionnaireResponseGroup.questionnaire_id == Questionnaire.id)
+         .join(QuestionResponse, QuestionResponse.response_group_id == QuestionnaireResponseGroup.id)
+         .join(Question, QuestionResponse.question_id == Question.id)
+         .filter(QuestionnaireResponseGroup.participant_id.isnot(None),
+                 Questionnaire.type_questionnaire.in_(("avant", "apres", "avant_apres")),
+                 Question.kind == "scale", QuestionResponse.value_number.isnot(None), *filtres))
     if has_request_context():
         from app.services.access_scope import sector_filter
-        query = query.filter(sector_filter(QuestionnaireResponseGroup.secteur))
-    rows = query.all()
-    vals = [r[0] for r in rows if r[0] is not None]
-    return round(sum(vals) / len(vals), 2) if vals else None
+        q = q.filter(sector_filter(QuestionnaireResponseGroup.secteur))
+    avant, apres, libelles = {}, {}, {}
+    for pid, genre, libelle, note, quand in q.order_by(QuestionnaireResponseGroup.created_at, QuestionnaireResponseGroup.id):
+        cle, jour = " ".join((libelle or "").split()).casefold(), quand.date() if quand else None
+        libelles.setdefault(cle, libelle)
+        if genre != "apres":
+            avant.setdefault((cle, pid), (note, jour))      # la première réponse « avant »
+        if genre == "apres" or (genre == "avant_apres" and avant[cle, pid][1] != jour):
+            apres[cle, pid] = note                          # la dernière réponse « après »
+    resultat = []
+    for cle, libelle in libelles.items():
+        paires = [(avant[c][0], note, c[1]) for c, note in apres.items() if c[0] == cle and c in avant]
+        if paires:
+            n = len(paires)
+            resultat.append({"label": libelle, "nb": n, "personnes": {p for _a, _b, p in paires},
+                             "avant": round(sum(a for a, _b, _p in paires) / n, 1),
+                             "apres": round(sum(b for _a, b, _p in paires) / n, 1),
+                             "somme_avant": sum(a for a, _b, _p in paires), "somme_apres": sum(b for _a, b, _p in paires)})
+    return sorted(resultat, key=lambda r: (-r["nb"], r["label"]))
+
+
+def bilan_avant_apres(*filtres) -> dict:
+    """Les moyennes toutes questions confondues, et combien de personnes elles portent."""
+    lignes = comparer_avant_apres(*filtres)
+    n = sum(r["nb"] for r in lignes)
+    avant, apres = (round(sum(r[c] for r in lignes) / n, 2) if n else None for c in ("somme_avant", "somme_apres"))
+    return {"questions": lignes, "nb_personnes": len(set().union(*(r["personnes"] for r in lignes))) if lignes else 0,
+            "moy_avant": avant, "moy_apres": apres, "evolution": round(apres - avant, 2) if n else None}
 
 
 def compute_projet_comparison(projet) -> dict | None:
-    """Comparaison avant/après pour un projet, sur la moyenne des échelles.
+    """Avant et après pour un projet. ``None`` : le projet n'a pas de quoi comparer.
 
-    Retourne ``None`` si le projet n'a pas à la fois un questionnaire « avant »
-    et un questionnaire « après ».
+    Avec les bons questionnaires mais personne qui ait répondu aux deux, les
+    moyennes sont vides et ``nb_personnes`` vaut 0 : l'écran l'explique.
     """
     if projet is None:
         return None
     from app.models import Questionnaire
 
-    qs = Questionnaire.query.filter_by(projet_id=projet.id).all()
-    avant = [q for q in qs if q.type_questionnaire == "avant"]
-    apres = [q for q in qs if q.type_questionnaire == "apres"]
-    if not avant or not apres:
+    genres = {g for (g,) in db.session.query(Questionnaire.type_questionnaire).filter_by(projet_id=projet.id)}
+    if "avant_apres" not in genres and not {"avant", "apres"} <= genres:
         return None
-
-    def _avg(items):
-        vals = [v for v in (scale_average_global(q) for q in items) if v is not None]
-        return round(sum(vals) / len(vals), 2) if vals else None
-
-    moy_avant = _avg(avant)
-    moy_apres = _avg(apres)
-    if moy_avant is None or moy_apres is None:
-        return None
-    return {
-        "moy_avant": moy_avant,
-        "moy_apres": moy_apres,
-        "evolution": round(moy_apres - moy_avant, 2),
-        "nb_avant": len(avant),
-        "nb_apres": len(apres),
-    }
+    return bilan_avant_apres(Questionnaire.projet_id == projet.id)

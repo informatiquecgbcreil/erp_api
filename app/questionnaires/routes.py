@@ -28,6 +28,7 @@ from app.questionnaires.saisie import (
     REFUS,
     avis_rempli,
     enregistrer_reponses,
+    est_rempli,
     lire_reponses,
     message_oublis,
     options_de,
@@ -92,6 +93,10 @@ QUESTION_TYPES = [
     ("multi", "Choix multiple"),
     ("text", "Texte libre"),
 ]
+
+
+QUESTIONS_VERROUILLEES = ("Des personnes ont déjà répondu : ces questions ne changent plus, sinon leurs réponses "
+                          "seraient perdues. Pour changer les questions, faites une copie.")
 
 
 def _selected_secteurs() -> list[str]:
@@ -249,6 +254,7 @@ def edit(questionnaire_id: int):
         ateliers_selected=ateliers_selected,
         questions=questions,
         options_map={q.id: options_de(q) for q in questions},
+        verrouille=est_rempli(questionnaire.id),
         question_types=QUESTION_TYPES,
         questionnaire_types=QUESTIONNAIRE_TYPES,
         projets=_projets_for_select(),
@@ -275,6 +281,9 @@ def delete(questionnaire_id: int):
 @require_perm("questionnaires:edit")
 def add_question(questionnaire_id: int):
     questionnaire = db.get_or_404(Questionnaire, questionnaire_id)
+    if est_rempli(questionnaire.id):
+        flash(QUESTIONS_VERROUILLEES, "warning")
+        return redirect(url_for("questionnaires.edit", questionnaire_id=questionnaire.id))
     label = (request.form.get("label") or "").strip()
     if not label:
         flash("Le libellé de la question est obligatoire.", "danger")
@@ -315,6 +324,10 @@ def add_question(questionnaire_id: int):
 def delete_question(question_id: int):
     question = db.get_or_404(Question, question_id)
     questionnaire_id = question.questionnaire_id
+    # Supprimer la question supprimait aussi toutes ses réponses.
+    if est_rempli(questionnaire_id):
+        flash(QUESTIONS_VERROUILLEES, "warning")
+        return redirect(url_for("questionnaires.edit", questionnaire_id=questionnaire_id))
     db.session.delete(question)
     db.session.commit()
     flash("Question supprimée.", "success")

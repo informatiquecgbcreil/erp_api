@@ -73,6 +73,17 @@ def avis_rempli():
     )
 
 
+def est_rempli(questionnaire_id) -> bool:
+    """Quelqu'un a-t-il déjà répondu ? Tous secteurs confondus.
+
+    Dès la première réponse, les questions ne bougent plus : en retirer une
+    effaçait toutes ses réponses, en changer le texte fait dire aux gens autre
+    chose que ce qu'on leur a demandé. Pour les changer, on repart d'une copie.
+    """
+    return bool(db.session.query(QuestionnaireResponseGroup.id)
+                .filter(QuestionnaireResponseGroup.questionnaire_id == questionnaire_id, avis_rempli()).first())
+
+
 def rien_de_rempli(saisies) -> bool:
     return not any(s["valeur"] or s["refus"] for s in saisies.values())
 
