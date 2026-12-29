@@ -594,7 +594,7 @@ def reservation_nouvelle():
 
         # Confirmer dès la saisie passe par les mêmes contrôles que le bouton
         # « Confirmée » du dossier. Sans cela, décocher « Poser une option »
-        # réservait la salle à une association sans assurance.
+        # réservait une salle déjà prise.
         empechements = bloquants(reservation) if reservation.statut == "confirmee" else []
         if empechements:
             reservation.statut = "option"
@@ -646,7 +646,7 @@ def reservation_fiche(reservation_id: int):
 @require_perm("locations:edit")
 def reservation_statut(reservation_id: int):
     """Confirmer, annuler, clore. La confirmation refuse de passer tant
-    qu'un contrôle bloquant n'est pas levé — assurance périmée, conflit de
+    qu'un contrôle bloquant n'est pas levé — trop de monde, conflit de
     dates, gratuité sans motif."""
     reservation = Reservation.query.get_or_404(reservation_id)
     vers = _texte("statut")

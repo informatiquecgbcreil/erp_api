@@ -33,6 +33,7 @@ from app.models import (
 
 from ..rbac import require_perm
 from . import bp
+from app.services.vacances import dates_connues_jusqu_au, jours_a_sauter
 from app.services.acquis import NIVEAUX, niveaux_avant, poser_evaluation
 from app.services.presences_comptees import est_venue_reelle
 from app.services.consumption import (
@@ -294,7 +295,11 @@ def session_bulk_new(atelier_id: int):
             ).all():
                 existantes.add(dte)
 
-        crees, ignores = 0, 0
+        # Les deux cases sont cochées d'office à l'écran ; un envoi sans elles
+        # (ancien onglet) garde le comportement d'avant.
+        sautes = jours_a_sauter(d_debut, d_fin, feries=request.form.get("sauter_feries") == "1",
+                                vacances=request.form.get("sauter_vacances") == "1")
+        crees, ignores, sans_seance = 0, 0, 0
         MAX_SEANCES = 366
         d = d_debut
         gardefou = 0
@@ -303,7 +308,9 @@ def session_bulk_new(atelier_id: int):
             if gardefou > 1000:
                 break
             if d.weekday() in jours:
-                if eviter_doublons and d in existantes:
+                if d in sautes:
+                    sans_seance += 1
+                elif eviter_doublons and d in existantes:
                     ignores += 1
                 else:
                     db.session.add(SessionActivite(
@@ -323,6 +330,8 @@ def session_bulk_new(atelier_id: int):
         msg = f"{crees} séance(s) créée(s)."
         if ignores:
             msg += f" {ignores} ignorée(s) (déjà existantes)."
+        if sans_seance:
+            msg += f" {sans_seance} date(s) sautée(s) : jours fériés ou vacances scolaires."
         if secteur_impute and secteur_impute != atelier.secteur:
             msg += f" Imputées au secteur « {secteur_impute} »."
         flash(msg, "success")
@@ -333,6 +342,7 @@ def session_bulk_new(atelier_id: int):
         secteur=secteur,
         atelier=atelier,
         secteurs_imputation=_secteurs_imputation_possibles(atelier),
+        vacances_connues=dates_connues_jusqu_au(),
     )
 
 

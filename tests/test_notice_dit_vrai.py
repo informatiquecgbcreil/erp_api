@@ -139,11 +139,9 @@ def test_location_payante_de_a_a_z(app, admin_client, loc, demande):  # noqa: F8
     rid = demande(demain, poser_option="1", option_expire_le=demain.isoformat(), acompte_montant="10")
     assert _etat(app, rid)["statut"] == "option"
 
-    # Sans assurance : ni confirmation, ni contrat.
-    _statut(admin_client, rid, "confirmee")
-    assert _etat(app, rid)["statut"] == "option"
-    contrat = admin_client.post(f"/salles/reservation/{rid}/document/contrat")
-    assert contrat.status_code == 302, "le contrat est sorti malgré un point rouge"
+    # Sans assurance : un rappel, mais la location se confirme et le contrat sort.
+    page = admin_client.get(f"/salles/reservation/{rid}").get_data(as_text=True)
+    assert "À recevoir au plus tard le jour de la remise des clés" in page and 'class="ctrl bloquant"' not in page
 
     with app.app_context():
         db.session.get(Preneur, loc["preneur"]).assurance_rc_fin = date(2030, 12, 31)

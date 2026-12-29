@@ -1099,6 +1099,8 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Renseignez le nom et les logos. Celui de la structure apparaît dans le menu, sur la page de connexion, sur les tablettes et en tête des documents à imprimer (inscriptions, reçus, attestations, fiches projet, passeport).",
             "Indiquez la ville siège et, si besoin, les QPV à suivre à part : le bilan SENACS, les indicateurs et la carte s'en servent.",
+            "Une fois par an, saisissez les vacances scolaires de votre académie : les séances créées en série sautent ces jours. Indiquez le premier et le dernier jour sans séance.",
+            "Pour les locations de salles, choisissez si l'attestation d'assurance est obligatoire avant de confirmer, ou simplement rappelée.",
             "Configurez la messagerie (SMTP) pour activer l'envoi des emails (réinitialisation de mot de passe).",
         ],
         "astuce": "Sans QPV suivi, les bilans comptent simplement « QPV » et « hors QPV ». Un quartier distingué (facultatif) a sa propre ligne, avant celle de son QPV. Sans précision, c'est le quartier de la ville du centre : pour un quartier d'une autre commune, écrivez-la entre parenthèses, par exemple « Gare (Nogent-sur-Oise) ».",
@@ -1613,7 +1615,7 @@ AIDE_PAGES: dict[str, dict] = {
         "titre": "Le dossier d'une réservation",
         "resume": "Le dossier complet : ce qui bloque, le prix détaillé, les documents à signer, les règlements, la caution et les clés.",
         "etapes": [
-            "Lisez d'abord les points à vérifier : un point rouge (assurance manquante, par exemple) empêche de confirmer.",
+            "Lisez d'abord les points à vérifier : un point rouge (salle déjà prise, par exemple) empêche de confirmer. Une assurance manquante se rappelle, sans bloquer.",
             "Contrôlez le prix ligne par ligne. Vous pouvez en imposer un autre, à condition d'écrire pourquoi.",
             "Éditez le contrat ou la convention, puis l'état des lieux d'entrée et de sortie.",
             "Enregistrez les règlements reçus : ils rejoignent la caisse. Une erreur se corrige par une écriture inverse avec un motif, jamais en effaçant.",
@@ -1643,7 +1645,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Coordonnées, catégorie de tarif et assurance de l'association ou de la personne qui utilise vos salles.",
         "etapes": [
             "Choisissez sa catégorie : elle décide du tarif et, parfois, de la gratuité.",
-            "Renseignez l'assurance responsabilité civile et sa date de fin : sans assurance valable, la réservation ne pourra pas être confirmée.",
+            "Renseignez l'assurance responsabilité civile et sa date de fin : sans attestation valable, l'application vous rappelle de la réclamer avant de remettre les clés.",
             "Enregistrez, puis créez la réservation.",
         ],
         "astuce": "« Anonymiser » efface l'identité de façon définitive. C'est refusé tant qu'une réservation est en cours ou qu'il reste de l'argent dû.",
@@ -2673,10 +2675,10 @@ NOTICE: list[dict] = [
                 "En option : les prestations (ménage, sono) et les majorations (soir, week-end, jour férié). Une prestation reliée à un matériel partagé réserve ce matériel en même temps que la salle.",
             ]),
             ("Prêter ou louer une salle, de A à Z", [
-                "Étape 1, la fiche du preneur. « Mises à disposition » → « Preneurs », cherchez d'abord s'il existe déjà. Sinon créez-le : nom, contact, catégorie, et surtout la date de fin de son assurance responsabilité civile. Sans assurance valable jusqu'au dernier jour, impossible de passer le dossier à « Confirmée » ou d'éditer le contrat.",
+                "Étape 1, la fiche du preneur. « Mises à disposition » → « Preneurs », cherchez d'abord s'il existe déjà. Sinon créez-le : nom, contact, catégorie, et la date de fin de son assurance responsabilité civile. Pas encore d'attestation ? Vous pouvez réserver quand même : l'application vous rappelle de la demander, au plus tard le jour de la remise des clés. Si votre centre la veut avant de confirmer, une case le permet dans « Nom et logo » (Administration).",
                 "Étape 2, la demande. « Mises à disposition » → « Nouvelle » : le preneur, la salle, un intitulé, les dates et les heures. Pour une occupation régulière, donnez la première et la dernière date et cochez le ou les jours : « tous les mardis de septembre à juin » tient en une seule demande. Cochez « Ne pas retenir les jours fériés » si besoin.",
                 "Étape 3, l'option. La case « Poser une option » est cochée d'avance : laissez-la tant que tout n'est pas réglé. La salle est retenue. Décochée, elle confirme la réservation tout de suite, sauf si un point rouge s'y oppose : la demande reste alors en option. Mettez une date limite : passé ce jour, elle se libère quand un collègue ouvre la page « Mises à disposition ». Sans date limite, elle ne se libérera jamais seule.",
-                "Étape 4, les vérifications. Après l'enregistrement, le dossier s'ouvre avec « Points à vérifier avant de s'engager ». Un point rouge (assurance manquante, salle déjà prise, trop de monde…) bloque la confirmation et le contrat ; un simple avertissement ne bloque rien. Contrôlez aussi « Le prix, ligne par ligne ».",
+                "Étape 4, les vérifications. Après l'enregistrement, le dossier s'ouvre avec « Points à vérifier avant de s'engager ». Un point rouge (salle déjà prise, trop de monde, gratuité sans motif…) bloque la confirmation et le contrat ; un simple avertissement, comme l'assurance à recevoir, ne bloque rien. Contrôlez aussi « Le prix, ligne par ligne ».",
                 "Étape 5, le contrat. « Éditer le contrat / la convention » télécharge le document à signer : une convention si c'est gratuit, un contrat si c'est payant. Au retour du papier, notez la date de signature dans « États des lieux et signature ».",
                 "Étape 6, la confirmation. Tout en bas, « Changer l'état » → « Confirmée ». La date limite de l'option disparaît : la salle est réservée pour de bon.",
                 "Étape 7, l'argent. L'acompte que vous demandez s'écrit dans « Suivi ». L'argent que vous recevez, acompte ou solde, s'enregistre dans « Règlements reçus » : il entre alors dans la caisse et fait baisser le reste à payer. « Émettre la facture » lui donne un numéro définitif : ne cliquez que lorsque le prix est sûr.",

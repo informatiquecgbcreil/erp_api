@@ -21,6 +21,7 @@ from app.models import (
 )
 from app.services.salles import SalleErreur, conflits, message_conflit, normaliser_plage
 from app.services.tarifs_salles import calculer_pour_reservation
+from app.services.vacances import assurance_exigee
 
 #: Garde-fou de saisie : au-delà, c'est une erreur de date, pas une
 #: location. Une association qui vient toutes les semaines pendant deux ans
@@ -206,22 +207,24 @@ def controles(reservation: Reservation) -> list[dict]:
             niveau = "bloquant" if espace.site.regime_sous_location == "interdite" else "alerte"
             resultats.append({"niveau": niveau, "message": alerte})
 
-    # 2. L'assurance du preneur : pas d'attestation valide, pas de clés.
-    if preneur is not None:
-        if not preneur.assurance_rc_fin:
-            resultats.append({
-                "niveau": "bloquant",
-                "message": "Aucune attestation de responsabilité civile enregistrée pour ce preneur.",
-            })
-        elif not preneur.assurance_ok(derniere):
-            resultats.append({
-                "niveau": "bloquant",
-                "message": (
-                    f"L'attestation d'assurance expire le "
-                    f"{preneur.assurance_rc_fin.strftime('%d/%m/%Y')}, avant la fin de la mise à "
-                    f"disposition ({derniere.strftime('%d/%m/%Y')})."
-                ),
-            })
+    # 2. L'assurance du preneur : pas d'attestation valide, pas de clés. Elle
+    # n'empêche plus de confirmer : beaucoup l'apportent le jour même. Un centre
+    # qui la veut d'abord coche la case dans ses réglages.
+    if preneur is not None and not preneur.assurance_ok(derniere):
+        exigee = assurance_exigee()
+        if preneur.assurance_rc_fin:
+            message = (
+                f"L'attestation d'assurance expire le "
+                f"{preneur.assurance_rc_fin.strftime('%d/%m/%Y')}, avant la fin de la mise à "
+                f"disposition ({derniere.strftime('%d/%m/%Y')})."
+            )
+        else:
+            message = "Aucune attestation de responsabilité civile enregistrée pour ce preneur."
+        resultats.append({
+            "niveau": "bloquant" if exigee else "alerte",
+            "message": message if exigee
+            else f"{message} À recevoir au plus tard le jour de la remise des clés.",
+        })
 
     # 3. La salle est-elle louable, et assez grande ?
     if espace is not None:
