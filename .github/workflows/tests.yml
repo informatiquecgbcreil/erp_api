@@ -12,9 +12,9 @@ jobs:
   sqlite:
     name: Tests (SQLite)
     runs-on: ubuntu-latest
-    # Marge pour la suite, qui grossit : 7 à 12 minutes de tests selon la
-    # charge des machines GitHub, plus les installations.
-    timeout-minutes: 25
+    # Marge pour la suite, qui grossit : 12 à 19 minutes en tout fin décembre
+    # 2026, selon la charge des machines GitHub.
+    timeout-minutes: 40
 
     steps:
       - name: Récupérer le code
@@ -34,13 +34,19 @@ jobs:
       # tests, ne s'est pas construit, sans message clair. Il prend
       # d'ordinaire moins d'une minute : chaque essai est coupé au bout de
       # 4 minutes et recommencé, trois fois au plus.
+      # Les 27 et 28 décembre 2026, les essais 2 et 3 ont échoué d'office :
+      # apt-get, lancé en administrateur, survit à la coupure et garde son
+      # verrou. On l'arrête donc entre deux essais ; ce qu'il a déjà
+      # téléchargé est gardé, l'essai suivant reprend où il en était.
       - name: Installer le navigateur Playwright (test de fumée)
         timeout-minutes: 13
         run: |
           for essai in 1 2 3; do
             timeout 4m python -m playwright install --with-deps chromium && exit 0
             echo "::warning::Téléchargement du navigateur bloqué ou en échec (essai $essai sur 3), nouvel essai."
+            sudo pkill -x apt-get || true
             sleep 10
+            sudo dpkg --configure -a || true
           done
           echo "::error::Impossible d'installer le navigateur Playwright après 3 essais."
           exit 1
@@ -71,7 +77,9 @@ jobs:
   postgres:
     name: Tests (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Le 28 décembre 2026, une série saine a été coupée à 20 minutes : 18 à 19
+    # était devenu courant. Un job coupé empêche l'installateur de se construire.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
