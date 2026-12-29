@@ -249,6 +249,36 @@ def conflits(
     return trouves
 
 
+def occupations_genantes(espaces, jours, debut, fin) -> dict[int, dict[Date, list[Occupation]]]:
+    """``conflits`` pour beaucoup de salles et de dates à la fois, en une requête.
+
+    « Cette salle est-elle libre tous les vendredis jusqu'en juin ? », posée
+    pour chaque salle du centre, faisait sinon des centaines de requêtes.
+    """
+    m_debut, m_fin = normaliser_plage(debut, fin)
+    jours = list(jours)
+    sortie: dict[int, dict[Date, list[Occupation]]] = {e.id: {} for e in espaces}
+    if not jours or not sortie:
+        return sortie
+    par_jour: dict[Date, list[Occupation]] = {}
+    voulus = set(jours)
+    for occ in (Occupation.query.options(db.joinedload(Occupation.espace))
+                .filter(Occupation.date_jour >= min(jours), Occupation.date_jour <= max(jours),
+                        Occupation.statut.in_(["confirme", "option"]))
+                .order_by(Occupation.minute_debut)):
+        if occ.date_jour in voulus:
+            par_jour.setdefault(occ.date_jour, []).append(occ)
+    for espace in espaces:
+        zone = zone_conflit_ids(espace)
+        for jour, occupations in par_jour.items():
+            genants = [o for o in occupations if o.espace_id in zone
+                       and m_debut < o.minute_fin + _battement(espace, o.espace)
+                       and o.minute_debut < m_fin + _battement(espace, o.espace)]
+            if genants:
+                sortie[espace.id][jour] = genants
+    return sortie
+
+
 def est_disponible(espace: Espace, date_jour: Date, debut, fin, **kwargs) -> bool:
     """Vrai si la plage est libre pour cet espace."""
     return not conflits(espace, date_jour, debut, fin, **kwargs)

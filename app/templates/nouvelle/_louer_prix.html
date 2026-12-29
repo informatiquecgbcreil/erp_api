@@ -1,0 +1,34 @@
+{#- Ce qui se recalcule à chaque changement : les noms, les salles, le prix, les boutons.
+    Chaque morceau porte « data-ni-part » ; ateliers.js les remplace un par un. -#}
+{% from "nouvelle/_choix_salle.html" import les_salles %}
+{% set x = page.prix %}
+{% macro preneurs() %}
+<div class="ni-choix ni-choix--lignes">
+  {% for p in page.preneurs %}<label><input type="radio" name="preneur_id" value="{{ p.id }}"{% if p.ici %} checked{% endif %}><strong>{{ p.nom }}</strong><span>{{ p.detail }}</span></label>{% endfor %}
+  <label><input type="radio" name="preneur_id" value="nouveau"{% if page.v.preneur_id == 'nouveau' %} checked{% endif %}><strong>Quelqu'un de nouveau</strong><span>Une première location</span></label>
+</div>
+{% if page.autres_preneurs %}<p>{{ page.autres_preneurs }} de plus : tapez un nom pour les trouver.</p>{% elif page.v.qui and not page.preneurs %}<p>Personne à ce nom.</p>{% endif %}
+{% endmacro %}
+{% macro salles() %}{% if page.salles %}{{ les_salles(page.salles, page.autres_salles) }}{% else %}<p class="ni-manque">Aucune salle à louer. Dans les réglages des salles, cochez « Mobilisable par un tiers » pour celles que vous louez.</p>{% endif %}{% endmacro %}
+{% macro prix() %}
+{% if x %}
+<div><h2 class="ni-total-seances" data-ni-dire>{{ x.total }}</h2><p class="ni-grande-phrase">{{ x.quoi }}</p></div>
+{% if x.detail %}<dl class="ni-ticket">{% for l in x.detail %}<div><dt>{{ l.nom }}{% if l.note %}<small>{{ l.note }}</small>{% endif %}</dt><dd>{{ l.prix }}</dd></div>{% endfor %}</dl>{% endif %}
+{% if x.gratuite and x.detail %}<p>Rien à payer. Valeur au tarif habituel&nbsp;: {{ x.valeur }}, à montrer dans vos bilans.</p>{% endif %}
+{% if x.caution %}<p>Caution&nbsp;: {{ x.caution }}, rendue à la fin.</p>{% endif %}
+{% for a in x.avertissements %}<p class="ni-manque">{{ a }}</p>{% endfor %}
+<div><h3>Avant de confirmer</h3>
+<ul class="ni-points">{% for p in x.points %}<li{% if not p.ok %} data-attention{% endif %}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="{{ 'M4 13l5 5L20 6' if p.ok else 'M12 4v10M12 19.5v.01' }}"></path></svg><span><strong>{{ p.titre }}</strong>{% if p.suite %}<br>{{ p.suite }}{% endif %}</span></li>{% endfor %}</ul></div>
+{% else %}<h2>Le prix s'affiche ici</h2>{% endif %}
+{% endmacro %}
+{% macro boutons() %}
+{% if page.manque %}<button class="ni-bouton ni-bouton--fort" type="submit" data-ni-valider>Confirmer la location</button><p data-ni-manque>{{ page.manque }}</p>
+{% elif x and x.conflit %}<button class="ni-bouton ni-bouton--fort" type="submit" data-ni-valider>Confirmer la location</button><p data-ni-manque>Choisissez une autre salle ou une autre date.</p>
+{% else %}
+{% if x and x.bloque %}<p><strong>Un point empêche de confirmer.</strong> La salle peut être gardée en option en attendant.</p>
+{% else %}<button class="ni-bouton ni-bouton--fort" type="submit" data-ni-valider>Confirmer la location</button>{% endif %}
+<button class="ni-bouton" type="submit" name="poser_option" value="1" data-ni-valider>Garder en option jusqu'au {{ page.option }}</button>
+<p>Une option bloque la salle. Sans réponse à cette date, elle se libère toute seule.</p>
+{% endif %}
+{% endmacro %}
+<div data-ni-part="preneurs">{{ preneurs() }}</div><div data-ni-part="salles">{{ salles() }}</div><div data-ni-part="prix">{{ prix() }}</div><div data-ni-part="bouton">{{ boutons() }}</div>

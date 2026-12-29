@@ -264,6 +264,13 @@ class InstanceSettings(db.Model):
     sauvegarde_conservation_lots = db.Column(db.Integer, nullable=True)
     sauvegarde_alerte_jours = db.Column(db.Integer, nullable=True)
 
+    # Vacances scolaires saisies par le centre (app/services/vacances.py) :
+    # les séances en série les sautent. NULL = aucune date connue.
+    vacances_scolaires_json = db.Column(db.Text, nullable=True)
+    # Refuser de confirmer une location sans attestation d'assurance ? NULL =
+    # non : l'attestation peut arriver le jour de la remise des clés.
+    location_assurance_exigee = db.Column(db.Boolean, nullable=True)
+
     # Territoire du centre (app/services/territoire.py) : ville siège, QPV
     # suivis à part dans les bilans et quartiers distingués à l'intérieur de
     # leur QPV (une valeur par ligne), point où centrer la carte.

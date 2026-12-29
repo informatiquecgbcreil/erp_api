@@ -74,6 +74,34 @@
       </div>
     </div>
 
+    <h3 id="vacances" style="margin-bottom:0;">Vacances scolaires</h3>
+    <p class="muted" style="margin-top:0;">À remplir une fois par an. Les séances créées en série sautent ces jours, comme les jours fériés (ceux-là, l'application les connaît). Indiquez le premier et le dernier jour <strong>sans séance</strong>. Pour enlever une ligne, videz ses deux dates.</p>
+    {% for v in vacances + [none] * lignes_vacances %}
+    <div class="row" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);">
+      <div>
+        <label for="inst_vac_nom_{{ loop.index }}">Nom</label>
+        <input id="inst_vac_nom_{{ loop.index }}" class="in" name="vacances_nom" maxlength="60" value="{{ v.nom if v else '' }}"{% if not v %} placeholder="Ex : Vacances d'hiver"{% endif %}>
+      </div>
+      <div>
+        <label for="inst_vac_du_{{ loop.index }}">Du</label>
+        <input id="inst_vac_du_{{ loop.index }}" class="in" type="date" name="vacances_du" value="{{ v.du.isoformat() if v else '' }}">
+      </div>
+      <div>
+        <label for="inst_vac_au_{{ loop.index }}">Au</label>
+        <input id="inst_vac_au_{{ loop.index }}" class="in" type="date" name="vacances_au" value="{{ v.au.isoformat() if v else '' }}">
+      </div>
+    </div>
+    {% endfor %}
+
+    <h3 id="locations" style="margin-bottom:0;">Location des salles</h3>
+    <div>
+      <label style="display:flex; gap:8px; align-items:center;">
+        <input type="checkbox" name="location_assurance_exigee" value="1"{% if settings.location_assurance_exigee %} checked{% endif %}>
+        Refuser de confirmer une location tant que l'attestation d'assurance n'est pas là
+      </label>
+      <div class="muted">Case vide, la location se confirme quand même : l'application rappelle de demander l'attestation avant de remettre les clés.</div>
+    </div>
+
     <h3 style="margin-bottom:0;">URL publique</h3>
     <div>
       <label for="inst_public_base_url">URL publique de l'application</label>

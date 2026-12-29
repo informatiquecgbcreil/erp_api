@@ -303,6 +303,12 @@ def contrat(reservation: Reservation, nom_structure: str = "") -> Document:
             + (f" (référence : {preneur.assurance_reference})" if preneur.assurance_reference else "")
             + "."
         ))
+        derniere = max((o.date_jour for o in reservation.occupations), default=None)
+        if derniere and not preneur.assurance_ok(derniere):
+            _paragraphe(doc, (
+                "ATTENTION : cette attestation expire avant la fin de la mise à disposition. "
+                "Une attestation à jour doit être fournie avant toute remise de clés."
+            ))
     else:
         _paragraphe(doc, (
             "ATTENTION : aucune attestation d'assurance en responsabilité civile "

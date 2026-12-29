@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_atelier_dates.html" as calcul with context %}
+{% set v, ajout = page.v, page.atelier is not none %}
+{% block title %}{{ 'Ajouter des séances' if ajout else 'Créer un atelier' }}{% endblock %}
+{% macro puces(nom, choix, coches, genre="checkbox") %}{% for code, libelle in choix %}<label><input type="{{ genre }}" name="{{ nom }}" value="{{ code }}"{% if code in coches %} checked{% endif %}>{{ libelle }}</label>{% endfor %}{% endmacro %}
+{% block body %}
+<div class="ni-page ni-atelier">
+  <header>
+    <a class="ni-lien" href="{{ page.retour }}">{{ "Retour à l'atelier" if ajout else 'Retour aux séances' }}</a>
+    <div class="ni-tete"><div><h1>{{ 'Ajouter des séances' if ajout else 'Créer un atelier' }}</h1>{% if ajout %}<p>{{ page.atelier.nom }}</p>{% endif %}</div></div>
+  </header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur" role="alert">{{ page.probleme }}</p>{% endif %}
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <form class="ni-atelier__cadre" method="post" action="{{ page.envoi }}" data-ni-suivi="{{ page.suivi }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple">
+    <div class="ni-colonne">
+      {% if not ajout %}
+      <input type="hidden" name="is_active" value="1">
+      <section class="ni-bloc" aria-labelledby="ni-quel">
+        <h2 id="ni-quel">Quel atelier&nbsp;?</h2>
+        <div class="ni-champs"><label>Nom<input name="nom" maxlength="200" required autocomplete="off" value="{{ v.nom or '' }}"></label></div>
+        {% if page.secteur_a_choisir and page.secteurs %}
+        <div class="ni-champs"><label>Secteur<select name="secteur" required><option value="">Choisir</option>{% for s in page.secteurs %}<option{% if s == page.secteur %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
+        {% endif %}
+        <fieldset class="ni-groupe"><legend class="sr-only">Comment se passe-t-il&nbsp;?</legend><div class="ni-choix ni-choix--large">
+          {{ puces("type_atelier", [("COLLECTIF", "En groupe"), ("INDIVIDUEL_MENSUEL", "En rendez-vous")], [v.type_atelier or "COLLECTIF"], "radio") }}</div></fieldset>
+        <fieldset class="ni-groupe"><legend>Pour qui&nbsp;?</legend><div class="ni-choix ni-choix--mots">{{ puces("types_public", page.types_public, page.publics) }}</div></fieldset>
+      </section>
+      {% endif %}
+      <section class="ni-bloc ni-si-groupe" aria-labelledby="ni-quand">
+        <h2 id="ni-quand">Quand&nbsp;?</h2>
+        <fieldset class="ni-groupe ni-si-plusieurs"><legend class="sr-only">Quels jours&nbsp;?</legend><div class="ni-choix ni-choix--jours">{{ puces("weekday", page.jours, page.jours_coches) }}</div></fieldset>
+        <div class="ni-champs ni-champs--serres">
+          <label><span class="ni-si-plusieurs">À partir du</span><span class="ni-si-une">Quel jour&nbsp;?</span><input type="date" name="date_debut" value="{{ v.date_debut or '' }}"></label>
+          <label>De<input type="time" name="heure_debut" value="{{ v.heure_debut or '' }}"></label>
+          <label>À<input type="time" name="heure_fin" value="{{ v.heure_fin or '' }}"></label>
+        </div>
+        <fieldset class="ni-groupe"><legend>Jusqu'à quand&nbsp;?</legend>
+          <div class="ni-choix ni-choix--mots" data-ni-part="fins">{{ calcul.fins() }}</div></fieldset>
+        <div class="ni-champs ni-si-date"><label>Dernière date<input type="date" name="date_fin" value="{{ v.date_fin or '' }}"></label></div>
+        <fieldset class="ni-groupe ni-si-plusieurs"><legend>Pas de séance pendant</legend><div class="ni-choix ni-choix--large">
+          <label><input type="checkbox" name="sauter_feries" value="1"{% if v.sauter_feries == '1' %} checked{% endif %}>Jours fériés</label>
+          <label><input type="checkbox" name="sauter_vacances" value="1"{% if v.sauter_vacances == '1' %} checked{% endif %}>Vacances scolaires</label></div>
+          <p class="ni-note">{% if page.vacances_connues %}{{ page.vacances_connues }}{% else %}Les vacances scolaires ne sont pas encore enregistrées.{% endif %}{% if can('admin:rbac') %} <a class="ni-lien" href="{{ url_for('admin.instance_settings') }}#vacances">{{ 'Les compléter' if page.vacances_connues else 'Les enregistrer' }}</a>{% elif not page.vacances_connues %} La direction peut le faire, une fois par an.{% endif %}</p></fieldset>
+      </section>
+      <section class="ni-bloc ni-si-groupe" aria-labelledby="ni-ou"><h2 id="ni-ou">Où, et pour combien&nbsp;?</h2>
+        <div class="ni-champs ni-champs--serres"><label>Nombre de places<input name="{{ 'capacite' if ajout else 'capacite_defaut' }}" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" value="{{ (v.capacite if ajout else v.capacite_defaut) or '' }}"></label></div>
+        <div data-ni-part="salles">{{ calcul.salles() }}</div></section>
+      <details class="ni-creer ni-bloc--trait"{% if page.plus %} open{% endif %}><summary>Compléter maintenant&nbsp;: {{ 'secteur, matériel' if ajout else 'secteur, description, matériel, feuille de présence' }}</summary>
+        <div class="ni-champs">
+          {% if ajout and page.atelier.secteur %}{% set imputation = v.secteur_impute or page.atelier.secteur %}
+          <label>Secteur qui compte ces séances<select name="secteur_impute">{% for s in page.secteurs_imputation %}<option{% if s == imputation %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+          {% elif not page.secteur_a_choisir and page.secteurs %}
+          <label>Secteur<select name="secteur">{% for s in page.secteurs %}<option{% if s == page.secteur %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+          {% endif %}
+          {% if not ajout %}
+          <label>Description<input name="description" value="{{ v.description or '' }}"></label>
+          <label class="ni-si-groupe">Feuille de présence<select name="modele_emargement_collectif_key"><option value="">Modèle habituel</option>{% for cle, nom in page.modeles.emargement_collectif_options %}<option value="{{ cle }}"{% if v.modele_emargement_collectif_key == cle %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label>
+          {% endif %}
+          {% for m in page.materiels %}<label class="ni-si-groupe">{{ m.nom }}, combien à chaque séance&nbsp;?<input name="quantite_{{ m.id }}" inputmode="numeric" pattern="[0-9]*" value="{{ v['quantite_' ~ m.id] or '' }}"></label>{% endfor %}
+        </div>
+        {% if not ajout %}<label class="ni-bascule">Ouvert à tous les secteurs<input type="checkbox" name="est_intersecteur" value="1"{% if v.est_intersecteur == '1' %} checked{% endif %}></label>{% endif %}
+      </details>
+    </div>
+    <aside class="ni-apercu" aria-label="Les séances">
+      <div class="ni-bloc" data-ni-part="dates">{{ calcul.dates() }}</div>
+      <button class="ni-bouton" type="submit" formaction="{{ page.suivi }}" formnovalidate data-ni-sans-js>Voir les dates</button>
+      <div class="ni-bloc" data-ni-part="bouton">{{ calcul.bouton() }}</div>
+    </aside>
+  </form>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  <ul class="ni-suites"><li><a class="ni-lien" href="{{ page.complet }}">Écran complet</a></li></ul>
+</div>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270105') }}" defer></script>
+{% endblock %}

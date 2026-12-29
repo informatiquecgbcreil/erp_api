@@ -28,6 +28,7 @@ from . import bp
 from .services.emargement_models import (
     encode_storage_value,
 )
+from app.nouvelle_interface import ateliers as simple
 from app.utils.delete_guard import commit_delete
 from app.services.types_public import (
     LIBELLES as LIBELLES_TYPES_PUBLIC,
@@ -139,6 +140,14 @@ def atelier_new():
         flash("Aucun secteur n'est associé à votre compte.", "warning")
         return redirect(url_for("activite.index"))
 
+    prevues = None
+    if simple.vient_d_ici():
+        prevues = simple.plan(request.form)
+        if prevues["manque"] or not secteur:
+            return simple.montrer_saisie(request.form, probleme=prevues["manque"] or "Choisissez le secteur de l'atelier.")
+    elif request.method == "GET" and simple.saisie_demandee():
+        return simple.montrer_saisie()
+
     if request.method == "POST":
         nom = (request.form.get("nom") or "").strip()
         if not nom or not secteur:
@@ -199,6 +208,13 @@ def atelier_new():
             a.competences = Competence.query.filter(Competence.id.in_(competence_ids)).all()
         db.session.add(a)
         enregistrer_types(a, request.form.getlist("types_public"))
+        if prevues is not None:
+            # L'atelier et ses séances ensemble, ou rien : une panne au milieu
+            # laisserait un atelier vide que la personne croirait complet.
+            a.duree_defaut_minutes = prevues["duree"]
+            simple.creer_seances(a, prevues, request.form)
+            db.session.commit()
+            return redirect(url_for("nouvelle.atelier_cree", atelier_id=a.id))
         db.session.commit()
         flash("L'activité a bien été créée.", "success")
         return redirect(url_for("activite.index"))
@@ -326,6 +342,8 @@ def sessions(atelier_id: int):
     from app.activite.helpers import _atelier_est_accessible
     if not _atelier_est_accessible(atelier):
         return _deny_activity_access()
+    if simple.demandee() and not corbeille:
+        return simple.montrer(atelier)
 
     q = SessionActivite.query.filter_by(atelier_id=atelier.id)
     if corbeille:
@@ -544,6 +562,22 @@ def atelier_restore(atelier_id: int):
     return redirect(url_for("activite.index"))
 
 
+def _qui_prevenir(atelier, seances) -> str:
+    """Annuler ne prévient personne : le dire, avec le nombre d'inscrits concernés."""
+    from app.models import InscriptionActivite
+
+    aujourd_hui = date.today()
+    ids = [s.id for s in seances if (s.rdv_date or s.date_session or aujourd_hui) >= aujourd_hui]
+    if not ids:
+        return ""
+    nb = db.session.query(db.func.count(db.distinct(InscriptionActivite.participant_id))).filter(
+        InscriptionActivite.atelier_id == atelier.id, InscriptionActivite.statut == "inscrit",
+        db.or_(InscriptionActivite.session_id.is_(None), InscriptionActivite.session_id.in_(ids))).scalar()
+    if not nb:
+        return ""
+    return " Pensez à prévenir la personne inscrite." if nb == 1 else f" Pensez à prévenir les {nb} inscrits."
+
+
 @bp.route("/atelier/<int:atelier_id>/sessions/actions", methods=["POST"])
 @login_required
 def sessions_actions(atelier_id: int):
@@ -616,6 +650,7 @@ def sessions_actions(atelier_id: int):
             flash(
                 f"{len(touchees)} séance(s) annulée(s). Elles restent visibles avec leur "
                 "trace, sortent des statistiques et de l'agenda, et libèrent leur salle."
+                + _qui_prevenir(atelier, touchees)
                 if touchees else "Ces séances étaient déjà annulées.",
                 "success" if touchees else "info",
             )

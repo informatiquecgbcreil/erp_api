@@ -32,18 +32,24 @@ def demande() -> bool:
     return active() and request.args.get("vue") != "complete"
 
 
+#: Les écrans complets qui se rechargent après chaque geste, et la fin de leur adresse.
+ECRANS_COMPLETS = {FEUILLE: "/emargement?", "activite.sessions": "/sessions?",
+                   "salles.planning": "/planning?", "salles.reservations": "/reservations?"}
+
+
 def garder_la_feuille_complete(endpoint, values) -> None:
     """Qui travaille sur la feuille complète y revient après chaque enregistrement.
 
     Une trentaine de liens et de redirections y mènent : la règle est posée ici
     une fois, plutôt que recopiée dans chacun.
     """
-    if endpoint != FEUILLE or "vue" in values or not request:
+    bout = ECRANS_COMPLETS.get(endpoint)
+    if not bout or "vue" in values or not request:
         return
-    ici = request.endpoint == FEUILLE and request.args.get("vue") == "complete"
+    ici = request.endpoint == endpoint and request.args.get("vue") == "complete"
     # Un formulaire de la feuille (kiosque, documents, signature à distance…)
     # envoyé à une autre adresse. Les liens simples, eux, ouvrent l'appel.
-    apres = request.method == "POST" and "/emargement?" in (request.referrer or "") \
+    apres = request.method == "POST" and bout in (request.referrer or "") \
         and "vue=complete" in request.referrer
     if ici or apres:
         values["vue"] = "complete"

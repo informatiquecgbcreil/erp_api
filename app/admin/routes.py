@@ -721,6 +721,13 @@ def instance_settings():
             flash("Adresse expéditeur SMTP requise.", "danger")
             return redirect(url_for("admin.instance_settings"))
 
+        from app.services import vacances
+
+        periodes, probleme_vacances = vacances.depuis_formulaire(request.form)
+        if probleme_vacances:
+            flash(f"{probleme_vacances} Rien n'est enregistré.", "danger")
+            return redirect(url_for("admin.instance_settings") + "#vacances")
+
         if not row.id:
             db.session.add(row)
 
@@ -757,6 +764,11 @@ def instance_settings():
 
         from app.services import territoire as territoire_service
 
+        # Un envoi sans ces champs (ancien onglet resté ouvert) ne doit rien effacer.
+        if "vacances_du" in request.form:
+            row.vacances_scolaires_json = vacances.ecrire(periodes)
+            row.location_assurance_exigee = request.form.get("location_assurance_exigee") == "1"
+
         avertissement_carte = territoire_service.enregistrer(
             row,
             ville=request.form.get("territoire_ville"),
@@ -767,6 +779,7 @@ def instance_settings():
 
         db.session.commit()
         territoire_service.oublier()
+        vacances.oublier()
         flash("Paramètres de votre structure enregistrés ✅", "success")
         if avertissement_carte:
             flash(avertissement_carte, "warning")
@@ -774,11 +787,14 @@ def instance_settings():
 
     from app.models import Quartier
     from app.services.territoire import depuis_reglages, qpv_deja_saisis
+    from app.services.vacances import LIGNES_VIDES, a_montrer
 
     terr = depuis_reglages(row if row.id else None)
     return render_template(
         "admin_instance.html",
         settings=row,
+        vacances=a_montrer(row.vacances_scolaires_json),
+        lignes_vacances=LIGNES_VIDES,
         territoire=terr,
         qpv_deja_saisis=qpv_deja_saisis(),
         # Un quartier homonyme d'une autre commune n'est plus compté dans la

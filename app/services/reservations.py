@@ -21,6 +21,7 @@ from app.models import (
 )
 from app.services.salles import SalleErreur, conflits, message_conflit, normaliser_plage
 from app.services.tarifs_salles import calculer_pour_reservation
+from app.services.vacances import assurance_exigee
 
 #: Garde-fou de saisie : au-delà, c'est une erreur de date, pas une
 #: location. Une association qui vient toutes les semaines pendant deux ans
@@ -204,24 +205,27 @@ def controles(reservation: Reservation) -> list[dict]:
         alerte = espace.site.alerte_sous_location
         if alerte:
             niveau = "bloquant" if espace.site.regime_sous_location == "interdite" else "alerte"
-            resultats.append({"niveau": niveau, "message": alerte})
+            resultats.append({"cle": "droit", "niveau": niveau, "message": alerte})
 
-    # 2. L'assurance du preneur : pas d'attestation valide, pas de clés.
-    if preneur is not None:
-        if not preneur.assurance_rc_fin:
-            resultats.append({
-                "niveau": "bloquant",
-                "message": "Aucune attestation de responsabilité civile enregistrée pour ce preneur.",
-            })
-        elif not preneur.assurance_ok(derniere):
-            resultats.append({
-                "niveau": "bloquant",
-                "message": (
-                    f"L'attestation d'assurance expire le "
-                    f"{preneur.assurance_rc_fin.strftime('%d/%m/%Y')}, avant la fin de la mise à "
-                    f"disposition ({derniere.strftime('%d/%m/%Y')})."
-                ),
-            })
+    # 2. L'assurance du preneur : pas d'attestation valide, pas de clés. Elle
+    # n'empêche plus de confirmer : beaucoup l'apportent le jour même. Un centre
+    # qui la veut d'abord coche la case dans ses réglages.
+    if preneur is not None and not preneur.assurance_ok(derniere):
+        exigee = assurance_exigee()
+        if preneur.assurance_rc_fin:
+            message = (
+                f"L'attestation d'assurance expire le "
+                f"{preneur.assurance_rc_fin.strftime('%d/%m/%Y')}, avant la fin de la mise à "
+                f"disposition ({derniere.strftime('%d/%m/%Y')})."
+            )
+        else:
+            message = "Aucune attestation de responsabilité civile enregistrée pour ce preneur."
+        resultats.append({
+            "cle": "assurance",
+            "niveau": "bloquant" if exigee else "alerte",
+            "message": message if exigee
+            else f"{message} À recevoir au plus tard le jour de la remise des clés.",
+        })
 
     # 3. La salle est-elle louable, et assez grande ?
     if espace is not None:
@@ -235,6 +239,7 @@ def controles(reservation: Reservation) -> list[dict]:
         effectif = reservation.effectif
         if effectif and espace.capacite_reglementaire and effectif > espace.capacite_reglementaire:
             resultats.append({
+                "cle": "places",
                 "niveau": "bloquant",
                 "message": (
                     f"Effectif annoncé ({effectif}) supérieur à la capacité réglementaire "
@@ -243,6 +248,7 @@ def controles(reservation: Reservation) -> list[dict]:
             })
         elif effectif and espace.capacite_affichee and effectif > espace.capacite_affichee:
             resultats.append({
+                "cle": "places",
                 "niveau": "alerte",
                 "message": f"Effectif annoncé ({effectif}) au-dessus de la capacité d'usage "
                            f"({espace.capacite_affichee}).",
@@ -264,6 +270,7 @@ def controles(reservation: Reservation) -> list[dict]:
                 genes.append(message_conflit(trouves[0], espace))
         if genes:
             resultats.append({
+                "cle": "conflit",
                 "niveau": "bloquant",
                 "message": f"{len(genes)} date(s) en conflit. Première : {genes[0]}",
             })

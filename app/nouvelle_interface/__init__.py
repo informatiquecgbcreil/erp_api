@@ -12,6 +12,9 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 - ``inscriptions`` : les inscriptions de l'année et le guichet ;
 - ``paiements`` : qui doit payer, et l'encaissement ;
 - ``caisse`` : compter la caisse et aller à la banque ;
+- ``ateliers`` : un atelier et ses séances, et toutes ses dates d'un coup ;
+- ``salles`` : trouver une salle libre, voir la semaine ;
+- ``locations`` : louer une salle, et suivre la location jusqu'au bout ;
 - ``routes`` : les pages et le bouton d'essai.
 """
 from __future__ import annotations

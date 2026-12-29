@@ -487,8 +487,7 @@ def test_une_gratuite_ne_se_facture_pas(admin_client, app, bail):
 
 def test_le_contrat_refuse_de_sortir_si_un_controle_bloque(admin_client, app, bail):
     with app.app_context():
-        db.session.get(Preneur, bail["preneur"]).assurance_rc_fin = None
-        r = _reservation(bail)
+        r = _reservation(bail, gratuite=True, motif_gratuite="")
         rid = r.id
         db.session.commit()
 
@@ -497,9 +496,16 @@ def test_le_contrat_refuse_de_sortir_si_un_controle_bloque(admin_client, app, ba
     )
     assert "non édité" in reponse.get_data(as_text=True)
 
+
+def test_le_contrat_sort_sans_assurance_et_la_reclame(app, bail):
+    """L'attestation périmée avant la fin se dit aussi dans le contrat."""
     with app.app_context():
-        db.session.get(Preneur, bail["preneur"]).assurance_rc_fin = date(2030, 12, 31)
-        db.session.commit()
+        preneur = db.session.get(Preneur, bail["preneur"])
+        r = _reservation(bail)
+        preneur.assurance_rc_fin = r.occupations[-1].date_jour - timedelta(days=1)
+        db.session.flush()
+        assert "expire avant la fin de la mise à disposition" in _texte(docs.contrat(r, ""))
+        db.session.rollback()
 
 
 def test_genre_de_document_inconnu_renvoie_404(admin_client, app, bail):

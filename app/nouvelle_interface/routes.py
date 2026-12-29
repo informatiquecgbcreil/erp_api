@@ -9,12 +9,13 @@ from flask_login import current_user, login_required
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import ORIGINES_A_VALIDER, Participant, PresenceActivite, SessionActivite
+from app.models import ORIGINES_A_VALIDER, AtelierActivite, Participant, PresenceActivite, Reservation, SessionActivite
 from app.nouvelle_interface import accueil as page_accueil
-from app.nouvelle_interface import active, appel, choisir, inscriptions, menu, paiements, personnes
+from app.nouvelle_interface import active, appel, ateliers, choisir, inscriptions, locations, menu, paiements, personnes, salles
 from app.nouvelle_interface import seances as page_seances
 from app.rbac import require_perm
 from app.services import pointage
+from app.services.audit import journaliser
 
 bp = Blueprint("nouvelle", __name__)
 bp.app_url_defaults(appel.garder_la_feuille_complete)
@@ -212,6 +213,106 @@ def appel_ajouter(session_id: int):
     except SQLAlchemyError:
         return _repondre(s, f"La fiche de {nom} est créée, mais sa présence n'est pas notée. Réessayez.", erreur=True)
     return _repondre(s, f"{nom} : fiche créée, présence notée.", ancre=f"#p-{fiche.id}")
+
+
+# -------------------------------------------------- ateliers et leurs séances
+
+def _atelier_ou_refus(atelier_id: int) -> AtelierActivite:
+    from app.activite.helpers import _atelier_est_accessible
+
+    a = db.get_or_404(AtelierActivite, atelier_id)
+    if a.is_deleted:
+        abort(404)
+    if not _atelier_est_accessible(a):
+        abort(403)
+    return a
+
+
+@bp.post("/ateliers/dates")
+@login_required
+@require_perm("ateliers:edit")
+def atelier_dates():
+    """Les dates et les salles, relues à chaque changement du formulaire. N'écrit rien."""
+    numero = request.args.get("atelier_id", type=int)
+    atelier = _atelier_ou_refus(numero) if numero else None
+    if request.headers.get("X-Appel"):
+        return render_template("nouvelle/_atelier_dates.html", page=ateliers.page_saisie(request.form, atelier))
+    return ateliers.montrer_saisie(request.form, atelier)
+
+
+@bp.get("/ateliers/<int:atelier_id>/cree")
+@login_required
+@require_perm("ateliers:edit")
+def atelier_cree(atelier_id: int):
+    """Ce qui vient d'être créé, et la suite : inscrire, ouvrir, ou recommencer."""
+    a = _atelier_ou_refus(atelier_id)
+    if not active():
+        return redirect(url_for("activite.sessions", atelier_id=a.id))
+    return render_template("nouvelle/atelier_cree.html", f=ateliers.page_creee(a))
+
+
+@bp.post("/salles/libres")
+@login_required
+@require_perm("salles:view")
+def salles_libres():
+    """« Il vous faut une salle ? », relu à chaque changement. N'écrit rien."""
+    from app.salles.routes import _site_courant
+
+    site = _site_courant(request.form.get("site_id", type=int))
+    if site is None:
+        abort(404)
+    if request.headers.get("X-Appel"):
+        return render_template("nouvelle/_salles_libres.html", page={"trouver": salles.recherche(request.form, site)})
+    return salles.montrer(site, v=request.form)
+
+
+# ------------------------------------------------------------ les locations
+
+@bp.post("/locations/prix")
+@login_required
+@require_perm("locations:edit")
+def location_prix():
+    """Le prix, les salles libres et les points à vérifier, relus à chaque changement. N'écrit rien."""
+    if request.headers.get("X-Appel"):
+        return render_template("nouvelle/_louer_prix.html", page=locations.page_saisie(request.form))
+    return locations.montrer_saisie(request.form)
+
+
+@bp.post("/locations/<int:reservation_id>/etape")
+@login_required
+@require_perm("locations:edit")
+def location_etape(reservation_id: int):
+    """Note UNE étape comme faite, sans toucher au reste du dossier."""
+    r = db.get_or_404(Reservation, reservation_id)
+    cle = (request.form.get("etape") or "").strip()
+    try:
+        message = locations.avancer(r, cle, request.form)
+        locations.clore_si_fini(r)
+    except locations.Refus as refus:
+        db.session.rollback()
+        flash(str(refus), "danger")
+    else:
+        db.session.commit()
+        journaliser("salles.reservation_etape", cible=r.reference, details={"etape": cle})
+        flash(message, "success")
+    return redirect(url_for(locations.LISTE, i=reservation_id))
+
+
+@bp.post("/locations/<int:reservation_id>/deplacer")
+@login_required
+@require_perm("locations:edit")
+def location_deplacer(reservation_id: int):
+    r = db.get_or_404(Reservation, reservation_id)
+    try:
+        messages = locations.deplacer(r, request.form)
+    except locations.Refus as refus:
+        db.session.rollback()
+        flash(str(refus), "danger")
+    else:
+        db.session.commit()
+        journaliser("salles.reservation_deplacee", cible=r.reference)
+        flash(" ".join(messages), "success")
+    return redirect(url_for(locations.LISTE, i=reservation_id))
 
 
 # ------------------------------------------------------------- les personnes

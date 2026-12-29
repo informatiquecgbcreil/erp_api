@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block title %}Atelier créé{% endblock %}
+{% block body %}
+<div class="ni-page">
+  <section class="ni-suite" role="status">
+    <h1>{{ f.phrase }}</h1><p>{{ f.detail }}</p>
+    <div class="ni-gestes">
+      <a class="ni-bouton ni-bouton--fort" href="{{ f.ajouter_rdv if f.rdv else f.atelier }}">{{ 'Ajouter un rendez-vous' if f.rdv else "Ouvrir l'atelier" }}</a>
+      {% if f.rdv %}<a class="ni-bouton" href="{{ f.atelier }}">Ouvrir l'atelier</a>{% elif f.inscrire %}<a class="ni-bouton" href="{{ f.inscrire }}">Inscrire quelqu'un</a>{% endif %}
+      <a class="ni-bouton" href="{{ url_for('activite.atelier_new') }}">Créer un autre atelier</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

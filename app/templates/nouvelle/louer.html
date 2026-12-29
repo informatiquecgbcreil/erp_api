@@ -1,0 +1,77 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_louer_prix.html" as calcul with context %}
+{% set v = page.v %}
+{% block title %}Louer une salle{% endblock %}
+{% block body %}
+<div class="ni-page ni-louer">
+  <header>
+    <a class="ni-lien" href="{{ url_for('salles.reservations') }}">Retour aux locations</a>
+    <h1>Louer une salle</h1>
+  </header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur" role="alert">{{ page.probleme }}</p>{% endif %}
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <form class="ni-atelier__cadre" method="post" action="{{ page.envoi }}" data-ni-suivi="{{ page.suivi }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple">
+    <div class="ni-colonne">
+      <section class="ni-bloc" aria-labelledby="ni-qui-loue">
+        <h2 id="ni-qui-loue">Qui loue&nbsp;?</h2>
+        <div class="ni-champs"><label>Chercher un nom<input type="search" name="qui" autocomplete="off" maxlength="80" value="{{ v.qui or '' }}"></label></div>
+        <div data-ni-part="preneurs">{{ calcul.preneurs() }}</div>
+        <div class="ni-bloc ni-si-nouveau">
+          <div class="ni-champs">
+            <label>Nom de l'association ou de la personne<input name="nouveau_nom" maxlength="180" autocomplete="off" value="{{ v.nouveau_nom or '' }}"></label>
+            <label>Téléphone<input name="nouveau_telephone" type="tel" maxlength="60" autocomplete="off" data-ni-libre value="{{ v.nouveau_telephone or '' }}"></label>
+            <label>Adresse e-mail<input name="nouveau_email" type="email" maxlength="180" autocomplete="off" data-ni-libre value="{{ v.nouveau_email or '' }}"></label>
+            <label>Assurance valable jusqu'au, si vous l'avez<input name="nouveau_assurance" type="date" value="{{ v.nouveau_assurance or '' }}"></label>
+          </div>
+          {% if page.categories %}<fieldset class="ni-groupe"><legend>C'est&hellip;</legend><div class="ni-choix ni-choix--large">
+            {% for c in page.categories %}<label><input type="radio" name="nouveau_categorie" value="{{ c.id }}"{% if v.nouveau_categorie == c.id | string %} checked{% endif %}>{{ c.libelle }}</label>{% endfor %}</div></fieldset>{% endif %}
+        </div>
+      </section>
+      <section class="ni-bloc" aria-labelledby="ni-quelle">
+        <h2 id="ni-quelle">Quelle salle, et quand&nbsp;?</h2>
+        <div class="ni-champs ni-champs--serres">
+          <label>Date<input type="date" name="date_debut" value="{{ v.date_debut or '' }}"></label>
+          <label>Personnes<input name="effectif" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" value="{{ v.effectif or '' }}"></label>
+        </div>
+        <fieldset class="ni-groupe"><legend class="sr-only">Quel moment&nbsp;?</legend><div class="ni-choix ni-choix--moments">
+          {% for cle, nom, plage in page.moments %}<label><input type="radio" name="moment" value="{{ cle }}"{% if page.moment == cle %} checked{% endif %}>{{ nom }}<span>{{ plage }}</span></label>{% endfor %}
+          <label><input type="radio" name="moment" value="heures"{% if page.moment == 'heures' %} checked{% endif %}>D'autres heures</label></div></fieldset>
+        <div class="ni-champs ni-champs--serres ni-si-heures">
+          <label>De<input type="time" name="heure_debut" value="{{ v.heure_debut or '' }}"></label>
+          <label>À<input type="time" name="heure_fin" value="{{ v.heure_fin or '' }}"></label>
+        </div>
+        <div data-ni-part="salles">{{ calcul.salles() }}</div>
+        <div class="ni-champs"><label>Pour quoi faire&nbsp;?<input name="titre" maxlength="200" autocomplete="off" data-ni-libre value="{{ v.titre or '' }}"></label></div>
+      </section>
+      <section class="ni-bloc" aria-labelledby="ni-en-plus"><h2 id="ni-en-plus">En plus</h2>
+        {% if page.catalogue %}<div class="ni-choix ni-choix--lignes">{% for p in page.catalogue %}<label><input type="checkbox" name="prestation_{{ p.id }}" value="1"{% if v['prestation_' ~ p.id] %} checked{% endif %}><strong>{{ p.nom }}</strong><span>{{ p.prix }}</span></label>{% endfor %}</div>{% endif %}
+        <div class="ni-champs ni-champs--serres"><label>Caution, en euros<input name="caution_montant" inputmode="decimal" autocomplete="off" data-money-input value="{{ v.caution_montant or '' }}"></label></div></section>
+      <details class="ni-creer ni-bloc--trait"{% if page.plus %} open{% endif %}><summary>Plusieurs dates, gratuité, acompte, conditions particulières</summary>
+        <div class="ni-bloc">
+          <div class="ni-champs ni-champs--serres"><label>Dernière date, si la location se répète<input type="date" name="date_fin" value="{{ v.date_fin or '' }}"></label></div>
+          <fieldset class="ni-groupe ni-si-repete"><legend>Quels jours&nbsp;?</legend><div class="ni-choix ni-choix--jours">{% for code, nom in page.jours %}<label><input type="checkbox" name="jour_semaine" value="{{ code }}"{% if code in page.jours_coches %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div></fieldset>
+          <label class="ni-bascule">Sauter les jours fériés<input type="checkbox" name="sauter_feries" value="1"{% if page.sauter_feries %} checked{% endif %}></label>
+          <label class="ni-bascule">Mise à disposition gratuite<input type="checkbox" name="gratuite" value="1"{% if v.gratuite == '1' %} checked{% endif %}></label>
+          <div class="ni-champs">
+            <label class="ni-si-gratuite">Pourquoi gratuit&nbsp;?<input name="motif_gratuite" maxlength="255" autocomplete="off" value="{{ v.motif_gratuite or '' }}"></label>
+            <label>Acompte demandé, en euros<input name="acompte_montant" inputmode="decimal" autocomplete="off" data-money-input value="{{ v.acompte_montant or '' }}"></label>
+            <label>Option valable jusqu'au<input type="date" name="option_expire_le" value="{{ v.option_expire_le or '' }}"></label>
+            <label>Qui suit cette location, chez vous<input name="referent" maxlength="180" autocomplete="off" data-ni-libre value="{{ v.referent or '' }}"></label>
+            <label>Conditions particulières<input name="conditions_particulieres" autocomplete="off" data-ni-libre value="{{ v.conditions_particulieres or '' }}"></label>
+          </div>
+        </div>
+      </details>
+    </div>
+    <aside class="ni-apercu" aria-label="Le prix">
+      <div class="ni-bloc" data-ni-part="prix">{{ calcul.prix() }}</div>
+      <button class="ni-bouton" type="submit" formaction="{{ page.suivi }}" formnovalidate data-ni-sans-js>Voir le prix</button>
+      <div class="ni-bloc" data-ni-part="bouton">{{ calcul.boutons() }}</div>
+    </aside>
+  </form>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  <ul class="ni-suites"><li><a class="ni-lien" href="{{ url_for('salles.reservation_nouvelle', vue='complete') }}">Écran complet</a></li></ul>
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270105') }}" defer></script>
+{% endblock %}

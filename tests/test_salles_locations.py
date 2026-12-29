@@ -15,6 +15,7 @@ from app.extensions import db
 from app.models import (
     CategoriePreneur,
     Espace,
+    InstanceSettings,
     MajorationSalle,
     Occupation,
     PrestationSalle,
@@ -480,7 +481,37 @@ def test_une_reservation_confirmee_nexpire_jamais(app, loc):
 # Contrôles avant de s'engager
 # ---------------------------------------------------------------------------
 
-def test_assurance_absente_bloque_la_confirmation(app, loc):
+@pytest.fixture
+def assurance_exigee(app):
+    """Le réglage d'un centre qui veut l'attestation avant de confirmer."""
+    def poser(valeur):
+        with app.app_context():
+            reglages = InstanceSettings.query.first() or InstanceSettings()
+            reglages.location_assurance_exigee = valeur
+            db.session.add(reglages)
+            db.session.commit()
+    poser(True)
+    yield
+    poser(None)
+
+
+def test_assurance_absente_se_reclame_sans_bloquer(app, loc):
+    """Règle du 29/12/2026 : l'attestation peut arriver le jour de la remise des clés."""
+    with app.app_context():
+        preneur = db.session.get(Preneur, loc["preneur"])
+        r = _reservation(loc)
+        appliquer_dates(r, [JEUDI], "09:00", "13:00")
+        for fin in (None, JEUDI - timedelta(days=1)):
+            preneur.assurance_rc_fin = fin
+            db.session.commit()
+            assert bloquants(r) == []
+            rappels = [c["message"] for c in controles(r) if "attestation" in c["message"].lower()]
+            assert len(rappels) == 1 and "au plus tard le jour de la remise des clés" in rappels[0]
+        preneur.assurance_rc_fin = date(2030, 12, 31)
+        db.session.commit()
+
+
+def test_assurance_absente_bloque_si_le_centre_l_exige(app, loc, assurance_exigee):
     with app.app_context():
         preneur = db.session.get(Preneur, loc["preneur"])
         preneur.assurance_rc_fin = None
@@ -495,7 +526,7 @@ def test_assurance_absente_bloque_la_confirmation(app, loc):
         db.session.commit()
 
 
-def test_assurance_expirant_avant_la_fin_bloque(app, loc):
+def test_assurance_expirant_avant_la_fin_bloque_si_le_centre_l_exige(app, loc, assurance_exigee):
     with app.app_context():
         preneur = db.session.get(Preneur, loc["preneur"])
         preneur.assurance_rc_fin = JEUDI - timedelta(days=1)
@@ -621,7 +652,7 @@ def test_parcours_complet_de_reservation(admin_client, app, loc):
     assert "293 B" in page
 
 
-def test_confirmer_refuse_si_un_controle_bloque(admin_client, app, loc):
+def test_confirmer_refuse_si_un_controle_bloque(admin_client, app, loc, assurance_exigee):
     with app.app_context():
         preneur = db.session.get(Preneur, loc["preneur"])
         preneur.assurance_rc_fin = None
@@ -658,9 +689,9 @@ def test_prix_impose_sans_motif_refuse_a_lenregistrement(admin_client, app, loc)
         assert db.session.get(Reservation, rid).montant_manuel is None
 
 
-def test_confirmer_des_la_saisie_passe_par_les_memes_controles(admin_client, app, loc):
-    """Décocher « Poser une option » confirmait sans rien vérifier : une
-    association sans assurance se retrouvait avec une salle réservée ferme."""
+def test_confirmer_des_la_saisie_passe_par_les_memes_controles(admin_client, app, loc, assurance_exigee):
+    """Décocher « Poser une option » confirmait sans rien vérifier : une salle
+    déjà prise, ou un point que le centre exige, passait quand même en ferme."""
     def saisir(titre, jour):
         page = admin_client.post("/salles/reservation/nouvelle", data={
             "preneur_id": str(loc["preneur"]), "espace_id": str(loc["salle"]), "titre": titre,

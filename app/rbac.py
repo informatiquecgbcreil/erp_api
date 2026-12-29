@@ -109,6 +109,7 @@ DEFAULT_PERMS: list[tuple[str, str]] = [
 
     # Salles & espaces
     ("salles:view", "Voir le plan des salles et leur disponibilité"),
+    ("salles:reserver", "Réserver une salle pour une réunion ou une activité, la fermer, libérer une date"),
     ("salles:edit", "Créer / modifier / supprimer les sites et les espaces"),
     ("salles:tarifs", "Gérer la grille tarifaire, les prestations et les majorations"),
     ("locations:view", "Voir les preneurs et les mises à disposition"),
@@ -363,7 +364,7 @@ ROLE_TEMPLATES["accueil"] = {
         "cotisations:view", "cotisations:edit", "caisse:view", "caisse:edit",
         "stats:view", "stats:view_all", "statsimpact:view", "statsimpact:view_all", "bilans:view",
         "questionnaires:view", "questionnaires:edit", "questionnaires:respond", "questionnaires:export",
-        "salles:view", "locations:view", "locations:edit",
+        "salles:view", "salles:reserver", "locations:view", "locations:edit",
         "partenaires:view", "partenaires:edit", "quartiers:view",
         "salarie:espace",
     ],
@@ -433,6 +434,9 @@ PERMS_AUTO_GRANT = {
     # savoir où se déroule une activité, et l'accueil doit pouvoir répondre
     # à « la grande salle est libre jeudi ? » sans demander à personne.
     "salles:view": ("direction", "directrice", "finance", "responsable_secteur", "admin_tech"),
+    # Poser une réunion sur le planning est un geste d'accueil. Séparé de
+    # « salles:edit », qui permet de supprimer un bâtiment et toutes ses salles.
+    "salles:reserver": ("direction", "directrice", "responsable_secteur", "accueil"),
     # La structure du bâtiment, elle, se modifie rarement et par peu de monde.
     "salles:edit": ("direction", "directrice", "responsable_secteur"),
     # La grille des prix engage la structure : direction et finance.
@@ -633,6 +637,10 @@ def bootstrap_rbac() -> None:
 # Tolérance progressive: on accepte des anciens codes encore présents dans les routes/templates
 # le temps de migrer proprement vers les nouveaux codes.
 PERM_EQUIVALENTS: dict[str, set[str]] = {
+    # --- Salles ---
+    # Qui gère les salles les réservait déjà, avant que ce droit existe à part.
+    "salles:reserver": {"salles:reserver", "salles:edit"},
+
     # --- Legacy projets/budget AAP ---
     # Les routes Budget AAP utilisent parfois "projets_edit" (ancien). On accepte le nouveau.
     "projets_edit": {"projets_edit", "projets:edit", "aap:view"},

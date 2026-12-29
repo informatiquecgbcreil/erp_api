@@ -88,6 +88,15 @@
         <input type="checkbox" name="skip_existing" value="1" checked>
         <span>Ne pas recréer une séance s'il en existe déjà une à la même date</span>
       </label>
+      <label class="inline" style="gap:6px; align-items:center; flex-direction:row; flex-wrap:nowrap;">
+        <input type="checkbox" name="sauter_feries" value="1" checked>
+        <span>Pas de séance les jours fériés</span>
+      </label>
+      <label class="inline" style="gap:6px; align-items:center; flex-direction:row; flex-wrap:nowrap;">
+        <input type="checkbox" name="sauter_vacances" value="1" checked>
+        <span>Pas de séance pendant les vacances scolaires
+          <span class="muted">({% if vacances_connues %}dates connues jusqu'au {{ vacances_connues.strftime('%d/%m/%Y') }}{% else %}aucune date enregistrée : la direction les saisit dans « Nom et logo »{% endif %})</span></span>
+      </label>
 
       <div>
         <button class="btn ok" type="submit">📅 Générer les séances</button>

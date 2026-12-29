@@ -1,7 +1,7 @@
 {#- Ce que partagent les écrans d'inscription, de paiement et de caisse. -#}
 
-{% macro onglets(liste) %}{% if liste | length > 1 %}
-<nav class="ni-periodes" aria-label="Paiements"><ul>
+{% macro onglets(liste, nom="Paiements") %}{% if liste | length > 1 %}
+<nav class="ni-periodes" aria-label="{{ nom }}"><ul>
   {% for o in liste %}<li><a href="{{ o.lien }}"{% if o.ici %} aria-current="page"{% endif %}>{{ o.nom }}</a></li>{% endfor %}
 </ul></nav>{% endif %}{% endmacro %}
 

@@ -9,7 +9,7 @@
         <p class="muted" style="margin:0;">{{ espace.chemin }} · {{ espace.type_label }}</p>
       </div>
       <div class="inline" style="gap:8px; flex-wrap:wrap;">
-        {% if can('salles:edit') and espace.reservable %}
+        {% if can('salles:reserver') and espace.reservable %}
           <a class="btn ok" href="{{ url_for('salles.occuper_form', espace_id=espace.id) }}">📌 Occuper</a>
         {% endif %}
         <a class="btn" href="{{ url_for('salles.planning_mensuel', espace_id=espace.id) }}">📅 Son planning</a>
@@ -68,7 +68,7 @@
                 </td>
                 <td class="muted">{{ occ.origine_label }}</td>
                 <td>
-                  {% if can('salles:edit') and not occ.pilotee %}
+                  {% if can('salles:reserver') and not occ.pilotee %}
                     <form method="post" style="display:inline;"
                           action="{{ url_for('salles.occupation_supprimer', occupation_id=occ.id) }}"
                           onsubmit="return confirm('Lever cette occupation ?');">

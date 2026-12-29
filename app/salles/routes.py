@@ -16,6 +16,8 @@ from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
+from app.nouvelle_interface import salles as simple
+from app.nouvelle_interface.accueil import heure, jour_en_toutes_lettres
 from app.models import (
     ORIGINES_MANUELLES,
     ORIGINES_MANUELLES_AIDE,
@@ -545,6 +547,8 @@ def planning():
     jour = _date_arg("semaine") or date.today()
     louables_seulement = request.args.get("louables") == "1"
     donnees = planning_semaine(site.id, jour, louables_seulement=louables_seulement)
+    if simple.demandee():
+        return simple.montrer(site, donnees)
     return render_template(
         "salles/planning_semaine.html",
         site=site, sites=Site.query.filter(Site.actif.is_(True)).order_by(Site.nom).all(),
@@ -610,7 +614,7 @@ def planning_jour():
 
 @bp.route("/blocage", methods=["GET", "POST"])
 @login_required
-@require_perm("salles:edit")
+@require_perm("salles:reserver")
 def blocage_redirection():
     """Ancienne adresse de l'écran, conservée pour les liens déjà partagés.
 
@@ -623,7 +627,7 @@ def blocage_redirection():
 
 @bp.route("/occuper", methods=["GET", "POST"])
 @login_required
-@require_perm("salles:edit")
+@require_perm("salles:reserver")
 def occuper_form():
     """Poser une occupation à la main : « cette salle, ce jour, ce créneau ».
 
@@ -723,6 +727,9 @@ def occuper_form():
                     details={"jours": cree, "titre": titre, "origine": origine})
 
         message = f"« {espace.nom} » occupée sur {cree} jour(s) : {titre}."
+        if _texte("ecran") == "simple":
+            message = (f"C'est réservé : {espace.nom}, {jour_en_toutes_lettres(jour_debut)}, "
+                       f"de {heure(m_debut)} à {heure(m_fin)}.")
         if espace.enfants:
             message += " Les espaces qu'elle contient le sont aussi."
         flash(message, "success")
@@ -740,7 +747,7 @@ def occuper_form():
 
 @bp.route("/occupation/<int:occupation_id>/supprimer", methods=["POST"])
 @login_required
-@require_perm("salles:edit")
+@require_perm("salles:reserver")
 def occupation_supprimer(occupation_id: int):
     """Lever une indisponibilité posée à la main.
 

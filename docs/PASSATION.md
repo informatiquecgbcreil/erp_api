@@ -730,6 +730,29 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
 - **Annuler un dépôt** (`caisse.annuler_depot`) : écriture inverse reliée par
   `origine_id`, jamais d'effacement. Si la caisse a été comptée depuis, les
   espèces ne reviennent pas dans le théorique : le comptage les y a déjà mises.
+- **Ateliers** : mêmes adresses (`activite.sessions`, `atelier_new`,
+  `session_bulk_new`), écran habituel avec `?vue=complete`. Les dates montrées
+  avant de créer viennent de `ateliers.plan`, qui sert aussi à enregistrer :
+  une salle prise se signale, elle n'empêche pas. « Annuler » garde la séance
+  et dit qui prévenir ; rien ne s'efface depuis cet écran.
+- **Vacances scolaires** : saisies par le centre dans « Nom et logo »
+  (`services/vacances.py`), jamais écrites dans le code : elles changent selon
+  l'académie et chaque année. Non saisies, l'écran le dit au lieu de se taire.
+- **Salles** : `salles.planning` ; la recherche (`nouvelle.salles_libres`)
+  n'écrit rien. Trois droits distincts : louer (`locations:edit`), poser
+  une réunion ou une fermeture (`salles:reserver`), modifier les bâtiments et
+  les salles (`salles:edit`, qui vaut aussi le précédent). L'accueil a les deux
+  premiers, pas le troisième.
+- **Louer** : le prix et les points à vérifier affichés avant de confirmer sont
+  ceux des moteurs (`recalculer`, `controles`) appliqués à un brouillon jamais
+  enregistré (`locations.brouillon`). Une salle prise y est refusée d'emblée.
+- **Une location = une prochaine étape** (`locations.etapes`). Noter une étape
+  ne change qu'elle ; les formulaires du dossier complet, eux, remplacent tout
+  leur bloc. Dernière étape faite et date passée : le dossier se range seul.
+  Déplacer une location annule la signature, le contrat portant l'ancienne date.
+- **Assurance du locataire** : réclamée jusqu'à la remise des clés, sans
+  bloquer. Un centre qui la veut avant de confirmer coche la case dans « Nom et
+  logo » (`InstanceSettings.location_assurance_exigee`).
 - **Relances** : reliées par `#<cotisation>` ou `#b<bulletin>` dans le titre du
   rappel. Changer ce titre, c'est perdre la date affichée dans la liste.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
@@ -744,6 +767,10 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_statistiques_navigateur.py`,
 `tests/test_nouvelle_interface_guichet.py`,
 `tests/test_nouvelle_interface_guichet_navigateur.py`,
+`tests/test_nouvelle_interface_ateliers.py`,
+`tests/test_nouvelle_interface_salles.py`,
+`tests/test_nouvelle_interface_locations.py`,
+`tests/test_nouvelle_interface_salles_navigateur.py`,
 `tests/test_nouvelle_interface_caisse.py`.
 
 ### 7.11 Chaque page a sa fiche d'aide
