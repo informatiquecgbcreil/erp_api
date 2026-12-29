@@ -143,6 +143,7 @@ THEMES: list[tuple[str, str, list[Page]]] = [
              "congés absence heures sup"),
         Page("Mes frais kilométriques", "salaries.mes_frais_km", ("salarie:espace",), "voiture km déplacement"),
         Page("Mes documents", "salaries.documents", ("salarie:espace",), "paie contrat coffre"),
+        Page("Changer mon mot de passe", "auth.choisir_mot_de_passe", (), "sécurité connexion code accès"),
     ]),
     ("equipe", "Équipe", [
         Page("Équipe salariée", "main.rh", ("rh:view",), "rh salarié etp"),

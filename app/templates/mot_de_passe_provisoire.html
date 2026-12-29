@@ -1,17 +1,24 @@
 {% extends "layout.html" %}
-{% block title %}Choisir mon mot de passe{% endblock %}
+{% block title %}{{ "Choisir" if provisoire else "Changer" }} mon mot de passe{% endblock %}
 {% block body %}
 <div class="card" style="max-width:640px; margin:0 auto;">
-  <h1>Choisissez votre mot de passe</h1>
-  <p>Celui que l'on vous a donné est provisoire. Choisissez le vôtre&nbsp;: personne d'autre ne le verra.</p>
+  <h1>{{ "Choisissez" if provisoire else "Changer" }} {{ "votre" if provisoire else "mon" }} mot de passe</h1>
+  {% if provisoire %}<p>Celui que l'on vous a donné est provisoire. Choisissez le vôtre&nbsp;: personne d'autre ne le verra.</p>{% endif %}
   <p>Au moins 12 caractères. Trois ou quatre mots à la suite font l'affaire, et se retiennent bien.</p>
   {% if probleme %}<p role="alert"><strong>{{ probleme }}</strong> Rien n'a été enregistré.</p>{% endif %}
   <form method="POST">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {# Pour que le navigateur range le nouveau mot de passe au bon nom. #}
+    <input type="text" name="username" value="{{ current_user.email }}" autocomplete="username" hidden>
+    {% if not provisoire %}
+    <label for="monMdpActuel" style="display:block; margin-bottom:10px;">Votre mot de passe actuel</label>
+    <input name="password_actuel" id="monMdpActuel" type="password" required autofocus autocomplete="current-password">
+    <div class="spacer"></div>
+    {% endif %}
     <div class="row">
       <div>
-        <label for="monMdp" style="display:block; margin-bottom:10px;">Votre mot de passe</label>
-        <input name="password" id="monMdp" type="password" minlength="12" required autofocus autocomplete="new-password">
+        <label for="monMdp" style="display:block; margin-bottom:10px;">{{ "Votre" if provisoire else "Votre nouveau" }} mot de passe</label>
+        <input name="password" id="monMdp" type="password" minlength="12" required{% if provisoire %} autofocus{% endif %} autocomplete="new-password">
       </div>
       <div>
         <label for="monMdp2" style="display:block; margin-bottom:10px;">Le même, une deuxième fois</label>
@@ -19,7 +26,8 @@
       </div>
     </div>
     <div class="spacer"></div>
-    <button class="btn ok" type="submit">C'est mon mot de passe</button>
+    <button class="btn ok" type="submit">{% if provisoire %}C'est mon mot de passe{% else %}Changer mon mot de passe{% endif %}</button>
+    {% if not provisoire %}<p class="muted">Vous avez oublié l'actuel&nbsp;? Déconnectez-vous, puis «&nbsp;Mot de passe oublié&nbsp;», ou demandez-en un nouveau à qui gère les comptes.</p>{% endif %}
   </form>
 </div>
 {% endblock %}

@@ -291,33 +291,66 @@ def password_reset_token(token: str):
 
     return render_template("password_reset_form.html", token=token)
 
+_ESSAIS_MOT_DE_PASSE = None
+
+
+def _limiteur_changement():
+    """Cinq erreurs sur le mot de passe actuel par quart d'heure et par compte :
+    un poste laissé ouvert à l'accueil ne doit pas servir à le deviner."""
+    global _ESSAIS_MOT_DE_PASSE
+    if _ESSAIS_MOT_DE_PASSE is None:
+        from app.utils.limiteur import Limiteur
+        _ESSAIS_MOT_DE_PASSE = Limiteur(maximum=5, fenetre_secondes=900)
+    return _ESSAIS_MOT_DE_PASSE
+
+
+def _refus_du_mot_de_passe_actuel() -> str | None:
+    essais, cle = _limiteur_changement(), str(current_user.id)
+    if essais.depasse(cle):
+        return "Trop d'essais. Réessayez dans un quart d'heure, ou déconnectez-vous et passez par « Mot de passe oublié »."
+    if current_user.check_password(request.form.get("password_actuel") or ""):
+        return None
+    essais.noter(cle)
+    return "Ce n'est pas votre mot de passe actuel."
+
+
 @bp.route("/mon-mot-de-passe", methods=["GET", "POST"])
 @login_required
 def choisir_mot_de_passe():
-    """Première connexion avec un mot de passe provisoire : choisir le sien.
+    """Choisir son mot de passe : à la première connexion, puis quand on veut.
 
-    Celui qu'on a remis en main propre est connu d'au moins deux personnes.
-    Tant qu'il n'est pas remplacé, app/__init__.py ramène ici."""
-    if not current_user.mdp_provisoire:
-        return redirect(url_for("main.dashboard"))
+    Le provisoire remis en main propre est connu d'au moins deux personnes :
+    tant qu'il n'est pas remplacé, app/__init__.py ramène ici. Ensuite, le mot
+    de passe actuel est demandé, sinon un poste laissé ouvert suffirait à
+    prendre le compte de quelqu'un."""
+    provisoire = bool(current_user.mdp_provisoire)
     probleme = None
     if request.method == "POST":
         password = request.form.get("password") or ""
-        if len(password) < MIN_PASSWORD_LENGTH:
+        probleme = None if provisoire else _refus_du_mot_de_passe_actuel()
+        if probleme:
+            pass
+        elif len(password) < MIN_PASSWORD_LENGTH:
             probleme = PASSWORD_REQUIREMENT
         elif password != (request.form.get("password_confirm") or ""):
             probleme = "Les deux mots de passe ne sont pas identiques."
         elif current_user.check_password(password):
-            probleme = "C'est le mot de passe provisoire : choisissez-en un autre, que vous serez seul·e à connaître."
+            probleme = ("C'est le mot de passe provisoire : choisissez-en un autre, que vous serez seul·e à connaître."
+                        if provisoire else "C'est déjà votre mot de passe : choisissez-en un autre.")
         else:
             current_user.set_password(password)
             current_user.mdp_provisoire = False
             db.session.commit()
-            # La session est liée au mot de passe : sans cela, elle se fermerait ici.
+            # La session est liée au mot de passe : sans cela, elle se fermerait
+            # ici. Celles des autres appareils, elles, se ferment : c'est voulu.
             login_user(current_user._get_current_object())
-            flash("C'est enregistré : ce mot de passe n'est connu que de vous.", "success")
+            from app.services.audit import journaliser
+            journaliser("user.password_self", cible=current_user.email)
+            flash("C'est enregistré : ce mot de passe n'est connu que de vous."
+                  + ("" if provisoire else " Sur vos autres appareils, il faudra vous reconnecter."), "success")
             return redirect(url_for("main.dashboard"))
-    return render_template("mot_de_passe_provisoire.html", probleme=probleme), 400 if probleme else 200
+    return (render_template("mot_de_passe_provisoire.html", probleme=probleme, provisoire=provisoire),
+            400 if probleme else 200)
 
 
 @bp.route("/logout", methods=["POST"])

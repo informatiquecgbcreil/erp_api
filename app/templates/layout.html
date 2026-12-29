@@ -953,6 +953,7 @@
               <span class="shell-identite__detail">Rôle : {{ shell_role_libelle }} · Portée : {{ shell_portee }}</span>
             </div>
 
+            <a class="pill" href="{{ url_for('auth.choisir_mot_de_passe') }}" title="Changer mon mot de passe">Mon mot de passe</a>
             <form method="post" action="{{ url_for('auth.logout') }}" class="shell-deconnexion">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="pill" type="submit">Déconnexion</button>
