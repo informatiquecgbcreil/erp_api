@@ -3811,8 +3811,13 @@ class CaisseMouvement(db.Model):
     montant = db.Column(db.Float, nullable=False, default=0.0)
     ecart = db.Column(db.Float, nullable=True)          # comptage uniquement
     nb_cheques = db.Column(db.Integer, nullable=True)   # dépôt de chèques
-    # Comptage pièce par pièce : {"valeur en centimes": quantité}, en JSON.
+    # En JSON. Comptage pièce par pièce : {"valeur en centimes": quantité}.
+    # Annulation d'un dépôt : ["e12", "d3"], les chèques qu'il contenait.
     detail = db.Column(db.Text, nullable=True)
+    # Écriture inverse : le dépôt qu'elle annule (montant négatif). Unique :
+    # un dépôt ne s'annule qu'une fois.
+    origine_id = db.Column(db.Integer, db.ForeignKey("caisse_mouvement.id", ondelete="RESTRICT",
+                                                     name="fk_caisse_mouvement_origine"), nullable=True)
     # Jeton du formulaire : un double envoi ne crée pas deux mouvements.
     jeton = db.Column(db.String(64), nullable=True, unique=True)
     date_mouvement = db.Column(db.Date, nullable=False, index=True)
@@ -3821,10 +3826,16 @@ class CaisseMouvement(db.Model):
     created_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
+    __table_args__ = (db.Index("uq_caisse_mouvement_origine", "origine_id", unique=True),)
+
     user = db.relationship("User")
+    annulation = db.relationship("CaisseMouvement", uselist=False, foreign_keys=[origine_id],
+                                 backref=db.backref("origine", remote_side=[id]))
 
     @property
     def type_label(self):
+        if self.type_mouvement == "depot" and self.origine_id:
+            return "Dépôt annulé"
         return TYPES_MOUVEMENT_CAISSE_LABELS.get(self.type_mouvement, self.type_mouvement)
 
 

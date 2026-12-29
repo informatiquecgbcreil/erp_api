@@ -49,10 +49,10 @@ def _journal() -> list[dict]:
         if m.type_mouvement == "comptage":
             quoi = f"Comptage : {_dire_ecart(m.ecart)}"
             suite = ". ".join(x for x in (_detail(m), suite) if x)
-        elif m.type_mouvement == "depot" and m.canal == "cheque":
-            quoi = f"Dépôt en banque : {m.nb_cheques or ''} chèque{'s' if (m.nb_cheques or 0) > 1 else ''}"
         elif m.type_mouvement == "depot":
-            quoi = "Dépôt en banque : espèces"
+            quoi = f"{m.type_label} : " + ("espèces" if m.canal == "especes" else f"{m.nb_cheques or 1} chèque{'s' if (m.nb_cheques or 1) > 1 else ''}")
+            if m.annulation:
+                quoi += " (annulé depuis)"
         lignes.append({"jour": _majuscule(dire_jour(m.date_mouvement)), "quoi": quoi, "suite": suite, "montant": euros(m.montant),
                        "bordereau": url_for("main.caisse_bordereau", mouvement_id=m.id) if m.type_mouvement == "depot" else ""})
     return lignes

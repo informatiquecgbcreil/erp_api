@@ -40,7 +40,7 @@ AIDE_CAISSE = {
         "Pour la banque : les espèces à déposer sont déjà calculées, la monnaie reste dans la caisse. Décochez les chèques que vous n'emportez pas.",
         "« Préparer le bordereau » enregistre le dépôt et ouvre la feuille à imprimer, avec le détail des chèques.",
     ],
-    "astuce": "Un écart se note, il ne se cache pas : recomptez une fois, puis enregistrez. Un dépôt enregistré ne s'annule pas : vérifiez le total avant. La saisie directe d'un total et les corrections sont dans l'écran complet, en bas de page.",
+    "astuce": "Un écart se note, il ne se cache pas : recomptez une fois, puis enregistrez. Un dépôt enregistré par erreur s'annule depuis son bordereau, que le journal garde sous la main. La saisie directe d'un total et les corrections sont dans l'écran complet, en bas de page.",
 }
 
 AIDE_PAGES: dict[str, dict] = {
@@ -2323,7 +2323,9 @@ AIDE_PAGES: dict[str, dict] = {
             "Recomptez, et vérifiez que le total correspond.",
             "Imprimez, signez, et faites tamponner par la banque.",
             "Classez l'exemplaire tamponné : c'est votre preuve de dépôt.",
+            "Une erreur ? « Annuler ce dépôt », en bas de page, demande une raison. Les chèques attendent alors de nouveau la banque, et vous préparez un nouveau dépôt.",
         ],
+        "astuce": "N'annulez pas un dépôt que la banque a bien reçu. Si un seul chèque revient impayé, c'est ce paiement-là qui se corrige, sur la fiche de la personne.",
     },
     "main.caisse_a_qualifier": {
         "titre": "Les sommes anciennes à qualifier",

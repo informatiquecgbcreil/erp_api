@@ -176,6 +176,7 @@
                   {% endif %}
                   {% if m.nb_cheques %}{{ m.nb_cheques }} chèque(s) · {% endif %}
                   {{ m.commentaire or '' }}
+                  {% if m.type_mouvement == 'depot' and m.annulation %}<strong>(annulé)</strong>{% endif %}
                 </td>
                 <td class="montant">{{ "%.2f"|format(m.montant) }} €</td>
                 <td>

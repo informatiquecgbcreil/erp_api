@@ -199,6 +199,96 @@ def test_un_ancien_depot_qui_ne_tombe_pas_juste(app, caisse):
     assert "Cochez seulement ceux que vous avez en main" in page and not re.findall(r'name="cheque"[^>]* checked', page)
 
 
+# ------------------------------------------------------ annuler un dépôt
+
+def _dernier_depot(app):
+    from app.models import CaisseMouvement
+    with app.app_context():
+        return CaisseMouvement.query.filter_by(type_mouvement="depot", origine_id=None).order_by(CaisseMouvement.id.desc()).first().id
+
+
+def _annuler(client, depot, motif="un chèque coché en trop"):
+    return _texte(client.post(f"/caisse/depot/{depot}/annuler", data={"motif": motif}, follow_redirects=True))
+
+
+def test_annuler_un_depot_rend_les_especes_et_les_cheques(app, caisse):
+    _recevoir(app, 80, "especes")
+    un, deux, don = _recevoir(app, 30, numero_cheque="0012345"), _recevoir(app, 45), _don(app, 100)
+    avant = _etat(app)
+    bordereau = _deposer(caisse, un, don, especes="80").location
+    assert 'class="annuler-depot' in _texte(caisse.get(bordereau))
+    page = _annuler(caisse, _dernier_depot(app))
+    assert "Les chèques attendent de nouveau la banque" in page and "espèces sont de nouveau attendues" in page
+    apres = _etat(app)
+    for cle in ("theorique_especes", "cheques_en_attente", "ecart", "anciens"):
+        assert apres[cle] == avant[cle], cle
+    assert set(apres["liste"]) == {un, deux, don}
+    # Rien n'est effacé : le bordereau dit qu'il ne vaut plus, avec ses chèques.
+    vieux = _texte(caisse.get(bordereau))
+    assert "DÉPÔT ANNULÉ" in vieux and "un chèque coché en trop" in vieux and "0012345" in vieux and "Mécène" in vieux
+    assert 'class="annuler-depot' not in vieux
+    journal = _corps(caisse.get("/caisse"))
+    assert "Dépôt annulé : espèces" in journal and "Dépôt annulé : 2 chèques" in journal and journal.count("(annulé depuis)") == 2
+    assert "(annulé)" in _texte(caisse.get("/caisse?vue=complete"))
+    # Et on refait le bon dépôt.
+    _deposer(caisse, un, especes="80")
+    assert _etat(app)["cheques_en_attente"] == 145
+
+
+def test_un_depot_ne_s_annule_qu_une_fois_et_avec_un_motif(app, caisse):
+    un = _recevoir(app, 30)
+    _deposer(caisse, un)
+    depot = _dernier_depot(app)
+    assert "Dites pourquoi" in _annuler(caisse, depot, "  ") and _etat(app)["cheques_en_attente"] == 0
+    _annuler(caisse, depot)
+    assert "déjà annulé" in _annuler(caisse, depot) and _etat(app)["cheques_en_attente"] == 30
+    # Ni l'annulation elle-même, ni un comptage ne s'annulent.
+    caisse.post("/caisse/comptage", data={"montant_constate": "0"})
+    from app.models import CaisseMouvement
+    with app.app_context():
+        autres = [m.id for m in CaisseMouvement.query.filter(CaisseMouvement.id != depot)]
+    for autre in autres:
+        assert "pas un dépôt" in _annuler(caisse, autre)
+    assert len(_mouvements(app, "depot")) == 2
+
+
+def test_apres_un_comptage_les_especes_ne_comptent_pas_double(app, caisse):
+    """Le dépôt n'a jamais eu lieu, la caisse a été comptée : 80 € y étaient,
+    le comptage les a déjà retrouvés. L'annulation ne doit pas en réclamer 160."""
+    _recevoir(app, 80, "especes")
+    un = _recevoir(app, 30)
+    bordereau = _deposer(caisse, un, especes="80").location
+    caisse.post("/caisse/comptage", data={"montant_constate": "80"})
+    assert _etat(app)["theorique_especes"] == 80
+    assert "le total des espèces ne changera pas" in _texte(caisse.get(bordereau))
+    assert "ne change pas : la caisse a été comptée depuis" in _annuler(caisse, _dernier_depot(app))
+    e = _etat(app)
+    assert (e["theorique_especes"], e["cheques_en_attente"], e["liste"]) == (80, 30, [un])
+
+
+def test_annuler_un_ancien_depot_sans_detail(app, caisse):
+    vieux, neuf = _recevoir(app, 30, il_y_a=20), _recevoir(app, 45)
+    caisse.post("/caisse/depot", data={"montant_especes": "0", "montant_cheques": "30", "nb_cheques": "1"})
+    assert _etat(app)["anciens"] == [vieux]
+    _annuler(caisse, _dernier_depot(app))
+    e = _etat(app)
+    assert (e["liste"], e["anciens"], e["cheques_en_attente"]) == ([vieux, neuf], [], 75)
+
+
+def test_annuler_un_depot_dont_un_cheque_est_revenu_impaye(app, caisse):
+    from app.extensions import db
+    from app.models import Encaissement
+    from app.services.encaissements import contre_passer
+    un, deux = _recevoir(app, 30), _recevoir(app, 45)
+    _deposer(caisse, un, deux)
+    with app.app_context():
+        contre_passer(db.session.get(Encaissement, int(un[1:])), motif="chèque impayé")
+        db.session.commit()
+    _annuler(caisse, _dernier_depot(app))
+    e = _etat(app)
+    assert (e["liste"], e["cheques_en_attente"], e["ecart"]) == ([deux], 45, 0)
+
+
 # ------------------------------------------------------------ le reste
 
 def test_une_sortie_d_argent_s_ecrit_sans_signe_moins(app, caisse):
@@ -213,7 +303,10 @@ def test_voir_sans_pouvoir_toucher(app, caisse):
     client = _client_droits(app, "dashboard:view", "caisse:view")
     page = _corps(client.get("/caisse"))
     assert "Il doit y avoir en espèces" in page and "<form" not in page and "Qui doit payer" not in page
-    for geste in ("comptage", "depot", "ajustement", "fond"):
+    _deposer(caisse, _recevoir(app, 30))
+    depot = _dernier_depot(app)
+    assert 'class="annuler-depot' not in _texte(client.get(f"/caisse/depot/{depot}/bordereau"))
+    for geste in ("comptage", "depot", "ajustement", "fond", f"depot/{depot}/annuler"):
         assert client.post("/caisse/" + geste, data={"montant": "5"}).status_code == 403
 
 
@@ -236,15 +329,37 @@ def test_le_numero_du_cheque_part_avec_les_donnees_personnelles(app, caisse):
     assert "30\u00a0€" in _corps(caisse.get("/caisse")) and _etat(app)["liste"] == [cle]
 
 
-def test_la_migration_des_cheques_se_rejoue():
+def _migration(nom):
     import importlib.util
+    chemin = next((CSS.parents[3] / "migrations" / "versions").glob(nom + "_*.py"))
+    spec = importlib.util.spec_from_file_location("migration_" + nom, chemin)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_la_migration_des_annulations_se_rejoue():
     from alembic.migration import MigrationContext
     from alembic.operations import Operations
     import sqlalchemy as sa
-    chemin = next((CSS.parents[3] / "migrations" / "versions").glob("e6b1d4a8f3c2_*.py"))
-    spec = importlib.util.spec_from_file_location("migration_cheques", chemin)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = _migration("f2c7a9e4b6d1")
+    with sa.create_engine("sqlite://").begin() as cx, Operations.context(MigrationContext.configure(cx)):
+        module.upgrade()
+        cx.execute(sa.text("CREATE TABLE caisse_mouvement (id INTEGER PRIMARY KEY, montant FLOAT)"))
+        cx.execute(sa.text("INSERT INTO caisse_mouvement (montant) VALUES (12.5), (7)"))
+        module.upgrade()
+        module.upgrade()
+        assert cx.execute(sa.text("SELECT montant, origine_id FROM caisse_mouvement")).all() == [(12.5, None), (7, None)]
+        module.downgrade()
+        module.downgrade()
+        assert {c["name"] for c in sa.inspect(cx).get_columns("caisse_mouvement")} == {"id", "montant"}
+
+
+def test_la_migration_des_cheques_se_rejoue():
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    import sqlalchemy as sa
+    module = _migration("e6b1d4a8f3c2")
     moteur = sa.create_engine("sqlite://")
 
     def colonnes(cx, table):
