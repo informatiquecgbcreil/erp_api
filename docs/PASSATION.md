@@ -634,6 +634,13 @@ Détail complet du module RH : `docs/ESPACE-SALARIE.md`.
   rôle). Sans lui, quiconque gère les droits — l'admin technique compris —
   pourrait s'ouvrir les salaires de l'équipe. Testé dans
   `tests/test_espace_salarie.py`.
+- **Un compte qui a cet accès ne se modifie, ne se ferme et ne se supprime que
+  par quelqu'un qui l'a aussi** (`_refus_de_portee`, commun à tous les écrans) :
+  un nouveau mot de passe suffirait à entrer à sa place. Seule exception :
+  plus aucun compte ouvert n'a l'accès, il faut bien pouvoir rouvrir. Une
+  direction seule qui oublie son mot de passe passe par le courriel : relier
+  une boîte d'envoi, ou donner l'accès à une deuxième personne. Testé dans
+  `tests/test_verrou_comptes.py`.
 - Limite assumée : une personne qui a la main sur le serveur ou la base
   peut toujours lire les tables. L'étanchéité porte sur l'application.
 - L'historique RH signé (heures, récupérations, frais km, documents) est

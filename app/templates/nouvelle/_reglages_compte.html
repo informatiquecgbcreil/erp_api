@@ -8,7 +8,7 @@
   <p><strong>Il s'affiche une seule fois.</strong> À la première connexion, l'application en demandera un nouveau, que personne d'autre ne verra.</p>
   <div class="ni-gestes no-print"><button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer le papier</button><a class="ni-bouton" href="{{ url_for('admin.users', i=c.id) }}">C'est remis</a></div>
 </section>{% endwith %}
-{% elif c.hors %}<p><strong>{{ c.detail }}</strong></p><p class="ni-manque">Ce compte a des droits que le vôtre n'a pas. Seule une personne qui gère les droits d'accès peut le changer.</p>
+{% elif c.hors %}<p><strong>{{ c.detail }}</strong></p><p class="ni-manque">{{ c.hors }}</p>
 {% elif not c.actif %}<p>{{ c.detail }}</p>
   <p><strong>Son accès est fermé.</strong> Ses séances, ses heures et ses fiches sont toujours là.</p>
   {% if c.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ c.probleme }}</p>{% endif %}

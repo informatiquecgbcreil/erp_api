@@ -90,7 +90,7 @@ def test_mot_de_passe_direction_hors_de_portee(app, gestionnaire, cible_directio
     avant = _lire(app, uid)
     r = client.post(f"/admin/users/{uid}/edit",
                     data={"nom": "Piraté", "password": "nouveau-mot-de-passe"}, follow_redirects=True)
-    assert "a des droits que le v" in r.get_data(as_text=True)
+    assert "Ce compte a accès aux salaires" in r.get_data(as_text=True)
     assert _lire(app, uid) == avant
     assert client.get(f"/admin/users/{uid}/edit").status_code == 302
 
@@ -159,6 +159,98 @@ def test_liste_sans_boutons_pour_les_comptes_hors_de_portee(app, gestionnaire, c
     # Qui gère les droits garde tous ses boutons.
     page = admin_client.get("/admin/users").get_data(as_text=True)
     assert f"/admin/users/{uid}/edit" in page and "Géré par la direction" not in page
+
+
+# --- L'administrateur technique ne touche pas au compte de la direction -----
+
+@pytest.fixture()
+def technique(app):
+    """Gère les comptes et les droits, mais pas les salaires."""
+    uid, email = _compte(app, "admin_tech")
+    yield _client(app, email), uid
+    from app.extensions import db
+    from app.models import User
+    with app.app_context():
+        db.session.get(User, uid).actif = False
+        db.session.commit()
+
+
+def _gestes(uid, role):
+    """Toutes les façons de toucher à un compte, anciens écrans et nouveaux."""
+    return (
+        (f"/admin/users/{uid}/edit", {"nom": "Piraté", "password": "nouveau-mot-de-passe"}),
+        (f"/admin/users/{uid}/edit", {"role": role}),
+        (f"/admin/users/{uid}/toggle-actif", {}),
+        (f"/admin/delete/{uid}", {}),
+        ("/admin/set_user_roles", {"user_id": uid, "role_code": role}),
+        ("/admin/droits", {"action": "set_user_roles", "user_id": uid, "role_code": role}),
+        (f"/reglages/comptes/{uid}/enregistrer", {"nom": "Piraté", "metier": role}),
+        (f"/reglages/comptes/{uid}/mot-de-passe", {}),
+        (f"/reglages/comptes/{uid}/fermer", {}),
+        (f"/reglages/comptes/{uid}/rouvrir", {}),
+    )
+
+
+@pytest.mark.parametrize("actif", [True, False])
+def test_technique_ne_touche_pas_au_compte_de_la_direction(app, technique, cible_direction, actif):
+    """Un nouveau mot de passe suffirait à entrer à sa place et à lire les
+    salaires. Même un métier de rechange qui garde les salaires est refusé."""
+    from app.extensions import db
+    from app.models import User
+    client, _ = technique
+    uid, _ = cible_direction
+    if not actif:
+        uid, _ = _compte(app, "direction", actif=False)
+    with app.app_context():
+        assert db.session.get(User, uid).actif is actif
+    avant = _lire(app, uid)
+    for metier in (_role(app, "salaires:gerer", "dashboard:view"), "accueil"):
+        for adresse, champs in _gestes(uid, metier):
+            assert client.post(adresse, data=champs).status_code in (302, 400), adresse
+            assert _lire(app, uid) == avant, adresse
+
+
+def test_technique_voit_pourquoi_et_garde_son_travail(app, technique, cible_direction):
+    client, _ = technique
+    uid, _ = cible_direction
+    page = client.get("/admin/users").get_data(as_text=True)
+    assert f"/admin/users/{uid}/edit" not in page and "Géré par la direction" in page
+    autre, _ = _compte(app, "accueil")
+    client.post(f"/admin/users/{autre}/edit", data={"nom": "Autre", "password": "nouveau-mot-de-passe"})
+    client.post(f"/admin/users/{autre}/toggle-actif")
+    assert _lire(app, autre)[:3] == (False, False, "Autre")
+
+
+def test_une_personne_qui_a_les_salaires_peut_depanner_l_autre(app, cible_direction, admin_client):
+    uid, _ = cible_direction
+    admin_client.post(f"/admin/users/{uid}/edit", data={"password": "nouveau-mot-de-passe"})
+    admin_client.post(f"/admin/users/{uid}/toggle-actif")
+    assert _lire(app, uid)[:2] == (False, False)
+
+
+def test_plus_personne_aux_salaires_le_technique_depanne(app, technique):
+    """La direction est partie, son accès est fermé : quelqu'un doit pouvoir
+    rouvrir, sinon le centre reste à la porte."""
+    from app.admin.routes import _compte_a_salaires
+    from app.extensions import db
+    from app.models import User
+    client, _ = technique
+    uid, _ = _compte(app, "direction", actif=False)
+    with app.app_context():
+        ouverts = [u.id for u in User.query.filter(User.actif.is_(True)) if _compte_a_salaires(u)]
+        User.query.filter(User.id.in_(ouverts)).update({"actif": False})
+        db.session.commit()
+    try:
+        client.post(f"/admin/users/{uid}/toggle-actif")
+        assert _lire(app, uid)[0] is True
+        # Rouvert, il est de nouveau protégé.
+        client.post(f"/admin/users/{uid}/edit", data={"password": "nouveau-mot-de-passe"})
+        assert _lire(app, uid)[1] is True
+    finally:
+        with app.app_context():
+            User.query.filter(User.id.in_(ouverts)).update({"actif": True})
+            db.session.get(User, uid).actif = False
+            db.session.commit()
 
 
 # --- La page des droits ne contourne plus rien -----------------------------

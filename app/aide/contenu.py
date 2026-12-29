@@ -304,7 +304,7 @@ AIDE_NOUVELLE = {
             "Mot de passe oublié : choisissez la personne, puis « Nouveau mot de passe ».",
             "Départ : « Cette personne s'en va », puis « Fermer son accès ». Rien n'est effacé.",
         ],
-        "astuce": "Le mot de passe ne s'affiche qu'une fois. À la première connexion, l'application en demande un autre, que personne d'autre ne connaît. Perdu avant ? Donnez-en un nouveau. En fermant un accès, les messages automatiques cessent aussi d'arriver chez cette personne.",
+        "astuce": "Le mot de passe ne s'affiche qu'une fois. À la première connexion, l'application en demande un autre, que personne d'autre ne connaît. Perdu avant ? Donnez-en un nouveau. En fermant un accès, les messages automatiques cessent aussi d'arriver chez cette personne. Un compte qui a accès aux salaires ne se change que par quelqu'un qui les gère déjà : pour une direction seule, « Mot de passe oublié » envoie un lien par courriel, à condition qu'une boîte soit reliée.",
     },
     "reglages_droits": {
         "titre": "Ce que chaque métier peut faire",
