@@ -92,21 +92,31 @@ def _codes_perms(u) -> set[str]:
     return {p.code for r in (getattr(u, "roles", None) or []) for p in (r.permissions or [])}
 
 
-def _compte_hors_de_portee(u) -> bool:
-    """« u » a-t-il des droits que le compte connecté n'a pas ?
+def _refus_de_portee(u) -> str:
+    """Pourquoi le compte connecté ne peut rien changer à « u » (vide : il peut).
 
-    Pendant de _role_attribuable : sans ce contrôle, « admin:users » seul
-    suffisait à changer le mot de passe de la direction, puis à se connecter
-    à sa place. On compare les droits inscrits dans les rôles, pas has_perm() :
+    L'accès aux salaires passe avant tout, même pour qui gère les droits : un
+    administrateur technique qui donne un nouveau mot de passe à la direction
+    entrerait à sa place, et lirait les salaires qu'on lui refuse par ailleurs.
+    Quand plus aucun compte ouvert n'a cet accès, _salaires_verrouilles() laisse
+    faire : sans cela, un centre dont la direction est partie resterait bloqué.
+
+    Pour le reste, pendant de _role_attribuable : sans ce contrôle,
+    « admin:users » seul suffisait à changer le mot de passe d'un compte plus
+    puissant, puis à se connecter à sa place. On compare les droits inscrits dans les rôles, pas has_perm() :
     un compte désactivé ou un outil éteint répondrait « aucun droit » et
     passerait à tort pour un compte ordinaire."""
-    if can("admin:rbac"):
-        return False
-    return bool(_codes_perms(u) - _codes_perms(current_user))
+    if _compte_a_salaires(u) and _salaires_verrouilles():
+        return MESSAGE_COMPTE_SALAIRES
+    if can("admin:rbac") or not _codes_perms(u) - _codes_perms(current_user):
+        return ""
+    return MESSAGE_HORS_DE_PORTEE
 
 
 MESSAGE_HORS_DE_PORTEE = ("Ce compte a des droits que le vôtre n'a pas : seule une personne "
                           "qui gère les droits d'accès peut le modifier.")
+MESSAGE_COMPTE_SALAIRES = ("Ce compte a accès aux salaires : seule une personne qui gère déjà les salaires peut "
+                           "le modifier. En cas d'oubli, « Mot de passe oublié » sur la page de connexion envoie un lien par courriel.")
 
 
 def _est_admin(u) -> bool:
@@ -206,13 +216,16 @@ def verifier_role(u, nouveau_role) -> None:
         raise GesteRefuse("Impossible : ce changement retirerait le dernier administrateur.")
     if _changement_role_refuse(u, nouveau_role):
         raise GesteRefuse(MESSAGE_SALAIRES)
+    # Un autre métier qui garde les salaires passerait le contrôle précédent.
+    if refus := _refus_de_portee(u):
+        raise GesteRefuse(refus)
 
 
 def fermer_ou_rouvrir(u, ouvrir: bool) -> None:
     if u.id == current_user.id:
         raise GesteRefuse("Vous ne pouvez pas désactiver votre propre compte.")
-    if _compte_hors_de_portee(u):
-        raise GesteRefuse(MESSAGE_HORS_DE_PORTEE)
+    if refus := _refus_de_portee(u):
+        raise GesteRefuse(refus)
     if not ouvrir and _est_admin(u) and _nb_admins_actifs(exclure_user_id=u.id) == 0:
         raise GesteRefuse("Impossible de désactiver le dernier administrateur.")
     u.actif = ouvrir
@@ -288,7 +301,7 @@ def users():
         roles=roles,
         secteurs=secteurs,
         role_sector_policy=role_sector_policy,
-        hors_de_portee={u.id for u in users if _compte_hors_de_portee(u)},
+        hors_de_portee={u.id for u in users if _refus_de_portee(u)},
     )
 
 
@@ -301,8 +314,8 @@ def delete_user(user_id):
         return redirect(url_for("admin.users"))
 
     u = db.get_or_404(User, user_id)
-    if _compte_hors_de_portee(u):
-        flash(MESSAGE_HORS_DE_PORTEE, "danger")
+    if refus := _refus_de_portee(u):
+        flash(refus, "danger")
         return redirect(url_for("admin.users"))
     if _est_admin(u) and _nb_admins_actifs(exclure_user_id=u.id) == 0:
         flash("Impossible de supprimer le dernier administrateur (compte capable de gérer les droits).", "danger")
@@ -330,8 +343,8 @@ def edit_user(user_id):
     from app.secteurs import get_secteur_labels
 
     u = db.get_or_404(User, user_id)
-    if _compte_hors_de_portee(u):
-        flash(MESSAGE_HORS_DE_PORTEE, "danger")
+    if refus := _refus_de_portee(u):
+        flash(refus, "danger")
         return redirect(url_for("admin.users"))
     roles = Role.query.order_by(Role.code).all()
     secteurs = get_secteur_labels(active_only=True)

@@ -135,7 +135,7 @@ def test_pas_de_nouveau_mot_de_passe_pour_plus_puissant_que_soi(app):
     client = _client_droits(app, "admin:users")
     uid, email = _compte(app, "direction")
     page = _lire(client.get(f"/admin/users?i={uid}"))
-    assert "Nouveau mot de passe" not in _vu(page) and "droits que le vôtre n'a pas" in _vu(page)
+    assert "Nouveau mot de passe" not in _vu(page) and "Ce compte a accès aux salaires" in _vu(page)
     for geste in ("mot-de-passe", "enregistrer", "fermer"):
         _lire(client.post(f"/reglages/comptes/{uid}/{geste}", data={"nom": "Pirate"}), 400)
     assert _u(app, uid)["actif"] and _u(app, uid)["nom"] != "Pirate" and _client(app, email)

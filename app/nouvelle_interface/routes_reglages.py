@@ -82,8 +82,8 @@ def reglages_compte_ouvrir():
 @require_perm("admin:users")
 def reglages_compte_enregistrer(user_id: int):
     u, lu = _compte(user_id), reglages_comptes.lire(request.form)
-    if admin._compte_hors_de_portee(u):
-        return _refaire(u, admin.MESSAGE_HORS_DE_PORTEE)
+    if refus := admin._refus_de_portee(u):
+        return _refaire(u, refus)
     if len(lu["nom"]) < 2:
         return _refaire(u, "Indiquez le prénom et le nom.", lu)
     role, ancien = reglages_comptes.role_de(u), u.secteur_assigne or ""
@@ -121,8 +121,8 @@ def reglages_compte_enregistrer(user_id: int):
 @require_perm("admin:users")
 def reglages_compte_mot_de_passe(user_id: int):
     u = _compte(user_id)
-    if admin._compte_hors_de_portee(u):
-        return _refaire(u, admin.MESSAGE_HORS_DE_PORTEE)
+    if refus := admin._refus_de_portee(u):
+        return _refaire(u, refus)
     if u.id == current_user.id or not u.actif:
         return _refaire(u, "Ce geste sert à dépanner quelqu'un d'autre, dont l'accès est ouvert.")
     mot_de_passe = mot_de_passe_provisoire()

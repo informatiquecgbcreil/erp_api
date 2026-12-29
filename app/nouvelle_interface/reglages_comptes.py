@@ -87,7 +87,7 @@ def _metiers_possibles(u=None) -> list[dict]:
 
 
 def _choisi(u, saisie=None, probleme: str = "") -> dict:
-    from app.admin.routes import _compte_hors_de_portee
+    from app.admin.routes import _refus_de_portee
 
     role, saisie = role_de(u), saisie or {}
     if saisie.get("metier"):
@@ -95,7 +95,7 @@ def _choisi(u, saisie=None, probleme: str = "") -> dict:
     moi = u.id == current_user.id
     return {
         "id": u.id, "nom": saisie.get("nom") or u.nom, "email": u.email, "actif": bool(u.actif), "moi": moi,
-        "detail": _detail(u), "hors": _compte_hors_de_portee(u), "provisoire": u.mdp_provisoire, "plusieurs": len(u.roles) > 1,
+        "detail": _detail(u), "hors": _refus_de_portee(u), "provisoire": u.mdp_provisoire, "plusieurs": len(u.roles) > 1,
         "metiers": _metiers_possibles(u) if can("admin:rbac") else [], "partie": partie(role, saisie.get("secteur", u.secteur_assigne or "")),
         "fermer": request.args.get("depart") == "1" and not moi, "attente": _demande_en_attente(u), "messages": _recoit_des_messages(u),
         "probleme": probleme,
