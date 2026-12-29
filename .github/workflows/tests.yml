@@ -12,9 +12,9 @@ jobs:
   sqlite:
     name: Tests (SQLite)
     runs-on: ubuntu-latest
-    # Marge pour la suite, qui grossit : 7 à 12 minutes de tests selon la
-    # charge des machines GitHub, plus les installations.
-    timeout-minutes: 25
+    # Marge pour la suite, qui grossit : 12 à 19 minutes en tout fin décembre
+    # 2026, selon la charge des machines GitHub.
+    timeout-minutes: 40
 
     steps:
       - name: Récupérer le code
@@ -71,7 +71,9 @@ jobs:
   postgres:
     name: Tests (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Le 28 décembre 2026, une série saine a été coupée à 20 minutes : 18 à 19
+    # était devenu courant. Un job coupé empêche l'installateur de se construire.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
