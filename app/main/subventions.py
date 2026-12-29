@@ -29,7 +29,7 @@ from app.services.audit import journaliser
 
 
 from app.main.common import bp, can_see_secteur
-from app.services.engagements import lignes_avec_engage, subventions_avec_engage
+from app.services.engagements import lignes_avec_engage, parts_payees, subventions_avec_engage
 from app.utils.delete_guard import commit_delete
 from app.utils.montants import BUDGET_MAX, MontantIllisible, lire_montant_strict, lire_nombre_strict
 from app.services.presences_comptees import seance_tenue, venue_reelle
@@ -593,7 +593,7 @@ def subvention_justificatif(subvention_id):
 
     # --- Dossier de justification : démographie, dépenses, bénévolat ---
     from app.models import (
-        BenevoleHeures, DepenseAffectation, Participant,
+        BenevoleHeures, Participant,
         PresenceActivite, SessionActivite,
     )
 
@@ -645,20 +645,10 @@ def subvention_justificatif(subvention_id):
                 "qpv_pct": round(qpv * 100.0 / total) if total else 0,
             }
 
-    # Dépenses imputées à la subvention sur l'exercice.
-    affectations = (
-        db.session.query(DepenseAffectation, Depense)
-        .join(Depense, Depense.id == DepenseAffectation.depense_id)
-        .filter(
-            DepenseAffectation.subvention_id == sub.id,
-            Depense.est_supprimee.is_(False),
-        )
-        .order_by(Depense.date_paiement.asc())
-        .all()
-    )
+    # Dépenses payées par la subvention : les mêmes que celles du budget.
     depenses = [{"libelle": dep.libelle, "date": dep.date_paiement,
-                 "fournisseur": dep.fournisseur, "montant": float(aff.montant or 0)}
-                for aff, dep in affectations]
+                 "fournisseur": dep.fournisseur, "montant": part}
+                for dep, part in parts_payees(sub.id)]
     total_depenses = round(sum(x["montant"] for x in depenses), 2)
 
     # Bénévolat du secteur de la subvention sur l'exercice (valorisé).

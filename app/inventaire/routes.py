@@ -8,7 +8,7 @@ from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 
 from app.extensions import db
-from app.models import Subvention, LigneBudget, Depense, FactureAchat, FactureLigne
+from app.models import Subvention, LigneBudget, Depense, DepenseAffectation, FactureAchat, FactureLigne
 from app.rbac import require_perm
 from app.services.storage import ensure_upload_subdir, media_relpath, send_media_file
 from app.services.depenses import lire_montant_depense
@@ -429,6 +429,10 @@ def facture_validate(facture_id):
             type_depense="Fonctionnement",
             statut="valide",
         )
+        # Qui paie : sans cette part, le budget comptait la dépense mais le
+        # justificatif du financeur et le pilotage annuel l'ignoraient.
+        dep.affectations.append(DepenseAffectation(
+            source_type="subvention", subvention_id=sub.id, ligne_budget_id=ligne.id, montant=dep.montant))
         db.session.add(dep)
         created += 1
 

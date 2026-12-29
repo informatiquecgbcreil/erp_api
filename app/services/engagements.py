@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import selectinload
 
+from app.extensions import db
 from app.models import Depense, DepenseAffectation, LigneBudget, Projet, Subvention, SubventionProjet
 
 
@@ -50,3 +51,23 @@ def projets_avec_engage() -> tuple:
         .joinedload(SubventionProjet.subvention)
         .options(*subventions_avec_engage()),
     )
+
+
+def parts_payees(subvention_id: int) -> list[tuple[Depense, float]]:
+    """Ce que cette subvention paie, dépense par dépense : ``(dépense, part)``.
+
+    Même règle que ``LigneBudget.engage`` : une dépense sans aucune part écrite
+    compte à 100 % sur sa ligne. Sinon, le justificatif remis au financeur
+    annonce moins que ce que le budget montre comme dépensé.
+    """
+    vivante = db.func.coalesce(Depense.est_supprimee, False).is_(False)
+    parts = [(d, float(m or 0)) for d, m in (
+        db.session.query(Depense, DepenseAffectation.montant)
+        .join(DepenseAffectation, DepenseAffectation.depense_id == Depense.id)
+        .filter(DepenseAffectation.subvention_id == subvention_id, vivante)
+    )]
+    parts += [(d, float(d.montant or 0)) for d in (
+        Depense.query.join(LigneBudget, Depense.ligne_budget_id == LigneBudget.id)
+        .filter(LigneBudget.subvention_id == subvention_id, LigneBudget.nature == "charge", vivante, ~Depense.affectations.any())
+    )]
+    return sorted(parts, key=lambda p: (p[0].date_paiement is None, p[0].date_paiement or 0, p[0].id))
