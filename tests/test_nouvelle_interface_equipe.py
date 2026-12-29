@@ -18,6 +18,9 @@ from test_nouvelle_interface_finances import _lire, _vu
 from tests.conftest import signature_tracee
 
 AUJOURD_HUI = date.today()
+#: Aucun autre test n'y écrit : les bilans comptent toute l'année, et ne nomment
+#: que les deux premiers financements.
+ANNEE_VIDE = 2011
 
 
 def _ecran(page):
@@ -87,8 +90,11 @@ def _lue(app, modele, i, *champs):
 # ------------------------------------------------------------ mes heures
 
 def test_noter_des_heures_pour_une_activite_de_l_agenda(app):
-    client, sid, _ = _personne(app)
-    nom, seance = _seance(app, AUJOURD_HUI)
+    # Un secteur à lui : l'agenda ne propose que quelques activités, et toute la
+    # suite de tests remplit la journée du secteur « Numérique ».
+    secteur = f"Agenda {_suf()}"
+    client, sid, _ = _personne(app, secteur=secteur)
+    nom, seance = _seance(app, AUJOURD_HUI, secteur=secteur)
     page = _lire(client.get("/salarie/recuperations"))
     assert "Vous n'avez pas d'heures à récupérer" in page
     r = client.post("/mes-heures/relire", data={"quoi": "plus", "jour": AUJOURD_HUI.isoformat()}, headers={"X-Appel": "1"})
@@ -604,7 +610,7 @@ def test_chaque_destinataire_a_ses_points_et_ses_documents(app):
 def test_les_chiffres_de_la_caf_sont_ceux_de_l_enquete(app):
     from app.extensions import db
     from app.models import Participant, PresenceActivite, SessionActivite
-    annee = 2001  # aucun autre test n'y a de séance
+    annee = ANNEE_VIDE
     client, _ = _essayer(app, "direction", None)
     _, seance = _seance(app, date(annee, 3, 4))
     with app.app_context():
@@ -635,10 +641,10 @@ def test_qui_n_a_que_les_statistiques_ne_lit_rien_de_l_argent(app, aide):
     from app.extensions import db
     from app.models import Subvention
     with app.app_context():
-        db.session.add(Subvention(nom=f"Secret {aide['suf']}", secteur="Numérique", annee_exercice=AUJOURD_HUI.year, montant_attribue=4321,
+        db.session.add(Subvention(nom=f"Secret {aide['suf']}", secteur="Numérique", annee_exercice=ANNEE_VIDE, montant_attribue=4321,
                                   statut_cycle="accordee", est_archive=False))
         db.session.commit()
-    adresse = "/bilans-hub?pour=financeur"
+    adresse = f"/bilans-hub?pour=financeur&year={ANNEE_VIDE}"
     assert f"Secret {aide['suf']}" in _lire(_client_droits(app, "subventions:view", "statsimpact:view", "scope:all_secteurs").get(adresse))
     page = _lire(_essayer(app, "animateur")[0].get(adresse))
     assert "Justifier une subvention" in page and "Les documents à joindre" in page
