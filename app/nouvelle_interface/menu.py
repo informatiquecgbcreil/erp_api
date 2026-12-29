@@ -190,8 +190,8 @@ class Entree:
 ENTREES: dict[str, Entree] = {
     "jour": Entree("Aujourd'hui", "jour", ("nouvelle.accueil",), ("nouvelle.accueil",)),
     "stats": Entree("Statistiques", "stats", ("statsimpact.dashboard",), ("statsimpact.",)),
-    "seances": Entree("Séances", "seance", ("nouvelle.seances", "activite.index"), ("nouvelle.seances", "nouvelle.appel", "activite.")),
-    "activite": Entree("Activité", "seance", ("main.hub_activites",), ("main.hub_activites", "nouvelle.seances", "nouvelle.appel", "activite.", "pedagogie.")),
+    "seances": Entree("Séances", "seance", ("nouvelle.seances", "activite.index"), ("nouvelle.seances", "nouvelle.appel", "nouvelle.atelier", "activite.")),
+    "activite": Entree("Activité", "seance", ("main.hub_activites",), ("main.hub_activites", "nouvelle.seances", "nouvelle.appel", "nouvelle.atelier", "activite.", "pedagogie.")),
     "personnes": Entree("Personnes", "gens", ("participants.list_participants",),
                         ("participants.", "nouvelle.personne", "main.hub_publics", "insertion.", "quartiers.")),
     "inscriptions": Entree("Inscriptions", "inscription", ("inscriptions_annuelles.index",),

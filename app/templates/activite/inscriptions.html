@@ -53,7 +53,7 @@
     <h2>Inscrire une personne</h2>
     <form method="get" class="inline" style="gap:8px; flex-wrap:wrap;">
       {% if session %}<input type="hidden" name="session_id" value="{{ session.id }}">{% endif %}
-      <input type="search" name="q" value="{{ q }}" placeholder="Nom ou prénom (2 lettres min.)"
+      <input type="search" id="ni-inscrire" name="q" value="{{ q }}" placeholder="Nom ou prénom (2 lettres min.)"
              aria-label="Rechercher une personne à inscrire">
       <button class="btn" type="submit">Rechercher</button>
     </form>

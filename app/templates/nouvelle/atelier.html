@@ -1,0 +1,110 @@
+{% extends "layout.html" %}
+{% block title %}{{ page.nom }}{% endblock %}
+{% block body %}
+<div class="ni-page ni-atelier">
+  <header>
+    <a class="ni-lien" href="{{ url_for('nouvelle.seances') if can('emargement:view') else url_for('activite.index') }}">Retour aux séances</a>
+    <div class="ni-tete">
+      <div><h1>{{ page.nom }}</h1><p>{{ page.phrase }}</p></div>
+      {% if page.modifier %}<a class="ni-bouton ni-bouton--fort" href="{{ page.ajouter }}">{{ 'Ajouter un rendez-vous' if page.individuel else 'Ajouter des séances' }}</a>{% endif %}
+    </div>
+  </header>
+  {% if page.prochaine %}
+  <section class="ni-suite ni-suite--ligne" aria-label="Prochaine séance">
+    <div><h2>{{ page.prochaine.quand }}</h2><p>{{ page.prochaine.qui }}</p></div>
+    {% if can('emargement:view') %}<a class="ni-bouton ni-bouton--fort" href="{{ page.prochaine.lien }}">Ouvrir la feuille</a>{% endif %}
+  </section>
+  {% endif %}
+  <div class="ni-deux" data-ni-seances>
+    <div class="ni-colonne">
+      <section class="ni-bloc" aria-labelledby="ni-les-seances">
+        <h2 id="ni-les-seances">Les séances</h2>
+        <nav class="ni-periodes" aria-label="Quelles séances"><ul>
+          {% for o in page.onglets %}<li><a href="{{ o.lien }}"{% if o.ici %} aria-current="page"{% endif %}>{{ o.nom }}</a></li>{% endfor %}
+        </ul></nav>
+        <form id="ni-seances" method="post" action="{{ url_for('activite.sessions_actions', atelier_id=page.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="retour" value="{{ page.retour }}">
+          {% if page.lignes %}
+          <ul class="ni-cases">
+            {% for s in page.lignes %}
+            <li>
+              <label>
+                <input type="checkbox" name="sid" value="{{ s.id }}"{% if not s.cochable %} disabled{% endif %} data-jour="{{ s.jour }}" data-salle="{{ s.salle }}" data-feuille="{{ s.feuille }}" data-corriger="{{ s.corriger }}" data-competences="{{ s.competences }}" data-questionnaire="{{ s.questionnaire }}"{% if s.annulee %} data-annulee{% endif %}{% if s.vide %} data-vide{% endif %}>
+                <span class="ni-cases__quoi"><strong{% if s.annulee %} class="ni-barre-texte"{% endif %}>{{ s.jour }}</strong><span>{{ s.detail }}</span></span>
+                {% if s.etat %}<span class="ni-cases__etat{{ ' ni-cases__etat--fort' if s.fort }}">{{ s.etat }}</span>{% endif %}
+              </label>
+              <a class="ni-lien" href="{{ s.feuille }}" data-ni-sans-js>Ouvrir<span class="sr-only"> la feuille : {{ s.jour }}</span></a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% if page.encore %}<p><a class="ni-lien" href="{{ page.tout }}">Voir les {{ page.encore }} autres</a></p>{% endif %}
+          {% else %}<p>{{ 'Aucune séance passée.' if page.passees else "Aucune séance à venir." }}</p>{% endif %}
+        </form>
+      </section>
+      {% if page.inscrits %}
+      <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-inscrits">
+        <h2 id="ni-inscrits">Inscrits</h2>
+        <p class="ni-grande-phrase"><strong>{{ page.inscrits.inscrits or 'Aucun' }} inscrit{{ 's' if page.inscrits.inscrits > 1 }}</strong>{% if page.inscrits.capacite %} pour {{ page.inscrits.capacite }} places{% endif %}
+          {%- if page.inscrits.attente %}<br><strong>{{ page.inscrits.attente }} personne{{ 's' if page.inscrits.attente > 1 }}</strong> attend{{ 'ent' if page.inscrits.attente > 1 }} qu'une place se libère{% endif %}</p>
+        <div class="ni-gestes">
+          <a class="ni-bouton" href="{{ page.inscrits.lien }}">Voir la liste</a>
+          {% if page.inscrits.peut_inscrire %}<a class="ni-bouton" href="{{ page.inscrits.lien }}#ni-inscrire">Inscrire quelqu'un</a>{% endif %}
+        </div>
+      </section>
+      {% endif %}
+    </div>
+    <div class="ni-colonne">
+      {% if page.lignes and (page.modifier or page.passees) %}
+      <section class="ni-choisies" aria-labelledby="ni-choisies" data-ni-choisies>
+        <h2 id="ni-choisies" data-ni-titre>Les séances cochées</h2>
+        {% if not page.passees %}
+        {% if page.salles %}
+        <fieldset class="ni-groupe ni-groupe--suivi"><legend>Changer de salle</legend>
+          {% if page.salles | length <= 6 %}
+          <div class="ni-choix ni-choix--large">
+            {% for r in page.salles %}<label><input type="radio" name="espace_id" value="{{ r.id }}" form="ni-seances">{{ r.nom }}</label>{% endfor %}
+            <label><input type="radio" name="espace_id" value="0" form="ni-seances">Sans salle</label>
+          </div>
+          {% else %}
+          <div class="ni-champs"><label>Salle<select name="espace_id" form="ni-seances"><option value="">Choisir</option>
+            {% for r in page.salles %}<option value="{{ r.id }}">{{ r.nom }}{% if r.places %} ({{ r.places }} places){% endif %}</option>{% endfor %}<option value="0">Sans salle</option></select></label></div>
+          {% endif %}
+          <button class="ni-bouton" type="submit" form="ni-seances" name="action" value="salle" data-ni-salle>Changer la salle</button>
+        </fieldset>
+        {% endif %}
+        <div class="ni-gestes">
+          <button class="ni-bouton" type="submit" form="ni-seances" name="action" value="annuler" data-ni-annuler>Annuler ces séances</button>
+          <button class="ni-bouton" type="submit" form="ni-seances" name="action" value="retablir" data-ni-remettre>Remettre au programme</button>
+          <a class="ni-bouton" href="#" data-ni-une="corriger" hidden>Changer la date ou l'heure</a>
+        </div>
+        <p>Une séance annulée reste dans la liste. Elle ne compte plus dans les chiffres et la salle redevient libre.</p>
+        {% else %}
+        <div class="ni-gestes">
+          <a class="ni-bouton ni-bouton--fort" href="#" data-ni-une="feuille" hidden>Ouvrir la feuille</a>
+          <a class="ni-bouton" href="#" data-ni-une="competences" hidden>Compétences travaillées</a>
+          <a class="ni-bouton" href="#" data-ni-une="questionnaire" hidden>Questionnaire</a>
+          {% if page.modifier %}
+          <button class="ni-bouton" type="submit" form="ni-seances" name="action" value="annuler" data-ni-annuler data-ni-si-vide>Elle n'a pas eu lieu</button>
+          <button class="ni-bouton" type="submit" form="ni-seances" name="action" value="retablir" data-ni-remettre>Elle a bien eu lieu</button>
+          {% endif %}
+        </div>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% if page.frequentation %}
+      <section class="ni-bloc" aria-labelledby="ni-moyenne">
+        <h2 id="ni-moyenne">{{ page.frequentation.moyenne }} personne{{ 's' if page.frequentation.moyenne > 1 }} en moyenne</h2>
+        <div class="ni-rythme ni-rythme--court" role="img" aria-label="{{ page.frequentation.dit }}">
+          {% for b in page.frequentation.barres %}<div><div class="ni-rythme__colonne"><span class="ni-rythme__nb" style="--part:{{ b.part }}">{{ b.nb }}</span><span class="ni-rythme__barre" style="--part:{{ b.part }}"></span></div><span class="ni-rythme__jour">{{ b.nom }}</span></div>{% endfor %}
+        </div>
+        <p>{{ page.frequentation.phrase }}</p>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+  <nav class="ni-bloc--trait" aria-label="Aller plus loin"><ul class="ni-suites">
+    {% for nom, lien in page.liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}
+  </ul></nav>
+</div>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270105') }}" defer></script>
+{% endblock %}

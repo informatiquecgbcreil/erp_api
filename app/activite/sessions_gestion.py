@@ -33,6 +33,7 @@ from app.models import (
 
 from ..rbac import require_perm
 from . import bp
+from app.nouvelle_interface import ateliers as simple
 from app.services.vacances import dates_connues_jusqu_au, jours_a_sauter
 from app.services.acquis import NIVEAUX, niveaux_avant, poser_evaluation
 from app.services.presences_comptees import est_venue_reelle
@@ -262,6 +263,19 @@ def session_bulk_new(atelier_id: int):
     if atelier.type_atelier == "INDIVIDUEL_MENSUEL":
         flash("La création en série concerne les ateliers collectifs (séances à dates régulières).", "warning")
         return redirect(url_for("activite.session_new", atelier_id=atelier.id))
+
+    if simple.vient_d_ici():
+        prevues = simple.plan(request.form, atelier)
+        if prevues["manque"]:
+            return simple.montrer_saisie(request.form, atelier, probleme=prevues["manque"])
+        nb = simple.creer_seances(atelier, prevues, request.form)
+        db.session.commit()
+        flash(f"{nb} séances ajoutées." if nb > 1 else "Séance ajoutée.", "success")
+        if prevues["conflit"]:
+            flash(f"{prevues['conflit']['titre']}. {prevues['conflit']['detail']}", "warning")
+        return redirect(url_for("activite.sessions", atelier_id=atelier.id))
+    if request.method == "GET" and simple.saisie_demandee():
+        return simple.montrer_saisie(atelier=atelier)
 
     if request.method == "POST":
         try:

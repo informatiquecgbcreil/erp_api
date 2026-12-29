@@ -43,6 +43,61 @@ AIDE_CAISSE = {
     "astuce": "Un écart se note, il ne se cache pas : recomptez une fois, puis enregistrez. Un dépôt enregistré par erreur s'annule depuis son bordereau, que le journal garde sous la main. La saisie directe d'un total et les corrections sont dans l'écran complet, en bas de page.",
 }
 
+#: Ateliers et salles dans la nouvelle interface : même adresse que l'écran
+#: habituel, dont la fiche parle d'autres boutons.
+AIDE_NOUVELLE = {
+    "atelier": {
+        "titre": "Un atelier et ses séances",
+        "resume": "Les dates à venir, celles qui ont eu lieu, les inscrits et la fréquentation.",
+        "etapes": [
+            "Touchez une ou plusieurs séances : ce que vous pouvez en faire s'affiche à côté.",
+            "Pour l'appel, ouvrez la feuille de la prochaine séance, en haut de page.",
+            "« Appel oublié » : la séance est passée et personne n'est noté. Faites l'appel, ou dites qu'elle n'a pas eu lieu.",
+        ],
+        "astuce": "Annulez une séance plutôt que de la supprimer : elle garde sa trace, ne compte plus dans les chiffres et libère sa salle. L'application ne prévient pas les inscrits à votre place. Supprimer, faire l'export du mois ou éditer une feuille vierge se trouve dans l'écran complet, en bas de page.",
+    },
+    "atelier_creer": {
+        "titre": "Créer un atelier et ses séances",
+        "resume": "Un atelier se crée avec toutes ses dates, que vous voyez avant d'enregistrer.",
+        "etapes": [
+            "Donnez le nom, les jours et les heures : les dates apparaissent toutes seules.",
+            "Touchez une date pour la retirer ou la remettre. Les jours fériés et les vacances sont déjà retirés.",
+            "Choisissez la salle : chacune dit si elle est libre à chaque fois. Une date en rouge veut dire que la salle est prise ce jour-là.",
+        ],
+        "astuce": "Une salle déjà prise n'empêche pas d'enregistrer : le chevauchement reste visible sur le planning. Les vacances scolaires se saisissent une fois par an, dans « Nom et logo ». En rendez-vous, il n'y a pas de série : les rendez-vous se posent ensuite, un par un.",
+    },
+    "salles": {
+        "titre": "Les salles, semaine par semaine",
+        "resume": "Trouver une salle libre, la réserver, et voir qui est où.",
+        "etapes": [
+            "Dites le jour, les heures et le nombre de personnes : les salles libres s'affichent, la plus juste en premier.",
+            "« Prendre », puis dites pour quoi faire. Pour une association ou un particulier, choisissez « Une location ».",
+            "Dans la semaine, touchez « Libre » ou « + » pour réserver cette salle ce jour-là, ou touchez ce qui est déjà noté pour l'ouvrir.",
+        ],
+        "astuce": "Une séance d'atelier réserve sa salle toute seule : rien à noter ici. Pour fermer une salle plusieurs jours, passez par « Fermer une salle pour travaux », en bas de page.",
+    },
+    "louer": {
+        "titre": "Louer une salle",
+        "resume": "Une association, une entreprise ou un particulier prend une salle : le prix se calcule tout seul.",
+        "etapes": [
+            "Choisissez qui loue, la salle, la date et le moment de la journée.",
+            "Cochez ce qui s'ajoute : le prix suit, ligne par ligne.",
+            "« Confirmer la location » si c'est sûr, « Garder en option » si on attend une réponse.",
+        ],
+        "astuce": "Une option bloque la salle jusqu'à la date indiquée, puis la libère toute seule. L'attestation d'assurance manquante n'empêche pas de confirmer : l'application la réclame jusqu'au jour de la remise des clés, sauf si votre centre a choisi de l'exiger avant.",
+    },
+    "locations": {
+        "titre": "Les locations",
+        "resume": "Chaque location, et la seule chose à faire maintenant pour qu'elle avance.",
+        "etapes": [
+            "Choisissez une location : la prochaine étape s'affiche en haut du dossier.",
+            "Faites-la, puis touchez le bouton : la suivante apparaît.",
+            "« Encaisser » enregistre un paiement, même partiel ; il rejoint la caisse tout seul.",
+        ],
+        "astuce": "Une étape validée par erreur se corrige dans le dossier complet, où toutes les dates se modifient. Une location facturée ne s'efface pas : l'annuler émet un avoir.",
+    },
+}
+
 AIDE_PAGES: dict[str, dict] = {
     # ------------------------------------------------------------------
     # Accueil et navigation
@@ -147,6 +202,15 @@ AIDE_PAGES: dict[str, dict] = {
             "Si une fiche ressemble à la personne, dites si c'est elle : sinon elle n'apparaîtra pas à l'appel.",
             "« Imprimer son bulletin » sort la feuille à lui remettre.",
         ],
+    },
+    "nouvelle.atelier_cree": {
+        "titre": "Atelier créé",
+        "resume": "Ce qui vient d'être créé, et la suite.",
+        "etapes": [
+            "« Inscrire quelqu'un » ouvre la liste des inscrits : les personnes inscrites apparaissent toutes seules à l'appel.",
+            "Pour un atelier en rendez-vous, posez les rendez-vous un par un.",
+        ],
+        "astuce": "Les compétences travaillées se choisissent ensuite, avec « Modifier l'atelier ».",
     },
     "nouvelle.paiements_chercher": {
         "titre": "Qui doit payer",
@@ -1738,7 +1802,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Réglez les heures, la salle et le nombre de places.",
             "Laissez cochée la case qui évite de recréer une séance déjà existante.",
         ],
-        "astuce": "Pensez aux vacances : créez plutôt une série par période, c'est plus simple que de supprimer des séances ensuite.",
+        "astuce": "Laissez cochées les cases « jours fériés » et « vacances scolaires » : ces dates sont sautées. Les vacances se saisissent une fois par an, dans « Nom et logo ».",
     },
     "activite.session_edit_schedule": {
         "titre": "Corriger la date d'une séance",
