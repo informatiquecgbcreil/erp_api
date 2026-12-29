@@ -7,6 +7,7 @@ comme sur la feuille habituelle.
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 
 from flask import request, url_for
@@ -33,10 +34,13 @@ def demande() -> bool:
 
 
 #: Les écrans complets qui se rechargent après chaque geste, et la fin de leur adresse.
-ECRANS_COMPLETS = {FEUILLE: "/emargement?", "activite.sessions": "/sessions?",
-                   "salles.planning": "/planning?", "salles.reservations": "/reservations?",
-                   "activite.evaluation_batch": "/evaluation_batch?", "pedagogie.participant_passeport": "/passeport?",
-                   "questionnaires.edit": "/edit?"}
+ECRANS_COMPLETS = {FEUILLE: r"/emargement\?", "activite.sessions": r"/sessions\?",
+                   "salles.planning": r"/planning\?", "salles.reservations": r"/reservations\?",
+                   "activite.evaluation_batch": r"/evaluation_batch\?", "pedagogie.participant_passeport": r"/passeport\?",
+                   "questionnaires.edit": r"/edit\?",
+                   "main.subventions_list": r"/subventions\?", "main.subvention_pilotage": r"/pilotage\?",
+                   "budget.depenses_list": r"/depenses\?", "budget.depense_new": r"/depense/nouvelle\?",
+                   "projets.projets_list": r"/projets\?", "projets.projets_edit": r"/projets/\d+\?"}
 
 
 def garder_la_feuille_complete(endpoint, values) -> None:
@@ -51,7 +55,7 @@ def garder_la_feuille_complete(endpoint, values) -> None:
     ici = request.endpoint == endpoint and request.args.get("vue") == "complete"
     # Un formulaire de la feuille (kiosque, documents, signature à distance…)
     # envoyé à une autre adresse. Les liens simples, eux, ouvrent l'appel.
-    apres = request.method == "POST" and bout in (request.referrer or "") \
+    apres = request.method == "POST" and re.search(bout, request.referrer or "") \
         and "vue=complete" in request.referrer
     if ici or apres:
         values["vue"] = "complete"

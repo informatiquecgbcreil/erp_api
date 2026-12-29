@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Le justificatif{% endblock %}
+{% block body %}
+<div class="ni-page ni-finances ni-justificatif" data-ni-justificatif>
+  <header class="no-print"><a class="ni-lien" href="{{ url_for('main.subvention_pilotage', subvention_id=page.id) }}">Retour au financement</a>
+    <div class="ni-tete"><div><h1>Le justificatif</h1><p>{{ page.sous }}</p></div><button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer</button></div></header>
+  <div class="ni-justificatif__cadre">
+    <div class="ni-colonne no-print">
+      <section class="ni-bloc" aria-labelledby="ni-pret"><h2 id="ni-pret">{{ page.pret }}</h2>
+        <ul class="ni-points ni-a-regler">{% for p in page.points %}<li{% if p.ok %} data-fait{% endif %}>{{ f.coche(p.ok) }}<span><strong>{{ p.nom }}</strong><br>{{ p.dit }}{% if not p.ok %}<span class="sr-only"> : à régler</span>{% endif %}</span>{% if not p.ok and p.geste %}<a class="ni-lien" href="{{ p.lien }}">{{ p.geste }}</a>{% endif %}</li>{% endfor %}</ul></section>
+      <form method="{{ 'post' if page.peut else 'get' }}" action="{{ url_for('nouvelle.justificatif_mot', subvention_id=page.id) if page.peut else url_for('main.subvention_justificatif', subvention_id=page.id) }}" class="ni-colonne">
+        {% if page.peut %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% else %}<input type="hidden" name="choisi" value="1">{% endif %}
+        <fieldset class="ni-groupe"><legend class="ni-titre2">Que montre-t-on&nbsp;?</legend><div class="ni-choix ni-choix--lignes ni-blocs">{% for b in page.blocs %}<label><input type="checkbox" name="b" value="{{ b.cle }}"{% if b.coche %} checked{% endif %}><span>{{ b.nom }}</span></label>{% endfor %}</div></fieldset>
+        {% if page.peut %}<div class="ni-champs"><label>Votre mot au financeur<textarea name="mot" rows="4" maxlength="4000">{{ page.mot }}</textarea></label></div>
+        <div><button class="ni-bouton" type="submit">Garder ce mot</button></div>{% else %}<div data-ni-sans-js><button class="ni-bouton" type="submit">Mettre la feuille à jour</button></div>{% endif %}
+      </form>
+    </div>
+    <article class="ni-feuille" aria-label="La feuille">
+      <header>{% with logo_plaque = true %}{% include "_logo_structure.html" %}{% endwith %}<p>{{ ORGANIZATION_NAME }}</p><h2>{{ page.nom }}</h2><p>{{ page.entete }}</p></header>
+      {% if page.phrase %}<p class="ni-feuille__phrase">{{ page.phrase }}</p>{% endif %}
+      <p class="ni-feuille__mot" data-ni-mot{% if not page.mot %} hidden{% endif %}>{{ page.mot }}</p>
+      <section data-ni-bloc="argent"{% if 'argent' not in page.montre %} hidden{% endif %}><h3>L'argent, poste par poste</h3>
+        {% if page.postes %}<div class="ni-tableau"><table><thead><tr><th scope="col">Poste</th><th scope="col">Prévu</th><th scope="col">Dépensé</th></tr></thead><tbody>{% for l in page.postes %}<tr><td>{{ l.nom }}</td><td>{{ l.prevu }}</td><td>{{ l.fait }}</td></tr>{% endfor %}
+          <tr class="ni-feuille__total"><td>Total</td><td>{{ page.accorde }}</td><td>{{ page.depense }}</td></tr></tbody></table></div>{% else %}<p>{{ page.depense }} dépensés sur {{ page.accorde }}.</p>{% endif %}</section>
+      <section data-ni-bloc="fait"{% if 'fait' not in page.montre %} hidden{% endif %}><h3>Ce qui a été fait</h3>{% if page.ateliers %}<p>{% for a in page.ateliers %}{{ a }}<br>{% endfor %}{{ page.deux }}</p>{% else %}<p class="no-print">Choisissez d'abord les ateliers financés.</p>{% endif %}</section>
+      <section data-ni-bloc="publics"{% if 'publics' not in page.montre %} hidden{% endif %}><h3>Qui est venu</h3>
+        {% if not page.publics %}<p>Aucune présence notée.</p>
+        {% elif page.publics.petit %}<p>Moins de cinq personnes&nbsp;: leur âge n'est pas donné, il permettrait de les reconnaître.</p>
+        {% else %}<ul class="ni-rangs">{% for u in page.publics.ages %}<li><span>{{ u.nom }}</span><span class="ni-rangs__piste" aria-hidden="true"><span style="--part:{{ u.part }}"></span></span><strong>{{ u.nb }}</strong></li>{% endfor %}</ul>
+        <p>{{ page.publics.genres | join(', ') }}.{% if page.publics.qpv %}<br>{{ page.publics.qpv }} personne{{ 's' if page.publics.qpv > 1 }} sur {{ page.publics.total }} habite{{ 'nt' if page.publics.qpv > 1 }} un quartier prioritaire.{% endif %}</p>{% endif %}</section>
+      <section data-ni-bloc="depenses"{% if 'depenses' not in page.montre %} hidden{% endif %}><h3>Les dépenses, une par une</h3>
+        {% if page.depenses %}<div class="ni-tableau"><table><thead><tr><th scope="col">Achat</th><th scope="col">Date</th><th scope="col">Payé</th></tr></thead><tbody>{% for d in page.depenses %}<tr><td>{{ d.quoi }}{% if d.qui %}, {{ d.qui }}{% endif %}</td><td>{{ d.quand }}</td><td>{{ d.combien }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Aucune dépense.</p>{% endif %}</section>
+    </article>
+  </div>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

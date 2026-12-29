@@ -42,6 +42,6 @@
   {% if page.peut_copier %}<form method="post" id="ni-copie" action="{{ url_for('questionnaires.duplicate', questionnaire_id=v.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ecran" value="simple"></form>{% endif %}
   {{ a.pied([("Écran complet", page.complet)]) }}
 </div>
-<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270105') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270113') }}" defer></script>
 {{ a.script() }}
 {% endblock %}

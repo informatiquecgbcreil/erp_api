@@ -84,6 +84,25 @@ def _classees(criteres):
     return select(classees).where(classees.c.nature.is_not(None)).subquery()
 
 
+def garder_les_suspectes(requete, *criteres):
+    """Restreint une requête sur ``Depense`` à celles dont les chiffres se contredisent."""
+    return requete.filter(Depense.id.in_(select(_classees(criteres).c.id)))
+
+
+def natures(ids) -> dict[int, str]:
+    """``{depense_id: nature}`` pour les dépenses affichées ; rien pour celles qui vont bien."""
+    ids = list(ids)
+    if not ids:
+        return {}
+    classees = _classees(())
+    return dict(db.session.query(classees.c.id, classees.c.nature).filter(classees.c.id.in_(ids)).all())
+
+
+def visibles(*criteres):
+    """La condition « cette dépense me regarde », la même partout."""
+    return _rattachee(criteres)
+
+
 def compter(*criteres) -> Comptes:
     """Nombre de dépenses à vérifier par nature, en une requête."""
     classees = _classees(criteres)

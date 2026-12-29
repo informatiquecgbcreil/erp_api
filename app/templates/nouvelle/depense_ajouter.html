@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% set v = page.v %}
+{% block title %}Ajouter une dépense{% endblock %}
+{% block body %}
+{#- Les quatre morceaux que le serveur recalcule, rangés chacun à sa place. -#}
+{% set parts %}{% include "nouvelle/_depense_parts.html" %}{% endset %}
+<div class="ni-page ni-finances ni-depense">
+  <header>{% if page.retour %}<a class="ni-lien" href="{{ page.retour }}">Retour aux finances</a>{% endif %}<h1>Ajouter une dépense</h1></header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur" role="alert">{{ page.probleme }}</p>{% endif %}
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <form class="ni-depense__cadre" method="post" enctype="multipart/form-data" action="{{ url_for('nouvelle.depense_enregistrer') }}" data-ni-suivi="{{ url_for('nouvelle.depense_relire') }}" data-ni-une-fois><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <section class="ni-bloc ni-depense__achat" aria-labelledby="ni-achat"><h2 id="ni-achat">Qu'avez-vous acheté&nbsp;?</h2>
+      <div class="ni-champs">
+        <label class="ni-depense__montant">Montant payé, en euros<input name="montant" inputmode="decimal" autocomplete="off" required data-money-input value="{{ v.montant or '' }}"></label>
+        <label>Quoi<input name="libelle" maxlength="255" autocomplete="off" required value="{{ v.libelle or '' }}"></label></div>
+      <div class="ni-champs ni-champs--serres"><label>Chez qui<input name="fournisseur" maxlength="180" autocomplete="off" value="{{ v.fournisseur or '' }}"></label>
+        <label>Payé le<input type="date" name="date_paiement" required value="{{ v.date_paiement or '' }}"></label></div>
+      <fieldset class="ni-groupe"><legend>Payé comment&nbsp;?</legend><div class="ni-choix">{% for code, nom in page.modes %}<label><input type="radio" name="mode_paiement" value="{{ code }}" data-ni-libre{% if v.mode_paiement == code %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div></fieldset>
+      <div class="ni-bloc ni-facture"><p><strong>La facture</strong><br>Une photo suffit. Vous pouvez aussi l'ajouter plus tard.</p><div data-ni-libre>{{ f.joindre() }}</div></div>
+    </section>
+    {{ parts }}
+  </form>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270113') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

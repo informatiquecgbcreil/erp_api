@@ -1,0 +1,16 @@
+{#- Ce que partagent les écrans « Finances ». -#}
+
+{#- Une ligne : un nom, ce qui reste, la barre, et la phrase qui dit la même chose que la barre. -#}
+{% macro somme(l) %}
+<div class="ni-poste"><p class="ni-poste__tete">{% if l.lien %}<a href="{{ l.lien }}"><strong>{{ l.nom }}</strong></a>{% else %}<strong>{{ l.nom }}</strong>{% endif %}<strong{% if l.depasse %} class="ni-poste__trop"{% endif %}>{{ l.gros }}</strong></p>
+  {% if l.barre is not defined or l.barre %}{{ jauge(l.part) }}{% endif %}
+  {% if l.dit or l.qui %}<p class="ni-poste__dit">{% if l.qui %}<span>{{ l.qui }}</span>{% endif %}<span>{{ l.dit }}</span></p>{% endif %}</div>
+{% endmacro %}
+
+{% macro jauge(part) %}<span class="ni-jauge" style="--part:{{ part }}" aria-hidden="true"><span></span></span>{% endmacro %}
+
+{% macro coche(fait) %}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{% if fait %}<path d="M4 13l5 5L20 6"></path>{% else %}<circle cx="12" cy="12" r="8"></circle>{% endif %}</svg>{% endmacro %}
+
+{% macro joindre(nom="facture") %}<input class="ni-fichier" type="file" name="{{ nom }}" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="Photo ou fichier de la facture">{% endmacro %}
+
+{% macro pied(liens) %}<nav class="ni-bloc--trait no-print" aria-label="Aller plus loin"><ul class="ni-suites">{% for nom, lien in liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}{{ caller() if caller }}</ul></nav>{% endmacro %}

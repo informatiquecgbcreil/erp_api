@@ -41,6 +41,8 @@
     function relire(bouton) {
       var moi = ++numero, donnees = new FormData(form);
       if (bouton && bouton.name) { donnees.set(bouton.name, bouton.value); }
+      // Une photo de facture ne part qu'une fois, à l'enregistrement.
+      tous(form, 'input[type=file]').forEach(function (f) { donnees.delete(f.name); });
       fetch(form.dataset.niSuivi, { method: 'POST', body: donnees, headers: { 'X-Appel': '1' }, credentials: 'same-origin' })
         .then(function (r) {
           if (!r.ok || r.redirected) { throw new Error(r.redirected ? 'session' : 'refus'); }

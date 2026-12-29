@@ -17,6 +17,9 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 - ``locations`` : louer une salle, et suivre la location jusqu'au bout ;
 - ``apprentissages`` : évaluer un groupe, ouvrir un passeport, prouver les acquis ;
 - ``questionnaires`` : préparer, faire répondre, lire les réponses ;
+- ``finances`` : ce qui reste, un financement, le justificatif ;
+- ``depenses`` : noter une dépense et qui la paie, retrouver les autres ;
+- ``projets`` : un projet sur une page ;
 - ``routes`` : les pages et le bouton d'essai.
 """
 from __future__ import annotations

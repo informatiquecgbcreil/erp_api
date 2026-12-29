@@ -38,6 +38,8 @@
       var p = new URLSearchParams({ annee: annee });
       if (champ.value.trim()) { p.set('q', champ.value.trim()); }
       if (filtre) { p.set('filtre', filtre); }
+      // Ce que l'adresse demandait déjà : « les dépenses de ce financement ».
+      tous(form, '[data-ni-garde]').forEach(function (c) { p.set(c.name, c.value); });
       if (cle) { p.set('i', cle); }
       return base + '?' + p;
     }

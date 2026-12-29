@@ -156,6 +156,66 @@ AIDE_NOUVELLE = {
         ],
         "astuce": "Une étape validée par erreur se corrige dans le dossier complet, où toutes les dates se modifient. Une location facturée ne s'efface pas : l'annuler émet un avoir.",
     },
+    "financements": {
+        "titre": "Combien reste-t-il ?",
+        "resume": "Ce que vous pouvez encore dépenser, financement par financement, et ce qui tombe bientôt.",
+        "etapes": [
+            "Touchez un financement pour l'ouvrir : ses étapes, ses postes, ses dépenses.",
+            "« Sans réponse » montre les demandes en attente. Quand le courrier arrive, ouvrez la demande et notez la réponse.",
+            "« Ce qui tombe bientôt » : les réponses attendues, les bilans à rendre et les versements qui traînent.",
+        ],
+        "astuce": "Le reste se compte sur la somme accordée, même si elle n'est pas encore arrivée. Quand le centre dépense avant d'être payé, « Le centre avance » vous le dit : c'est votre trésorerie qui travaille. La veille des appels à projets et le budget prévisionnel sont dans les liens du bas.",
+    },
+    "financement": {
+        "titre": "Un financement",
+        "resume": "De la demande à la dépense : ce qui est accordé, arrivé, dépensé, et ce qu'il reste à faire.",
+        "etapes": [
+            "« Noter la réponse » : accordé ou refusé, et la somme exacte du courrier.",
+            "« Noter un versement » à chaque virement reçu, avec sa date. Une erreur ? « Corriger un versement ».",
+            "« Le bilan est rendu » range le dossier dans « Terminés », une fois tout envoyé.",
+        ],
+        "astuce": "Le financeur accorde moins que demandé ? Les postes gardent leur somme prévue : revoyez-les avec « Modifier le dossier ». En attendant, l'application n'autorise jamais à dépenser plus que la somme accordée. « Reconduire » prépare le dossier de l'année suivante, avec les mêmes postes.",
+    },
+    "justificatif": {
+        "titre": "Le justificatif pour le financeur",
+        "resume": "Une feuille à imprimer : l'argent, ce qui a été fait, et qui est venu.",
+        "etapes": [
+            "Réglez d'abord ce qui manque : une facture, un versement, les ateliers financés.",
+            "Cochez ce que vous voulez montrer. La feuille change tout de suite.",
+            "Écrivez votre mot, « Garder ce mot », puis « Imprimer ». Dans la fenêtre, « Enregistrer au format PDF » en fait un fichier à envoyer.",
+        ],
+        "astuce": "Une facture qui manque n'empêche pas d'imprimer. Aucun nom de participant n'apparaît, et sous cinq personnes les âges ne sont pas donnés : on pourrait les reconnaître. Le mot reste gardé avec le financement, vous le retrouverez l'an prochain.",
+    },
+    "depenses": {
+        "titre": "Les dépenses",
+        "resume": "Retrouver un achat, joindre sa facture, corriger ce qui cloche.",
+        "etapes": [
+            "Tapez un mot, un fournisseur ou un montant.",
+            "Touchez une dépense : qui la paie, sa facture, et ce qu'il faut corriger.",
+            "« Sans facture » et « À vérifier » : videz ces deux listes avant un bilan.",
+        ],
+        "astuce": "« À vérifier » regroupe les montants à 0 € et les partages qui ne font pas le compte. « Refaire la même » sert pour un achat qui revient chaque mois. Supprimer une dépense se fait dans l'écran complet, et c'est définitif.",
+    },
+    "depense_ajouter": {
+        "titre": "Ajouter une dépense",
+        "resume": "Ce que vous avez acheté, et qui le paie.",
+        "etapes": [
+            "Le montant, quoi, chez qui, quel jour. La photo de la facture peut attendre.",
+            "Choisissez le financement, puis le poste : ce qui lui reste est écrit à côté.",
+            "Il manque de l'argent sur ce poste ? Choisissez qui paie la différence : un autre poste, ou les fonds propres du centre.",
+        ],
+        "astuce": "« Déjà notée ? » prévient quand la même somme existe chez le même fournisseur : vérifiez, puis enregistrez si c'est bien un autre achat. Un remboursement, du matériel à mettre à l'inventaire ou une facture à plusieurs lignes se saisissent avec les liens du bas.",
+    },
+    "projet": {
+        "titre": "Un projet",
+        "resume": "La prochaine étape, ce que ça donne, avec quel argent, et ce qui s'est passé.",
+        "etapes": [
+            "L'étape la plus proche est en haut. « C'est fait » passe à la suivante.",
+            "« Ce que ça donne » compte tout seul, d'après les appels. Les objectifs se règlent dans « Objectifs et indicateurs ».",
+            "Écrivez une phrase dans le carnet à chaque temps fort.",
+        ],
+        "astuce": "Le carnet est ce qui sauve un bilan : une phrase le jour même vaut mieux qu'une page six mois après. N'y mettez pas de nom de participant, il se retrouve dans les documents du projet. Modifier, archiver ou supprimer un projet se fait dans l'écran complet.",
+    },
 }
 
 AIDE_PAGES: dict[str, dict] = {

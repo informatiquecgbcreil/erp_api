@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Finances{% endblock %}
+{% block body %}
+<div class="ni-page ni-finances">
+  <header class="ni-bloc"><div class="ni-tete"><h1>Finances</h1>{% if page.depense %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('budget.depense_new') }}">Ajouter une dépense</a>{% endif %}</div>
+    {{ guichet.onglets(page.onglets, "Finances") }}</header>
+  <section class="ni-suite ni-suite--ligne" aria-label="Ce qui reste"><div><h2>{{ page.gros }}</h2><p>{{ page.sous }}</p></div>
+    {% if page.annees | length > 1 %}<nav class="ni-periodes" aria-label="Année"><ul>{% for a, nom in page.annees[:4] %}<li><a href="{{ url_for('main.subventions_list', annee=a) }}"{% if a == page.annee %} aria-current="true"{% endif %}>{{ nom }}</a></li>{% endfor %}</ul></nav>{% endif %}</section>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-combien"><h2 id="ni-combien">Combien reste-t-il&nbsp;?</h2>
+      <nav class="ni-periodes" aria-label="Quels financements"><ul>{% for t in page.tris %}<li><a href="{{ t.lien }}"{% if t.ici %} aria-current="true"{% endif %}>{{ t.nom }}</a></li>{% endfor %}</ul></nav>
+      {% if page.lignes %}<ul class="ni-postes">{% for l in page.lignes %}<li>{{ f.somme({'nom': l.nom, 'gros': l.gros, 'part': l.part, 'barre': l.accorde, 'dit': l.dit, 'qui': l.qui, 'lien': l.lien, 'depasse': l.depasse}) }}</li>{% endfor %}</ul>
+      {% elif page.vide %}<p>Aucun financement pour le moment.{% if page.creer %} Ajoutez le premier : son nom, qui le donne, et ses postes de dépense.{% endif %}</p>
+      {% else %}<p>Aucun financement ici.</p>{% endif %}
+      {% if page.creer %}<p><a class="ni-lien" href="{{ url_for('main.subventions_list', vue='complete', annee=page.annee, _anchor='creer-subvention') }}">Ajouter un financement</a></p>{% endif %}
+    </section>
+    <div class="ni-colonne">
+      <section class="ni-choisies" aria-labelledby="ni-bientot"><h2 id="ni-bientot">Ce qui tombe bientôt</h2>
+        {% if page.dates %}<ul class="ni-dates">{% for d in page.dates %}<li><p><strong>{{ d.quoi }}</strong><strong{% if d.vif %} class="ni-poste__trop"{% endif %}>{{ d.quand }}</strong></p><p><span>{{ d.ou }}</span><a class="ni-lien" href="{{ d.lien }}">{{ d.geste }}</a></p></li>{% endfor %}</ul>
+        {% if page.dates_en_plus %}<p>Et {{ page.dates_en_plus }} de plus, à voir dans l'écran complet.</p>{% endif %}
+        {% else %}<p>Rien d'attendu dans les deux mois.</p>{% endif %}</section>
+      {% if page.avance %}<section class="ni-bloc" aria-labelledby="ni-avance"><h2 id="ni-avance">{{ page.avance.titre }}</h2><p>{{ page.avance.phrase }}</p>
+        {% if page.avance.lignes %}<ul class="ni-liste">{% for l in page.avance.lignes %}<li><div><a class="ni-lien" href="{{ l.lien }}">{{ l.nom }}</a></div><strong>{{ l.dit }}</strong></li>{% endfor %}</ul>{% endif %}</section>{% endif %}
+    </div>
+  </div>
+  {{ f.pied(page.liens) }}
+</div>
+{% endblock %}

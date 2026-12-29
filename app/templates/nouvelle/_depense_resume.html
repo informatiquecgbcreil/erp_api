@@ -1,0 +1,13 @@
+{% import "nouvelle/_finances.html" as m with context %}
+<a class="ni-lien ni-guichet__retour" href="{{ url_for('budget.depenses_list') }}">Retour à la liste</a>
+<div><h2>{{ f.nom }}</h2>{% if f.detail %}<p>{{ f.detail }}</p>{% endif %}</div>
+<p class="ni-compte__reste">{{ f.combien }}</p>
+{% if f.souci %}<section class="ni-suite" aria-labelledby="ni-souci"><h3 id="ni-souci">{{ f.souci.titre }}</h3><p>{{ f.souci.dit }}</p>{% if f.souci.geste %}<div class="ni-gestes"><a class="ni-bouton" href="{{ f.souci.lien }}">{{ f.souci.geste }}</a></div>{% endif %}</section>{% endif %}
+{% if not f.documents %}
+<section class="ni-suite" aria-labelledby="ni-sans-facture"><h3 id="ni-sans-facture">Il manque la facture</h3><p>Le financeur peut la demander.{% if f.peut %} Une photo suffit.{% endif %}</p>
+  {% if f.peut %}<form method="post" enctype="multipart/form-data" action="{{ url_for('nouvelle.depense_facture', depense_id=f.id) }}" class="ni-bloc"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{{ m.joindre() }}<div><button class="ni-bouton" type="submit">Joindre la facture</button></div></form>{% endif %}</section>
+{% endif %}
+<section class="ni-bloc"><h3>Payée par</h3>{% if f.parts %}<ul class="ni-liste">{% for p in f.parts %}<li><div>{{ p.nom }}</div><strong>{{ p.combien }}</strong></li>{% endfor %}</ul>{% else %}<p>Personne pour l'instant.</p>{% endif %}</section>
+{% if f.documents %}<section class="ni-bloc"><h3>Facture</h3><ul class="ni-liste">{% for d in f.documents %}<li><div>{% if d.lien %}<a class="ni-lien" href="{{ d.lien }}">{{ d.nom }}</a>{% else %}{{ d.nom }}{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
+{% if f.peut %}<div class="ni-gestes"><a class="ni-bouton" href="{{ f.modifier }}">Modifier</a>
+  <form method="post" action="{{ url_for('budget.depense_dupliquer', depense_id=f.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ni-bouton" type="submit">Refaire la même</button></form></div>{% endif %}

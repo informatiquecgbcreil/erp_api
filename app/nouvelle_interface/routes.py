@@ -476,4 +476,4 @@ def paiement_relancer(cle: str):
 
 
 # En dernier : ces routes ont besoin de « bp » et des portes ci-dessus.
-from app.nouvelle_interface import routes_apprentissages, routes_questionnaires  # noqa: E402, F401
+from app.nouvelle_interface import routes_apprentissages, routes_finances, routes_questionnaires  # noqa: E402, F401

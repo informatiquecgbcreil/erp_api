@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Dépense notée{% endblock %}
+{% block body %}
+<div class="ni-page ni-finances">
+  <header>{% if page.retour %}<a class="ni-lien" href="{{ page.retour }}">Retour aux finances</a>{% endif %}<h1>Ajouter une dépense</h1></header>
+  <section class="ni-suite" role="status"><h2>{{ page.titre }}</h2><p>{{ page.reste }}</p>
+    <div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ page.encore }}">Ajouter une autre dépense</a>{% if page.voir %}<a class="ni-bouton" href="{{ page.voir }}">Voir cette dépense</a>{% endif %}</div></section>
+  {% if not page.facture %}
+  <section class="ni-bloc" aria-labelledby="ni-facture"><h2 id="ni-facture">Il manque la facture</h2><p>Le financeur peut la demander. Une photo suffit.</p>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('nouvelle.depense_facture', depense_id=page.id) }}" class="ni-gestes"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{{ f.joindre() }}<button class="ni-bouton" type="submit">Joindre la facture</button></form></section>{% endif %}
+</div>
+{% endblock %}

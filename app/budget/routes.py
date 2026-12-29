@@ -84,6 +84,16 @@ def ensure_justifs_folder():
     return ensure_upload_subdir("justifs")
 
 
+def enregistrer_document(dep: Depense, fichier) -> DepenseDocument:
+    """Range une facture ou un ticket sur sa dépense. Le type a déjà été vérifié."""
+    nom = secure_filename(fichier.filename)
+    range_sous = secure_filename(f"D{dep.id}_{utcnow().strftime('%Y%m%d_%H%M%S')}_{nom}")
+    fichier.save(os.path.join(ensure_justifs_folder(), range_sous))
+    document = DepenseDocument(depense_id=dep.id, filename=range_sous, original_name=nom)
+    db.session.add(document)
+    return document
+
+
 def _reduce_existing_affectations_for_split(dep: Depense, surplus: float) -> bool:
     """Libère de la place dans la répartition existante.
 
@@ -318,6 +328,10 @@ def _create_affectations_for_depense(dep: Depense, rows: list[dict]):
 @login_required
 @require_perm("depenses:create")
 def depense_new():
+    from app.nouvelle_interface import depenses as nouvelle_vue
+    if nouvelle_vue.demandee() and request.method == "GET":
+        return nouvelle_vue.repondre_saisie()
+
     subs_q = Subvention.query.filter_by(est_archive=False)
     if not current_user.has_perm("scope:all_secteurs"):
         subs_q = subs_q.filter(Subvention.secteur == current_user.secteur_assigne)
@@ -626,15 +640,7 @@ def depense_edit(depense_id):
                 flash("Le type de fichier n'est pas autorisé. Utilisez un PDF, une image ou un document bureautique.", "danger")
                 return redirect(url_for("budget.depense_edit", depense_id=dep.id))
 
-            folder = ensure_justifs_folder()
-            safe_original = secure_filename(file.filename)
-
-            ts = utcnow().strftime("%Y%m%d_%H%M%S")
-            stored = secure_filename(f"D{dep.id}_{ts}_{safe_original}")
-            file.save(os.path.join(folder, stored))
-
-            doc = DepenseDocument(depense_id=dep.id, filename=stored, original_name=safe_original)
-            db.session.add(doc)
+            enregistrer_document(dep, file)
             db.session.commit()
 
             flash("Le justificatif a bien été ajouté.", "success")
@@ -897,6 +903,10 @@ def depenses_actions():
 @login_required
 @require_perm("depenses:view")
 def depenses_list():
+    from app.nouvelle_interface import depenses as nouvelle_vue
+    if nouvelle_vue.demandee():
+        return nouvelle_vue.repondre_liste()
+
     # Liste des enveloppes visibles
     subs_q = Subvention.query.filter_by(est_archive=False)
     if not current_user.has_perm("scope:all_secteurs"):

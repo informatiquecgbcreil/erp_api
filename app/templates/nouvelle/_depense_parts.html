@@ -1,0 +1,23 @@
+{#- Ce que le serveur recalcule à chaque changement : renvoyé seul par « depense_relire ». -#}
+{% set c = page.c %}
+<div data-ni-part="doublon">{% if c.faute %}<p class="ni-prevenir">{{ c.faute }}</p>{% elif c.doublon %}<p class="ni-prevenir"><strong>Déjà notée&nbsp;?</strong> {{ c.doublon }}</p>{% endif %}</div>
+<div class="ni-bloc" data-ni-part="qui">
+  {% if c.annees | length > 1 %}<div class="ni-champs ni-champs--serres"><label>Financements de l'année<select name="annee">{% for a in c.annees %}<option value="{{ a }}"{% if a == c.annee %} selected{% endif %}>{{ a }}</option>{% endfor %}</select></label></div>{% endif %}
+  {% if c.financements %}
+  <fieldset class="ni-groupe"><legend class="sr-only">Quel financement paie&nbsp;?</legend><div class="ni-choix ni-choix--large">{% for s in c.financements %}<label><input type="radio" name="subvention_id" value="{{ s.id }}"{% if s.ici %} checked{% endif %}>{{ s.nom }}</label>{% endfor %}</div></fieldset>
+  {% if c.postes %}<fieldset class="ni-groupe"><legend>Pour quel poste&nbsp;?</legend><div class="ni-choix ni-choix--lignes">{% for p in c.postes %}<label><input type="radio" name="ligne_budget_id" value="{{ p.id }}"{% if p.ici %} checked{% endif %}><strong>{{ p.nom }}</strong><span>{{ p.dit }}</span></label>{% endfor %}</div></fieldset>{% endif %}
+  {% else %}<p>Aucun financement n'a de budget à dépenser. Notez d'abord la somme accordée et ses postes.</p>{% endif %}
+</div>
+<div class="ni-bloc" data-ni-part="suite">
+  {% if c.apres %}<p class="ni-grande-phrase" data-ni-dire>{{ c.apres }}</p>{% endif %}
+  {% if c.trou_dit and c.montant %}
+  <div class="ni-suite"><div><h3 data-ni-dire tabindex="-1">{{ c.trou_dit }}</h3><p>Qui paie {{ 'la différence' if c.pris else 'cet achat' }}&nbsp;?</p></div>
+    {% macro payeur(x) %}<label><input type="radio" name="relais" value="{{ x.cle }}"{% if x.ici %} checked{% endif %}><strong>{{ x.nom }}</strong>{% if x.dit %}<span>{{ x.dit }}</span>{% endif %}</label>{% endmacro %}
+    <fieldset class="ni-groupe"><legend class="sr-only">Qui paie la différence&nbsp;?</legend><div class="ni-choix ni-choix--lignes">{% for x in c.autres[:5] %}{{ payeur(x) }}{% endfor %}</div>
+    {% if c.autres | length > 5 %}<details class="ni-creer"{% if c.autres[5:] | selectattr('ici') | list %} open{% endif %}><summary>{{ c.autres | length - 5 }} autres postes</summary><div class="ni-choix ni-choix--lignes">{% for x in c.autres[5:] %}{{ payeur(x) }}{% endfor %}</div></details>{% endif %}</fieldset>
+    {% if c.partage %}<p><strong>Partage&nbsp;:</strong> {{ c.partage }}</p>{% endif %}</div>{% endif %}
+</div>
+<div class="ni-bloc" data-ni-part="bouton">
+  {% if c.manque %}<p data-ni-manque>{{ c.manque }}</p>{% endif %}
+  <div><button class="ni-bouton ni-bouton--fort" type="submit" data-ni-valider>Enregistrer</button></div>
+</div>

@@ -77,7 +77,7 @@
     {{ ux.helper('Utilisez la recherche, l’exercice et les filtres pour éviter les listes interminables. Par défaut, seules les dépenses de la page courante sont affichées.') }}
 
     <div class="spacer"></div>
-    <form method="GET" class="expenses-toolbar" data-filter-summary="true">
+    <form method="GET" class="expenses-toolbar" data-filter-summary="true">{% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
       <div>
         <label for="dep-filtre-q">Recherche</label>
         <input name="q" id="dep-filtre-q" value="{{ q or '' }}" placeholder="Libellé, fournisseur, référence, enveloppe...">
