@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.models import ORIGINES_A_VALIDER, Participant, PresenceActivite, SessionActivite
 from app.nouvelle_interface import accueil as page_accueil
-from app.nouvelle_interface import active, appel, choisir, menu, personnes
+from app.nouvelle_interface import active, appel, choisir, inscriptions, menu, paiements, personnes
 from app.nouvelle_interface import seances as page_seances
 from app.rbac import require_perm
 from app.services import pointage
@@ -266,3 +266,109 @@ def personne_inscrire(participant_id: int):
     message, couleur = personnes.inscrire(p, request.form.get("choix") or "")
     flash(message, couleur)
     return redirect(url_for(personnes.FICHE, participant_id=p.id))
+
+
+# --------------------------------------------------- inscriptions de l'année
+
+def _inscription_ou_refus(inscription_id: int):
+    from app.inscriptions_annuelles.routes import _charger
+    return _charger(inscription_id)
+
+
+@bp.get("/inscriptions/chercher")
+@login_required
+@require_perm("inscriptions_annuelles:view")
+def inscriptions_chercher():
+    if not request.headers.get("X-Appel"):
+        return redirect(url_for(inscriptions.LISTE, **{c: request.args.get(c) or None for c in ("annee", "q", "filtre")}))
+    r = inscriptions.chercher(request.args.get("q") or "", request.args.get("filtre") or "", paiements.annee_demandee())
+    return render_template("nouvelle/_inscriptions_liste.html", r=r)
+
+
+@bp.get("/inscriptions/<int:inscription_id>/resume")
+@login_required
+@require_perm("inscriptions_annuelles:view")
+def inscription_resume(inscription_id: int):
+    i = _inscription_ou_refus(inscription_id)
+    if not request.headers.get("X-Appel"):
+        return redirect(url_for(inscriptions.LISTE, annee=i.annee_scolaire, i=i.id))
+    return render_template("nouvelle/_inscription_resume.html", f=inscriptions.panneau(i), modes=paiements.modes())
+
+
+@bp.get("/inscriptions/<int:inscription_id>/faite")
+@login_required
+@require_perm("inscriptions_annuelles:view")
+def inscription_faite(inscription_id: int):
+    """Ce qui vient d'être enregistré, et la suite : imprimer, ou la personne suivante."""
+    i = _inscription_ou_refus(inscription_id)
+    if not active():
+        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=i.id))
+    return render_template("nouvelle/inscription_faite.html", f=inscriptions.page_faite(i))
+
+
+@bp.get("/inscriptions/ressemblances")
+@login_required
+@require_perm("inscriptions_annuelles:edit")
+def inscription_ressemblances():
+    """« Déjà connue ? », pendant qu'on tape le nom."""
+    if not request.headers.get("X-Appel"):
+        return redirect(url_for(inscriptions.SAISIE))
+    gens = inscriptions.ressemblances(request.args.get("nom") or "", request.args.get("prenom") or "")
+    return render_template("nouvelle/_ressemblances.html", gens=gens, annee=paiements.annee_demandee())
+
+
+# ----------------------------------------------------------- qui doit payer
+
+@bp.get("/paiements/chercher")
+@login_required
+@require_perm("cotisations:view")
+def paiements_chercher():
+    if not request.headers.get("X-Appel"):
+        return redirect(url_for(paiements.PAGE, **{c: request.args.get(c) or None for c in ("annee", "q")}))
+    return render_template("nouvelle/_paiements_liste.html",
+                           r=paiements.chercher(request.args.get("q") or "", paiements.annee_demandee()))
+
+
+@bp.get("/paiements/<cle>")
+@login_required
+@require_perm("cotisations:view")
+def paiement_resume(cle: str):
+    annee = paiements.annee_demandee()
+    if not request.headers.get("X-Appel"):
+        return redirect(url_for(paiements.PAGE, annee=annee, i=cle))
+    f = paiements.panneau(annee, cle)
+    if f is None:
+        abort(404)
+    return render_template("nouvelle/_paiement_resume.html", f=f, modes=paiements.modes())
+
+
+@bp.post("/paiements/<cle>/encaisser")
+@login_required
+@require_perm("cotisations:edit")
+def paiement_encaisser(cle: str):
+    from app.services.encaissements import DejaEnregistre
+
+    annee = paiements.annee_demandee()
+    try:
+        flash(paiements.encaisser(cle, annee, request.form), "success")
+    except DejaEnregistre as erreur:
+        db.session.rollback()
+        flash(str(erreur), "warning")
+    except ValueError as erreur:  # somme illisible, trop forte, mode inconnu
+        db.session.rollback()
+        flash(str(erreur), "danger")
+    return redirect(url_for(paiements.PAGE, annee=annee, i=cle))
+
+
+@bp.post("/paiements/<cle>/relancer")
+@login_required
+@require_perm("cotisations:edit")
+def paiement_relancer(cle: str):
+    annee = paiements.annee_demandee()
+    d = paiements._dossier(annee, cle)
+    if d is None:
+        abort(404)
+    if not paiements._agir(d)[1]:
+        abort(403)
+    flash(paiements.relancer(d, annee), "success")
+    return redirect(url_for(paiements.PAGE, annee=annee, i=cle))

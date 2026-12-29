@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% block title %}Qui doit payer{% endblock %}
+{% block body %}
+<div class="ni-page ni-guichet{{ ' ni-guichet--ouvert' if page.choisi }}" data-ni-guichet>
+  <header class="ni-tete">
+    <div><h1>Paiements</h1>{{ guichet.annees(page, url_for('main.impayes')) }}</div>
+    {{ guichet.onglets(page.onglets) }}
+  </header>
+  {% if page.sans_secteur %}<p>Votre compte n'a pas encore de secteur : rien ne peut s'afficher. Demandez à la direction de l'indiquer.</p>{% endif %}
+  <p class="ni-total"><strong>{{ page.recherche.total }}</strong> {% if page.recherche.nb > 1 %}à recevoir de {{ page.recherche.nb }} personnes ou familles{% elif page.recherche.nb %}à recevoir d'une seule personne ou famille{% else %}à recevoir : tout est réglé{% endif %}</p>
+  <form class="ni-quoi" method="get" action="{{ url_for('main.impayes') }}" role="search" data-ni-qui="{{ url_for('nouvelle.paiements_chercher') }}">
+    <label for="ni-qui">Prénom, nom ou téléphone</label>
+    <input id="ni-qui" name="q" type="search" autocomplete="off" value="{{ page.recherche.q }}">
+    <input type="hidden" name="annee" value="{{ page.annee }}">
+    <button class="ni-bouton" type="submit" data-ni-sans-js>Chercher</button>
+  </form>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-cote">
+    <div class="ni-guichet__liste" data-ni-gens>{% with r = page.recherche %}{% include "nouvelle/_paiements_liste.html" %}{% endwith %}</div>
+    <aside class="ni-apercu" aria-label="Encaisser" data-ni-apercu{% if not page.choisi %} data-vide{% endif %}>
+      {%- if page.choisi %}{% with f = page.choisi, modes = page.modes %}{% include "nouvelle/_paiement_resume.html" %}{% endwith %}
+      {%- elif page.cle %}<p>Ce dossier n'existe plus, ou il est suivi par un autre secteur.</p>
+      {%- else %}<p>Choisissez une personne pour encaisser ou noter une relance.</p>{% endif -%}
+    </aside>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  <ul class="ni-suites">{% for nom, lien in page.liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul>
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270104') }}" defer></script>
+{% endblock %}

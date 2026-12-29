@@ -1,0 +1,16 @@
+{% import "nouvelle/_guichet.html" as guichet with context %}
+<a class="ni-lien ni-guichet__retour" href="{{ url_for('inscriptions_annuelles.index', annee=f.annee) }}">Retour à la liste</a>
+<div><h2>{{ f.nom }}</h2><p>{{ f.detail }}{% if f.membres %} : avec {{ f.membres | join(', ') }}{% endif %}</p></div>
+{{ guichet.telephone(f) }}
+{% if f.sans_fiche and f.peut_editer %}{{ guichet.relier(f, 'simple') }}{% elif f.sans_fiche %}<p><strong>Pas encore reliée à une fiche.</strong></p>{% endif %}
+{{ guichet.compte(f) }}
+{% if f.trop_percu %}<p class="ni-manque">{{ f.trop_percu }} reçus en trop : à rendre, ou à corriger dans l'écran complet.</p>{% endif %}
+{% if f.peut_encaisser %}<details class="ni-creer ni-creer--fort"><summary>Encaisser</summary>{{ guichet.encaissement(f, modes, 'simple') }}</details>{% endif %}
+{% if f.ateliers or f.souhait %}<div><h3>Ses ateliers</h3><p>{{ f.ateliers | join(', ') }}{% if f.souhait %}{{ '. ' if f.ateliers }}Souhait : {{ f.souhait }}{% endif %}</p></div>{% endif %}
+<p><strong>{{ f.venue }}</strong></p>
+<div class="ni-gestes">
+  {% if f.fiche %}<a class="ni-bouton" href="{{ f.fiche }}">Ouvrir sa fiche</a>{% endif %}
+  {% if f.peut_editer %}<a class="ni-bouton" href="{{ url_for('inscriptions_annuelles.modifier', inscription_id=f.id, ecran='simple') }}">Modifier</a>{% endif %}
+  <a class="ni-bouton" href="{{ url_for('inscriptions_annuelles.fiche', inscription_id=f.id) }}">Imprimer</a>
+</div>
+<p><a class="ni-lien" href="{{ url_for('inscriptions_annuelles.detail', inscription_id=f.id) }}">Tout le bulletin : annuler, corriger un paiement</a></p>

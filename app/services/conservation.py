@@ -97,6 +97,7 @@ def anonymiser_bulletins_isoles(annees: int) -> int:
                 membre.lien_filiation = None
         for encaissement in Encaissement.query.filter_by(inscription_annuelle_id=bulletin.id).all():
             encaissement.commentaire = None
+            encaissement.numero_cheque = None
         nombre += 1
     return nombre
 

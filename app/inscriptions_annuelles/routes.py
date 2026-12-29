@@ -146,6 +146,12 @@ def _charger(inscription_id: int) -> InscriptionAnnuelle:
     return inscription
 
 
+def _apres(inscription: InscriptionAnnuelle) -> str:
+    """Après un geste : le bulletin, ou l'écran simple d'où l'on vient (nouvelle interface)."""
+    from app.nouvelle_interface.inscriptions import retour
+    return retour(inscription) or url_for("inscriptions_annuelles.detail", inscription_id=inscription.id)
+
+
 def _annee_demandee() -> int:
     brut = (request.args.get("annee") or request.form.get("annee") or "").strip()
     try:
@@ -320,6 +326,12 @@ def _contexte_formulaire(
 @login_required
 @require_perm("inscriptions_annuelles:view")
 def index():
+    from app.nouvelle_interface import inscriptions as nouvelle_vue
+    if nouvelle_vue.liste_demandee():
+        from app.aide.contenu import AIDE_PAGES
+        return render_template("nouvelle/inscriptions.html", page=nouvelle_vue.page(),
+                               AIDE_PAGE=AIDE_PAGES["nouvelle.inscriptions_chercher"])
+
     annee = _annee_demandee()
 
     # Filets de sécurité avant d'afficher les compteurs : les bulletins dont
@@ -509,6 +521,16 @@ def nouvelle():
     participant = db.session.get(Participant, request.values.get("participant_id", type=int) or 0)
     _refuser_participant_hors_perimetre(participant)
 
+    from app.nouvelle_interface import inscriptions as nouvelle_vue
+
+    def ecran_simple(**suite):
+        from app.aide.contenu import AIDE_PAGES
+        return render_template("nouvelle/inscrire.html", AIDE_PAGE=AIDE_PAGES["nouvelle.inscription_ressemblances"],
+                               page=nouvelle_vue.page_saisie(annee, participant=participant, **suite))
+
+    if request.method == "POST" and nouvelle_vue.vient_d_ici():
+        return _inscrire_au_guichet(annee, participant, ecran_simple)
+
     if request.method == "POST":
         inscription = InscriptionAnnuelle(
             annee_scolaire=annee,
@@ -554,7 +576,7 @@ def nouvelle():
                 for message in avertissements:
                     flash(message, "warn")
 
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     if participant is not None:
         # Déjà inscrit cette année ? On ouvre son bulletin au lieu d'en créer
@@ -567,7 +589,12 @@ def nouvelle():
                 f"{libelle_annee_scolaire(annee)} — le voici.",
                 "warn",
             )
+            if nouvelle_vue.saisie_demandee():
+                return redirect(url_for("inscriptions_annuelles.index", annee=annee, i=deja.id))
             return redirect(url_for("inscriptions_annuelles.detail", inscription_id=deja.id))
+
+    if nouvelle_vue.saisie_demandee():
+        return ecran_simple()
 
     contexte = _contexte_formulaire(None, annee, participant=participant)
     if participant is not None:
@@ -575,6 +602,72 @@ def nouvelle():
         # formulaire posté, ``getlist`` compris (ateliers cochés, créneaux).
         contexte["pending"] = MultiDict(prefill_depuis_participant(participant))
     return render_template("inscriptions_annuelles/form.html", **contexte)
+
+
+def _inscrire_au_guichet(annee: int, participant: Participant | None, ecran_simple):
+    """Bulletin, fiche et paiement en un seul envoi (nouvelle interface).
+
+    Rien n'est écrit tant qu'il reste une question : somme illisible, personne
+    déjà inscrite. Une fois le bulletin enregistré, en revanche, plus rien ne
+    peut le faire perdre : ce qui échoue ensuite se dit et se reprend."""
+    from app.nouvelle_interface import inscriptions as nouvelle_vue
+
+    user_id = getattr(current_user, "id", None)
+    deja_paye = _deja_encaisse(request.form.get("jeton"))
+    if deja_paye is not None:  # double clic, ou envoi répété après une coupure
+        return redirect(url_for("nouvelle.inscription_faite", inscription_id=deja_paye.id))
+
+    if request.form.get("meme_nom") != "1":
+        deja = (bulletin_existant(participant, annee) if participant is not None else None) or nouvelle_vue.bulletin_du_meme_nom(
+            request.form.get("nom") or "", request.form.get("prenom") or "", annee)
+        if deja is not None and _accessible(deja):
+            return ecran_simple(saisie=request.form, deja=deja)
+
+    inscription = InscriptionAnnuelle(annee_scolaire=annee, date_inscription=date.today(),
+                                      created_secteur=_secteur_utilisateur() or None, created_by_user_id=user_id)
+    db.session.add(inscription)
+    erreurs, somme = _appliquer_formulaire(inscription), 0.0
+    if inscription.est_familiale and any(not (m["prenom"] or "").strip() and (m["nom"].strip() or m["date_naissance"])
+                                         for m in _lignes_membres()):
+        erreurs.append("Il manque un prénom dans la famille.")  # cette ligne serait ignorée sans rien dire
+    if not erreurs:
+        try:
+            somme = nouvelle_vue.somme_recue(inscription, request.form)
+        except ValueError as exc:
+            erreurs = [str(exc)]
+    if erreurs:
+        db.session.rollback()
+        return ecran_simple(saisie=request.form, probleme=" ".join(erreurs))
+    db.session.commit()
+    journaliser("inscription_annuelle.create", cible=f"inscription annuelle #{inscription.id} ({inscription.libelle_annee})")
+
+    messages = []
+    try:
+        if participant is not None:
+            messages += rattacher_participant(inscription, participant, user_id=user_id)
+        elif not doublons_possibles(inscription):
+            nouvelle_fiche, avertissements = creer_participant(
+                inscription, user_id=user_id, secteur=(inscription.secteur_orienteur or _secteur_utilisateur() or None))
+            journaliser("inscription_annuelle.participant",
+                        cible=f"inscription annuelle #{inscription.id} · participant #{nouvelle_fiche.id}")
+            messages += avertissements
+    except InscriptionAnnuelleErreur as exc:
+        messages.append(str(exc))
+    if somme:
+        try:
+            encaisser(inscription, somme, mode=request.form.get("mode"), user_id=user_id, jeton=request.form.get("jeton"),
+                      numero_cheque=request.form.get("numero_cheque"))
+        except InscriptionAnnuelleErreur as exc:
+            messages.append(f"L'inscription est enregistrée, mais pas le paiement : {exc}")
+    for message in messages:
+        flash(message, "warn")
+    return redirect(url_for("nouvelle.inscription_faite", inscription_id=inscription.id))
+
+
+def _deja_encaisse(jeton: str | None) -> InscriptionAnnuelle | None:
+    from app.services.encaissements import deja_enregistre
+    encaissement = deja_enregistre(jeton)
+    return encaissement.inscription_annuelle if encaissement is not None else None
 
 
 @bp.route("/<int:inscription_id>/modifier", methods=["GET", "POST"])
@@ -597,7 +690,7 @@ def modifier(inscription_id: int):
 
         db.session.commit()
         flash("Inscription mise à jour.", "ok")
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     return render_template(
         "inscriptions_annuelles/form.html",
@@ -660,7 +753,7 @@ def changer_statut(inscription_id: int):
         abort(400)
 
     db.session.commit()
-    return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+    return redirect(_apres(inscription))
 
 
 @bp.route("/<int:inscription_id>/supprimer", methods=["POST"])
@@ -678,7 +771,7 @@ def supprimer(inscription_id: int):
             "que de le supprimer, pour garder la trace de l'inscription.",
             "err",
         )
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     from app.models import Encaissement
     if Encaissement.query.filter_by(inscription_annuelle_id=inscription.id).first():
@@ -688,7 +781,7 @@ def supprimer(inscription_id: int):
             "par contre-passation si besoin.",
             "err",
         )
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     annee, nom = inscription.annee_scolaire, inscription.nom_complet
     ident, pid = inscription.id, inscription.participant_id
@@ -727,7 +820,7 @@ def creer_fiche(inscription_id: int):
         )
     except InscriptionAnnuelleErreur as exc:
         flash(str(exc), "err")
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     journaliser("inscription_annuelle.participant", cible=f"inscription annuelle #{inscription.id} · participant #{participant.id}")
     flash(
@@ -736,7 +829,7 @@ def creer_fiche(inscription_id: int):
     )
     for message in avertissements:
         flash(message, "warn")
-    return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+    return redirect(_apres(inscription))
 
 
 @bp.route("/<int:inscription_id>/rattacher", methods=["POST"])
@@ -747,7 +840,7 @@ def rattacher_fiche(inscription_id: int):
     participant = db.session.get(Participant, request.form.get("participant_id", type=int) or 0)
     if participant is None:
         flash("Fiche participant introuvable.", "err")
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
     _refuser_participant_hors_perimetre(participant)
 
     try:
@@ -758,12 +851,12 @@ def rattacher_fiche(inscription_id: int):
         )
     except InscriptionAnnuelleErreur as exc:
         flash(str(exc), "err")
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     flash(f"Inscription rattachée à la fiche de {participant.prenom} {participant.nom}.", "ok")
     for message in avertissements:
         flash(message, "warn")
-    return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+    return redirect(_apres(inscription))
 
 
 # ---------------------------------------------------------------------------
@@ -785,11 +878,11 @@ def reglement(inscription_id: int):
                                        jeton=request.form.get("jeton"))
         except InscriptionAnnuelleErreur as exc:
             flash(str(exc), "err")
-            return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+            return redirect(_apres(inscription))
         journaliser("encaissement.contre_passation", cible=f"inscription annuelle #{inscription.id}",
                     details={"nombre": nombre, "motif": motif})
         flash(f"{nombre} règlement(s) annulé(s) par contre-passation. La caisse en tient compte.", "ok")
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     mode = (request.form.get("mode") or "").strip()
     if mode not in MODES_PAIEMENT:
@@ -801,6 +894,21 @@ def reglement(inscription_id: int):
     else:
         montant = _montant_form("montant")
 
+    from app.nouvelle_interface import inscriptions as nouvelle_vue
+    simple = nouvelle_vue.retour(inscription) is not None
+    if simple:
+        # Écran simple : la somme due est sous les yeux, un surplus est de la monnaie à rendre.
+        from app.nouvelle_interface.paiements import dire_paiement, lire_somme
+        from app.services.encaissements import verrouiller
+        verrouiller("bulletin", inscription.id)
+        db.session.expire_all()
+        try:
+            if _deja_encaisse(request.form.get("jeton")) is None:
+                montant = lire_somme(request.form, etat_reglement(inscription)["reste"])
+        except ValueError as exc:
+            flash(str(exc), "err")
+            return redirect(_apres(inscription))
+
     try:
         _, message = encaisser(
             inscription,
@@ -810,13 +918,16 @@ def reglement(inscription_id: int):
             commentaire=_texte("reglement_commentaire", 255),
             user_id=getattr(current_user, "id", None),
             jeton=request.form.get("jeton"),
+            numero_cheque=request.form.get("numero_cheque"),
         )
     except InscriptionAnnuelleErreur as exc:
         flash(str(exc), "err")
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
+    if simple:
+        message = dire_paiement(montant, inscription.nom_complet, etat_reglement(inscription)["reste"])
     flash(message, "ok")
-    return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+    return redirect(_apres(inscription))
 
 
 @bp.route("/<int:inscription_id>/cotisations", methods=["POST"])
@@ -834,7 +945,7 @@ def cotisations(inscription_id: int):
         )
     except InscriptionAnnuelleErreur as exc:
         flash(str(exc), "err")
-        return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+        return redirect(_apres(inscription))
 
     flash(
         f"{len(creees)} cotisation(s) créée(s) dans Adhésions & participation."
@@ -843,7 +954,7 @@ def cotisations(inscription_id: int):
     )
     for message in avertissements:
         flash(message, "warn")
-    return redirect(url_for("inscriptions_annuelles.detail", inscription_id=inscription.id))
+    return redirect(_apres(inscription))
 
 
 # ---------------------------------------------------------------------------

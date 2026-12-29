@@ -164,6 +164,7 @@ def supprimer_definitivement(participant: Participant) -> dict:
         if encaissement.inscription_annuelle_id in ids_bulletins:
             encaissement.inscription_annuelle_id = None
         encaissement.commentaire = None
+        encaissement.numero_cheque = None
     db.session.flush()
     db.session.expire(participant, ["cotisations"])
 

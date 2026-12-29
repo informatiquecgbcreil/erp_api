@@ -1,0 +1,22 @@
+{% import "nouvelle/_guichet.html" as guichet with context %}
+<a class="ni-lien ni-guichet__retour" href="{{ url_for('main.impayes', annee=f.annee) }}">Retour à la liste</a>
+<div><h2>{{ f.nom }}</h2>{% if f.detail %}<p>{{ f.detail }}</p>{% endif %}</div>
+{{ guichet.telephone(f) }}
+{{ guichet.compte(f) }}
+{% if f.relance %}<p>{{ f.relance }}</p>{% endif %}
+{% if f.peut_encaisser %}{{ guichet.encaissement(f, modes, 'paiements') }}{% endif %}
+{% if f.lignes %}
+<details class="ni-creer"{% if f.reste <= 0.009 %} open{% endif %}><summary>Le détail</summary>
+  <ul class="ni-liste">{% for l in f.lignes %}<li><div>{{ l.nom }} : {{ l.etat }}</div>{% if l.recu %}<a class="ni-lien" href="{{ l.recu }}">Reçu</a>{% endif %}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% if f.sans_fiche %}<p>Cette personne est inscrite, mais pas encore reliée à une fiche.</p>{% endif %}
+<div class="ni-gestes">
+  {% if f.peut_relancer %}
+  <form method="post" action="{{ url_for('nouvelle.paiement_relancer', cle=f.cle) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="annee" value="{{ f.annee }}">
+    <button class="ni-bouton" type="submit">Noter une relance</button>
+  </form>
+  {% endif %}
+  {% if f.fiche %}<a class="ni-bouton" href="{{ f.fiche }}">{{ 'Ouvrir son inscription' if f.sans_fiche else 'Ouvrir sa fiche' }}</a>{% endif %}
+</div>

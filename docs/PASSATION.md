@@ -716,6 +716,19 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   comme dans l'analyse détaillée (qui supposait 12 places jusqu'en décembre 2026).
 - **Ateliers arrêtés** : le moteur les écarte, y compris du passé. L'écran les
   nomme et propose de les compter.
+- **Inscriptions, paiements, caisse** : mêmes adresses et mêmes règles
+  (`services/inscriptions_annuelles.py`, `encaissements.py`, `caisse.py`),
+  écran habituel avec `?vue=complete`. Trois différences voulues : au guichet,
+  la fiche se crée tout de suite si aucune ne ressemble à la personne ;
+  « Qui doit payer » regroupe une famille en une ligne et montre aussi les
+  inscriptions sans fiche ; une somme supérieure au reste dû y est refusée
+  (l'écran habituel l'accepte, comme trop-perçu).
+- **Chèques** : `depot_id` (encaissements, dons) dit avec quel dépôt un chèque
+  est parti. Un dépôt global (avant ce suivi, ou depuis l'écran habituel) ne
+  dit pas lesquels : `caisse.cheques_a_deposer` suppose les plus anciens partis.
+  Le total reste celui d'`etat_caisse`, seul à faire foi.
+- **Relances** : reliées par `#<cotisation>` ou `#b<bulletin>` dans le titre du
+  rappel. Changer ce titre, c'est perdre la date affichée dans la liste.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.
 
 Tests : `tests/test_nouvelle_interface.py`,
@@ -725,7 +738,10 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_personnes.py`,
 `tests/test_nouvelle_interface_personnes_navigateur.py`,
 `tests/test_nouvelle_interface_statistiques.py`,
-`tests/test_nouvelle_interface_statistiques_navigateur.py`.
+`tests/test_nouvelle_interface_statistiques_navigateur.py`,
+`tests/test_nouvelle_interface_guichet.py`,
+`tests/test_nouvelle_interface_guichet_navigateur.py`,
+`tests/test_nouvelle_interface_caisse.py`.
 
 ### 7.11 Chaque page a sa fiche d'aide
 

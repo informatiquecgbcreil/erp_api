@@ -136,6 +136,10 @@ def endpoint_module(endpoint):
         "nouvelle.appel_chercher": "presences", "nouvelle.appel_ajouter": "presences",
         "nouvelle.personnes_chercher": "presences", "nouvelle.personne_resume": "presences",
         "nouvelle.personne_completer": "presences", "nouvelle.personne_inscrire": "presences",
+        "nouvelle.inscriptions_chercher": "presences", "nouvelle.inscription_resume": "presences",
+        "nouvelle.inscription_faite": "presences", "nouvelle.inscription_ressemblances": "presences",
+        "nouvelle.paiements_chercher": "adhesions", "nouvelle.paiement_resume": "adhesions",
+        "nouvelle.paiement_encaisser": "adhesions", "nouvelle.paiement_relancer": "adhesions",
     }
     if endpoint in overrides:
         return overrides[endpoint]

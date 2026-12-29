@@ -9,6 +9,9 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 - ``seances`` : aujourd'hui, à venir, appels oubliés ;
 - ``appel`` : la feuille d'appel d'une séance ;
 - ``personnes`` : la recherche, la fiche et l'ajout d'une personne ;
+- ``inscriptions`` : les inscriptions de l'année et le guichet ;
+- ``paiements`` : qui doit payer, et l'encaissement ;
+- ``caisse`` : compter la caisse et aller à la banque ;
 - ``routes`` : les pages et le bouton d'essai.
 """
 from __future__ import annotations

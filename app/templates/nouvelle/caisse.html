@@ -1,0 +1,112 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% block title %}Caisse{% endblock %}
+{% block body %}
+{% macro combien(b) %}
+<label class="ni-piece"><span class="ni-piece__nom"><span class="sr-only">{{ b.quoi }} </span>{{ b.nom }}</span>
+  <input name="nb_{{ b.centimes }}" type="number" min="0" max="9999" step="1" inputmode="numeric" autocomplete="off" placeholder="0" data-ni-valeur="{{ b.centimes }}">
+  <span class="ni-piece__total" data-ni-ligne></span></label>
+{% endmacro %}
+{% macro cheque(c, coche) %}
+<li><label class="ni-cheque"><input type="checkbox" name="cheque" value="{{ c.cle }}" data-ni-montant="{{ c.montant }}"{% if coche %} checked{% endif %}>
+  <span><strong>{{ c.nom }}</strong><span>Reçu {{ 'le ' if c.jour[0].isdigit() }}{{ c.jour }}{% if c.numero %}, n° {{ c.numero }}{% endif %}</span></span>
+  <strong>{{ c.dit }}</strong></label></li>
+{% endmacro %}
+<div class="ni-page ni-caisse">
+  <header class="ni-tete"><h1>Caisse</h1>{{ guichet.onglets(page.onglets) }}</header>
+  {% if page.alertes %}
+  <section class="ni-suite"><h2>À régler d'abord</h2><p>Ces sommes ne sont pas encore dans le total ci-dessous.</p>
+    <ul class="ni-suites">{% for nom, lien in page.alertes %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}</ul></section>
+  {% endif %}
+  {% if page.vierge and page.peut_editer %}
+  <section class="ni-suite"><h2>Pour commencer</h2><p>Choisissez en bas de page la somme qui reste toujours dans la caisse pour rendre la monnaie, puis comptez la caisse une première fois.</p></section>
+  {% endif %}
+  <div class="ni-deux">
+    <section class="ni-attendu">
+      <h2>Il doit y avoir en espèces</h2>
+      <p class="ni-grand">{{ page.attendu_dit }}</p>
+      {% if page.attendu > 0 and not page.sous_le_fond %}
+      <div class="ni-parts" style="--part:{{ page.part_fond }}" aria-hidden="true"><span></span><span></span></div>
+      <p>{{ page.fond_dit }} pour rendre la monnaie, {{ page.recette_dit }} à porter à la banque.</p>
+      {% elif page.sous_le_fond %}<p>C'est moins que les {{ page.fond_dit }} gardés pour rendre la monnaie : rien à porter à la banque.</p>{% endif %}
+      <p>{% if page.dernier %}Dernier comptage : {{ page.dernier }}.{% if page.dernier_detail %} {{ page.dernier_detail }}.{% endif %}{% else %}La caisse n'a jamais été comptée.{% endif %}</p>
+    </section>
+    <section class="ni-attendu">
+      <h2>Et en chèques</h2>
+      <p class="ni-grand">{{ page.attente_dit }}</p>
+      <p>{% set n = page.cheques | length %}{% if n %}{{ n }} chèque{{ 's attendent' if n > 1 else ' attend' }} la banque.{% else %}Aucun chèque en attente.{% endif %}</p>
+    </section>
+  </div>
+  {% if page.peut_editer %}
+  <div class="ni-deux">
+    <section aria-labelledby="ni-compter">
+      <h2 id="ni-compter">Compter la caisse</h2>
+      <p>Combien de chaque ? Le total se fait tout seul.</p>
+      <form method="post" action="{{ url_for('main.caisse_comptage') }}" class="ni-formulaire" data-ni-compter data-attendu="{{ page.attendu_centimes }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
+        <input type="hidden" name="par_piece" value="1">
+        <div class="ni-pieces">
+          <fieldset class="ni-groupe"><legend>Billets</legend>{% for b in page.billets %}{{ combien(b) }}{% endfor %}
+            <details class="ni-creer"><summary>Billets de 100 et 200 €</summary>{% for b in page.gros %}{{ combien(b) }}{% endfor %}</details></fieldset>
+          <fieldset class="ni-groupe"><legend>Pièces</legend>{% for b in page.pieces %}{{ combien(b) }}{% endfor %}</fieldset>
+        </div>
+        <div class="ni-verdict" role="status" data-ni-verdict hidden><p class="ni-compte__reste" data-ni-somme></p><p data-ni-ecart></p></div>
+        <div class="ni-champs"><label>Une remarque, si besoin<input name="commentaire" maxlength="255" autocomplete="off"></label></div>
+        <button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer le comptage</button>
+      </form>
+    </section>
+    <section aria-labelledby="ni-banque">
+      <h2 id="ni-banque">Aller à la banque</h2>
+      {% if page.fond %}<p>Les {{ page.fond_dit }} de monnaie restent dans la caisse.</p>{% endif %}
+      <form method="post" action="{{ url_for('main.caisse_depot') }}" class="ni-formulaire" data-ni-deposer>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
+        <input type="hidden" name="cheques_coches" value="1">
+        <div class="ni-champs">
+          <label>Espèces à déposer, en euros<input name="montant_especes" inputmode="decimal" autocomplete="off" data-money-input data-mini="0" data-maxi="{{ [page.attendu, 0] | max }}" value="{{ page.recette_champ }}"></label>
+          <label>Date du dépôt<input type="date" name="date_depot" value="{{ page.aujourd_hui }}"></label>
+        </div>
+        <fieldset class="ni-groupe"><legend>Chèques à déposer</legend>
+          {% if page.ecart_cheques > 0.009 %}<p class="ni-manque">D'après les dépôts déjà faits, il ne reste que {{ page.attente_dit }} de chèques. Cochez seulement ceux que vous avez en main.</p>{% endif %}
+          {% if page.cheques %}<ul class="ni-cheques">{% for c in page.cheques %}{{ cheque(c, page.ecart_cheques <= 0.009) }}{% endfor %}</ul>{% else %}<p>Aucun chèque en attente.</p>{% endif %}
+          {% if page.anciens %}
+          <details class="ni-creer"><summary>Un chèque manque à la liste&nbsp;?</summary>
+            <p>Ces chèques sont sans doute déjà partis avec un dépôt qui ne précisait pas lesquels. Si vous en avez un en main, cochez-le, et décochez celui qui est parti à sa place.</p>
+            <ul class="ni-cheques">{% for c in page.anciens %}{{ cheque(c, false) }}{% endfor %}</ul></details>
+          {% endif %}
+        </fieldset>
+        <div class="ni-verdict" role="status" data-ni-verdict hidden><p class="ni-compte__reste" data-ni-somme></p><p data-ni-ecart></p></div>
+        <div class="ni-champs"><label>Une remarque, si besoin<input name="commentaire" maxlength="255" autocomplete="off"></label></div>
+        <button class="ni-bouton ni-bouton--fort" type="submit">Préparer le bordereau</button>
+      </form>
+    </section>
+  </div>
+  <section>
+    <h2>Autres gestes</h2>
+    <details class="ni-creer"><summary>Noter une sortie d'argent</summary>
+      <form method="post" action="{{ url_for('main.caisse_ajustement') }}" class="ni-formulaire">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="jeton" value="{{ nouveau_jeton() }}"><input type="hidden" name="sens" value="sortie">
+        <p>Un achat payé avec la caisse, une erreur de monnaie. Un paiement à corriger, lui, se corrige sur la fiche de la personne.</p>
+        <div class="ni-champs"><label>Somme sortie, en euros<input name="montant" inputmode="decimal" autocomplete="off" required data-money-input data-mini="0.01"></label>
+          <label>Pourquoi ?<input name="motif" required minlength="3" maxlength="200" autocomplete="off"></label></div>
+        <button class="ni-bouton" type="submit">Noter la sortie</button></form></details>
+    <details class="ni-creer"><summary>Changer la somme gardée pour rendre la monnaie</summary>
+      <form method="post" action="{{ url_for('main.caisse_fond') }}" class="ni-formulaire">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="jeton" value="{{ nouveau_jeton() }}">
+        <p>C'est le « fond de caisse ». Aujourd'hui : {{ page.fond_dit }}. Le changer, c'est dire que vous ajoutez ou retirez cet argent.</p>
+        <div class="ni-champs"><label>Nouvelle somme, en euros<input name="montant" inputmode="decimal" autocomplete="off" required data-money-input data-mini="0"></label></div>
+        <button class="ni-bouton" type="submit">Changer</button></form></details>
+  </section>
+  {% endif %}
+  <section>
+    <details class="ni-creer"><summary>Journal de la caisse</summary>
+      {% if page.journal %}<ul class="ni-liste">{% for m in page.journal %}
+        <li><div><strong>{{ m.quoi }}</strong><br>{{ m.jour }}{% if m.suite %}. {{ m.suite }}{% endif %}</div><span>{{ m.montant }}</span>{% if m.bordereau %}<a class="ni-lien" href="{{ m.bordereau }}">Bordereau</a>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p>Rien n'est encore noté.</p>{% endif %}</details>
+    <p><a class="ni-lien" href="{{ url_for('main.caisse', vue='complete') }}">Écran complet</a></p>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/montants.js', v='20261224') }}"></script>
+<script src="{{ url_for('static', filename='nouvelle/guichet.js', v='20270104') }}" defer></script>
+{% endblock %}

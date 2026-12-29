@@ -1,0 +1,16 @@
+{#- Ce qui change à chaque lettre tapée : renvoyé seul par « inscriptions_chercher ». -#}
+<nav class="ni-periodes" aria-label="Lesquelles afficher"><ul>
+  {% for t in r.filtres %}<li><a href="{{ url_for('inscriptions_annuelles.index', annee=r.annee, q=r.q or none, filtre=t.cle or none) }}" data-ni-filtrer="{{ t.cle }}"{% if t.ici %} aria-current="true"{% endif %}>{{ t.nom }} : {{ t.nb }}</a></li>{% endfor %}
+</ul></nav>
+<h2>{% if r.nb %}{{ r.nb }} inscription{{ 's' if r.nb > 1 }}{% else %}Aucune inscription ici{% endif %}</h2>
+{% if r.gens %}
+<ul class="ni-trouvees">
+  {% for g in r.gens %}
+  <li><a href="{{ url_for('inscriptions_annuelles.index', annee=r.annee, q=r.q or none, filtre=r.filtre or none, i=g.id) }}" data-ni-personne="{{ url_for('nouvelle.inscription_resume', inscription_id=g.id) }}" data-ni-cle="{{ g.id }}">
+    <span><strong>{{ g.nom }}</strong><span>{{ g.detail }}</span></span>
+    <span class="ni-trouvees__etat{{ ' ni-trouvees__etat--fort' if g.doit }}">{{ g.etat }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% if r.encore %}<p>{{ r.encore }} de plus : tapez un nom, ou <a class="ni-lien" href="{{ url_for('inscriptions_annuelles.index', annee=r.annee, q=r.q or none, filtre=r.filtre or none, tout=1) }}">affichez tout</a>.</p>{% endif %}
+{% elif r.q %}<p>Personne à ce nom parmi les inscriptions{{ ' de cette liste' if r.filtre }}. Vérifiez l'orthographe{{ ', ou touchez « Toutes »' if r.filtre }}.</p>{% endif %}

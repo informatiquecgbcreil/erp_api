@@ -44,6 +44,18 @@
       </tbody>
     </table>
 
+    {% if cheques %}
+    <table>
+      <caption style="text-align:left; font-weight:700; padding:6px 0;">Détail des chèques</caption>
+      <thead><tr><th>Émetteur</th><th>Numéro</th><th style="text-align:right;">Montant</th></tr></thead>
+      <tbody>
+        {% for c in cheques %}
+          <tr><td>{{ c.nom }}</td><td>{{ c.numero or '—' }}</td><td class="montant">{{ "%.2f"|format(c.montant) }} €</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
     <div class="signatures">
       <div>Préparé par<br><br></div>
       <div>Déposé par<br><br></div>

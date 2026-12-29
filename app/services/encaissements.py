@@ -84,6 +84,7 @@ def enregistrer(
     commentaire: str | None = None,
     user_id: int | None = None,
     jeton: str | None = None,
+    numero_cheque: str | None = None,
 ) -> Encaissement:
     """Écrit une somme reçue (non commité : l'appelant tient la transaction)."""
     valeur = parse_montant(montant)
@@ -106,6 +107,8 @@ def enregistrer(
         reservation_id=getattr(reservation, "id", None),
         libelle=(libelle or "")[:160] or None,
         commentaire=(commentaire or "")[:255] or None,
+        # Un numéro tapé puis un autre mode choisi : il ne veut plus rien dire.
+        numero_cheque=((numero_cheque or "").strip()[:40] or None) if mode == "cheque" else None,
         created_by_user_id=user_id,
         jeton=jeton,
     )

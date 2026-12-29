@@ -18,6 +18,7 @@ montants) au lieu de rendre toute la caisse incalculable.
 """
 from __future__ import annotations
 
+import json
 from datetime import date
 
 from app.extensions import db
@@ -108,7 +109,10 @@ def etat_caisse() -> dict:
 
     theorique_especes = round(fond + enc_especes - depots_especes + ajust_especes, 2)
     ajust_cheques = _mouvements_somme("ajustement", "cheque")
-    cheques_en_attente = round(enc_cheques - depots_cheques + ajust_cheques, 2)
+    # Un chèque parti à la banque puis revenu impayé se contre-passe : la somme
+    # est annulée, mais il n'était plus dans la caisse. Sans ceci, l'annulation
+    # retirait la même somme aux chèques qui, eux, attendent encore.
+    cheques_en_attente = round(enc_cheques - depots_cheques + ajust_cheques + _annules_apres_depot(), 2)
 
     dernier_comptage = (
         CaisseMouvement.query
@@ -152,9 +156,139 @@ def _nb_a_rapprocher() -> int:
         return 0
 
 
+# ---------------------------------------------------------------------------
+# Chèques : un par un
+# ---------------------------------------------------------------------------
+
+def _annules_apres_depot() -> float:
+    """Chèques dont on sait qu'ils sont partis à la banque, puis annulés."""
+    origine = db.aliased(Encaissement)
+    reglements = _somme(
+        db.session.query(db.func.sum(Encaissement.montant))
+        .join(origine, origine.id == Encaissement.origine_id)
+        .filter(Encaissement.mode == "cheque", Encaissement.hors_caisse.is_(False),
+                origine.depot_id.isnot(None), _fini(Encaissement.montant)))
+    dons = _somme(db.session.query(db.func.sum(Don.montant)).filter(
+        Don.depot_id.isnot(None), Don.annulation_mouvement_id.isnot(None), _fini(Don.montant)))
+    return round(dons - reglements, 2)
+
+
+def _payeur(encaissement: Encaissement) -> str:
+    """Le nom écrit sur l'écran à côté du chèque, pour le reconnaître."""
+    p, bulletin = encaissement.participant, encaissement.inscription_annuelle
+    if p is not None:
+        return f"{p.prenom or ''} {p.nom or ''}".strip()
+    if bulletin is not None:
+        return bulletin.nom_complet
+    return encaissement.libelle or "Payeur non précisé"
+
+
+def _fiche_encaissement(e: Encaissement) -> dict:
+    return {"cle": f"e{e.id}", "ligne": e, "nom": _payeur(e), "numero": e.numero_cheque or "", "date": e.date_encaissement}
+
+
+def _fiche_don(d: Don) -> dict:
+    nom = f"{d.donateur_prenom or ''} {d.donateur_nom or ''}".strip()
+    return {"cle": f"d{d.id}", "ligne": d, "nom": f"{nom} (don)", "numero": "", "date": d.date_don}
+
+
+def cheques_a_deposer() -> dict:
+    """Les chèques qui attendent la banque, un par un.
+
+    ``liste`` : ceux qui sont dans la caisse. ``anciens`` : ceux qui sont déjà
+    partis, d'après les dépôts qui ne disaient pas quels chèques ils
+    contenaient (avant ce suivi, ou depuis l'écran complet). On suppose alors
+    que les plus anciens sont partis d'abord. C'est une déduction : ``anciens``
+    reste consultable, pour qui aurait encore un de ces chèques en main.
+    ``attente`` est le total de la caisse, le seul qui fasse foi ; ``ecart`` ce
+    que la liste compte en plus (positif) ou en moins (négatif).
+    """
+    attente = etat_caisse()["cheques_en_attente"]
+    annules = dict(db.session.query(Encaissement.origine_id, db.func.sum(Encaissement.montant))
+                   .filter(Encaissement.origine_id.isnot(None), Encaissement.mode == "cheque",
+                           _fini(Encaissement.montant)).group_by(Encaissement.origine_id))
+    lignes = []
+    for e in (Encaissement.query.options(db.joinedload(Encaissement.participant),
+                                         db.joinedload(Encaissement.inscription_annuelle))
+              .filter(Encaissement.mode == "cheque", Encaissement.hors_caisse.is_(False), Encaissement.depot_id.is_(None),
+                      Encaissement.origine_id.is_(None), Encaissement.montant > 0, _fini(Encaissement.montant))):
+        reste = round(float(e.montant) + float(annules.get(e.id) or 0), 2)
+        if reste > 0.009:
+            lignes.append({**_fiche_encaissement(e), "montant": reste})
+    for d in Don.query.filter(Don.mode_versement == "cheque", Don.forme_don == "numeraire", Don.est_annule.is_(False),
+                              Don.depot_id.is_(None), Don.montant > 0, _fini(Don.montant)):
+        lignes.append({**_fiche_don(d), "montant": round(float(d.montant), 2)})
+    lignes.sort(key=lambda c: (c["date"], c["ligne"].created_at, c["cle"]))
+
+    deja_partis = round(sum(c["montant"] for c in lignes) - attente, 2)
+    liste, anciens = [], []
+    for c in lignes:
+        if c["montant"] <= deja_partis + 0.009:
+            anciens.append(c)
+            deja_partis = round(deja_partis - c["montant"], 2)
+        else:
+            liste.append(c)
+    return {"liste": liste, "anciens": anciens, "attente": attente, "ecart": deja_partis}
+
+
+def cheques_du_depot(mouvement_ids) -> list[dict]:
+    """Les chèques cochés dans ces dépôts (vide pour un dépôt global)."""
+    ids = list(mouvement_ids)
+    if not ids:
+        return []
+    lignes = [{**_fiche_encaissement(e), "montant": round(float(e.montant), 2)}
+              for e in Encaissement.query.filter(Encaissement.depot_id.in_(ids), Encaissement.origine_id.is_(None))]
+    lignes += [{**_fiche_don(d), "montant": round(float(d.montant), 2)} for d in Don.query.filter(Don.depot_id.in_(ids))]
+    return sorted(lignes, key=lambda c: (c["date"], c["cle"]))
+
+
+# ---------------------------------------------------------------------------
+# Comptage
+# ---------------------------------------------------------------------------
+
+#: Valeurs en centimes : on n'additionne jamais des centimes en nombres à virgule.
+BILLETS = (5000, 2000, 1000, 500)
+PIECES = (200, 100, 50, 20, 10, 5, 2, 1)
+#: Rares dans une caisse de centre social : demandés à part.
+GROS_BILLETS = (20000, 10000)
+VALEURS = GROS_BILLETS + BILLETS + PIECES
+MAX_QUANTITE = 9999
+
+
+def lire_quantites(saisie) -> dict[int, int]:
+    """Combien de chaque, depuis les champs ``nb_5000``… ``ValueError`` : message à afficher."""
+    quantites, rempli = {}, False
+    for valeur in VALEURS:
+        brut = (saisie.get(f"nb_{valeur}") or "").strip()
+        if not brut:
+            continue
+        # « ² » est un chiffre pour isdigit(), pas pour int().
+        if not (brut.isascii() and brut.isdigit()) or int(brut) > MAX_QUANTITE:
+            raise ValueError(f"« {brut[:20]} » n'est pas un nombre de billets ou de pièces. Rien n'est enregistré.")
+        rempli = True
+        if int(brut):
+            quantites[valeur] = int(brut)
+    if not rempli:
+        raise ValueError("Indiquez combien il y a de billets et de pièces. Caisse vide : écrivez 0 dans une case.")
+    return quantites
+
+
+def total_quantites(quantites: dict[int, int]) -> float:
+    return round(sum(valeur * nombre for valeur, nombre in quantites.items()) / 100, 2)
+
+
+def detail_du_comptage(mouvement: CaisseMouvement) -> list[tuple[int, int]]:
+    """[(valeur en centimes, quantité)], du plus gros au plus petit."""
+    try:
+        brut = json.loads(mouvement.detail or "{}")
+        return sorted(((int(v), int(n)) for v, n in brut.items()), reverse=True)
+    except (ValueError, TypeError, AttributeError):
+        return []
+
+
 def enregistrer_comptage(montant_constate: float, *, commentaire: str | None = None,
                          user_id: int | None = None, jour: date | None = None,
-                         jeton: str | None = None) -> CaisseMouvement:
+                         jeton: str | None = None, quantites: dict[int, int] | None = None) -> CaisseMouvement:
     """Arrêté de caisse : compare le constaté au théorique, trace l'écart,
     et réaligne le théorique via un ajustement automatique si besoin."""
     jour = jour or date.today()
@@ -167,6 +301,7 @@ def enregistrer_comptage(montant_constate: float, *, commentaire: str | None = N
         montant=montant_constate, ecart=ecart,
         date_mouvement=jour, commentaire=commentaire,
         created_by_user_id=user_id, jeton=jeton,
+        detail=json.dumps(quantites) if quantites else None,
     )
     db.session.add(comptage)
     if abs(ecart) >= 0.01:

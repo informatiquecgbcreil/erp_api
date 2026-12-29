@@ -1,0 +1,13 @@
+{#- Ce qui change à chaque lettre tapée : renvoyé seul par « paiements_chercher ». -#}
+<h2>{% if r.q %}{{ r.trouves or 'Personne à ce nom' }}{% if r.trouves %} trouvé{{ 's' if r.trouves > 1 }}{% endif %}{% else %}Qui doit payer{% endif %}</h2>
+{% if r.gens %}
+<ul class="ni-trouvees">
+  {% for g in r.gens %}
+  <li><a href="{{ url_for('main.impayes', annee=r.annee, q=r.q or none, i=g.cle) }}" data-ni-personne="{{ url_for('nouvelle.paiement_resume', cle=g.cle, annee=r.annee) }}" data-ni-cle="{{ g.cle }}">
+    <span><strong>{{ g.nom }}</strong>{% if g.sous %}<span>{{ g.sous }}</span>{% endif %}</span>
+    <span class="ni-trouvees__etat ni-trouvees__etat--fort">{{ g.reste }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% if r.encore %}<p>{{ r.encore }} de plus : tapez un nom, ou <a class="ni-lien" href="{{ url_for('main.impayes', annee=r.annee, q=r.q or none, tout=1) }}">affichez tout</a>.</p>{% endif %}
+{% else %}<p>{{ 'Personne à ce nom ne doit d’argent.' if r.nb else 'Plus personne ne doit d’argent.' }}</p>{% endif %}
