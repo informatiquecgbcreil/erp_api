@@ -286,6 +286,76 @@ AIDE_NOUVELLE = {
         ],
         "astuce": "Vous ne voyez que les bilans que vos droits vous permettent d'ouvrir. Rien n'empêche d'envoyer un bilan incomplet : l'écran prévient, il ne bloque pas. Les chiffres sont ceux des documents eux-mêmes.",
     },
+    "reglages": {
+        "titre": "Les réglages",
+        "resume": "Le point de départ de tout ce qui se règle : accès, droits, nom du centre, sauvegardes, messages.",
+        "etapes": [
+            "Le bandeau jaune dit ce qui manque. Quand il n'y est pas, tout va bien.",
+            "Tapez ce que vous voulez faire, avec vos mots : « mot de passe », « logo », « tablette ».",
+            "« Où en est le centre » donne l'état en six lignes.",
+        ],
+        "astuce": "Vous ne voyez que ce que vos droits permettent. Chaque écran garde son « Écran complet » en bas, avec les réglages plus rares.",
+    },
+    "reglages_comptes": {
+        "titre": "Les comptes de l'équipe",
+        "resume": "Ouvrir un accès, redonner un mot de passe, fermer l'accès de quelqu'un qui part.",
+        "etapes": [
+            "« Quelqu'un arrive » : son nom, son courriel, son métier. Un mot de passe s'affiche : imprimez-le, remettez-le en main propre.",
+            "Mot de passe oublié : choisissez la personne, puis « Nouveau mot de passe ».",
+            "Départ : « Cette personne s'en va », puis « Fermer son accès ». Rien n'est effacé.",
+        ],
+        "astuce": "Le mot de passe ne s'affiche qu'une fois. À la première connexion, l'application en demande un autre, que personne d'autre ne connaît. Perdu avant ? Donnez-en un nouveau. En fermant un accès, les messages automatiques cessent aussi d'arriver chez cette personne.",
+    },
+    "reglages_droits": {
+        "titre": "Ce que chaque métier peut faire",
+        "resume": "Pour chaque métier et chaque domaine : rien, voir, ou modifier.",
+        "etapes": [
+            "Choisissez le métier. Les noms des personnes qui l'ont s'affichent.",
+            "Touchez un niveau : à droite, son futur menu et les changements en toutes lettres.",
+            "« Enregistrer ». Le changement vaut tout de suite, pour toutes ces personnes.",
+        ],
+        "astuce": "« Sur mesure » veut dire qu'un réglage fin existe déjà : il reste tel quel tant que vous ne touchez pas à ce domaine. « Modifier » ne donne jamais le droit de supprimer, ni d'exporter : ces gestes se donnent dans l'écran complet. Les salaires restent à part.",
+    },
+    "reglages_centre": {
+        "titre": "Le centre",
+        "resume": "Le nom, le logo, les vacances scolaires, les secteurs et les outils affichés.",
+        "etapes": [
+            "Chaque partie a son bouton : enregistrer l'une ne touche pas aux autres.",
+            "Vacances : choisissez votre zone, « Chercher les dates officielles », relisez, puis « Garder ces dates ».",
+            "« Renommer » un secteur : ses fiches, ses séances et ses budgets suivent.",
+        ],
+        "astuce": "Les vacances se notent une fois par an. Du premier au dernier jour sans séance : la reprise n'est pas comptée. Sans Internet, « Noter à la main » fait pareil. Les séances déjà posées pendant ces jours ne sont pas annulées.",
+    },
+    "reglages_sauvegardes": {
+        "titre": "Les sauvegardes",
+        "resume": "Où sont les copies de vos données, et comment revenir à un jour passé.",
+        "etapes": [
+            "Trois endroits doivent être cochés : l'ordinateur du centre, un autre disque, et hors du centre.",
+            "« Sauvegarder maintenant » avant un gros changement ou une mise à jour.",
+            "Revenir en arrière : choisissez le jour, lisez ce qui sera effacé, écrivez REVENIR.",
+        ],
+        "astuce": "Revenir en arrière ramène tout le centre, pas une seule fiche. Une copie de l'état actuel est faite juste avant : on peut donc revenir du retour. Notez la phrase secrète sur papier : personne ne peut la retrouver à votre place.",
+    },
+    "reglages_messages": {
+        "titre": "Les messages automatiques",
+        "resume": "Qui reçoit un courriel de l'application, pour quoi, et quand.",
+        "etapes": [
+            "Touchez une alerte, cochez les personnes à prévenir, choisissez « Chaque matin » ou « Le lundi ».",
+            "« Enregistrer » : à droite, vous relisez ce que chacun recevra.",
+            "« M'envoyer un essai » vérifie que la boîte qui envoie fonctionne.",
+        ],
+        "astuce": "Une seule lettre par personne, et rien du tout quand il n'y a rien à dire. Prévenez seulement les personnes qui peuvent agir : un courriel de trop ne se lit plus.",
+    },
+    "reglages_historique": {
+        "titre": "Qui a fait quoi",
+        "resume": "Les gestes importants, en phrases, du plus récent au plus ancien.",
+        "etapes": [
+            "Choisissez un thème : accès, argent, fiches, sauvegardes.",
+            "Ou cherchez un nom ou un mot.",
+            "En cas de panne, « Préparer la feuille » : elle ne contient aucun nom de personne.",
+        ],
+        "astuce": "Seuls les gestes sensibles sont notés, pas chaque lecture de fiche. L'historique sert à comprendre, pas à surveiller : l'équipe doit savoir qu'il existe.",
+    },
 }
 
 AIDE_PAGES: dict[str, dict] = {
@@ -426,6 +496,26 @@ AIDE_PAGES: dict[str, dict] = {
             "Une fois tout le monde passé, « Fermer le code ».",
         ],
         "astuce": "Le téléphone doit pouvoir joindre l'application : souvent, il faut être sur le Wi-Fi du centre. Essayez avec le vôtre avant l'arrivée du groupe.",
+    },
+    "auth.choisir_mot_de_passe": {
+        "titre": "Choisir son mot de passe",
+        "resume": "On vous a remis un mot de passe provisoire : choisissez maintenant le vôtre.",
+        "etapes": [
+            "Pensez à trois ou quatre mots qui n'ont rien à voir ensemble.",
+            "Tapez-les deux fois de la même façon.",
+            "« C'est mon mot de passe » : l'application s'ouvre.",
+        ],
+        "astuce": "Personne ne peut lire votre mot de passe, pas même la direction. Ne le collez pas sur l'écran : si vous l'oubliez, on vous en redonnera un provisoire.",
+    },
+    "nouvelle.reglages_vue": {
+        "titre": "Les réglages",
+        "resume": "Le point de départ de tout ce qui se règle dans la nouvelle interface.",
+        "etapes": [
+            "Le bandeau jaune dit ce qui manque.",
+            "Tapez ce que vous voulez faire, avec vos mots.",
+            "Les onglets mènent aux comptes, aux droits, au centre, aux sauvegardes, aux messages et à l'historique.",
+        ],
+        "astuce": "Vous ne voyez que ce que vos droits permettent.",
     },
     "nouvelle.toutes_les_pages": {
         "titre": "Toutes les pages",

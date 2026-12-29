@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Comptes{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages ni-guichet{{ ' ni-guichet--ouvert' if page.choisi or page.ajout }}{{ ' ni-reglages--papier' if page.papier }}">
+  <header class="ni-bloc"><div class="ni-tete"><h1>Comptes</h1>{% if not page.ajout %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('admin.users', nouveau=1) }}">Quelqu'un arrive</a>{% endif %}</div>
+    {{ guichet.onglets(page.onglets, "Réglages") }}</header>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  <div class="ni-cote">
+    <section class="ni-guichet__liste" aria-labelledby="ni-gens"><h2 id="ni-gens">{{ page.titre }}</h2>
+      <ul class="ni-puces-liens">{% for e in page.etats %}<li><a href="{{ e.lien }}"{% if e.ici %} aria-current="true"{% endif %}>{{ e.nom }}</a></li>{% endfor %}</ul>
+      {% if page.gens %}<ul class="ni-trouvees">{% for g in page.gens %}<li><a href="{{ g.lien }}"{% if g.ici %} aria-current="true"{% endif %}><span><strong>{{ g.nom }}{% if g.moi %} (vous){% endif %}</strong>{{ g.detail }}</span>{% if g.provisoire and not page.fermes %}<span class="ni-trouvees__etat">Pas encore de connexion</span>{% endif %}</a></li>{% endfor %}</ul>
+      {% else %}<p>{{ "Aucun accès fermé." if page.fermes else "Aucun accès ouvert." }}</p>{% endif %}</section>
+    <aside class="ni-apercu" aria-label="L'accès choisi"{% if not page.choisi and not page.ajout %} data-vide{% endif %}>
+      {%- if page.choisi %}{% with c = page.choisi %}{% include "nouvelle/_reglages_compte.html" %}{% endwith %}
+      {%- elif page.ajout %}{% with a = page.ajout %}
+      <p class="ni-guichet__retour"><a class="ni-lien" href="{{ url_for('admin.users') }}">Retour à la liste</a></p>
+      <h2>Quelqu'un arrive</h2>
+      {% if a.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ a.probleme }}</p>{% endif %}
+      {% if a.metiers %}<form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.reglages_compte_ouvrir') }}" data-ni-suivi="{{ url_for('nouvelle.reglages_compte_relire') }}" data-ni-une-fois>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="ni-champs" data-ni-libre><label>Prénom et nom<input name="nom" required maxlength="120" autocomplete="off" value="{{ a.nom }}"></label><label>Son courriel, qui sert d'identifiant<input name="email" type="email" required maxlength="180" autocomplete="off" value="{{ a.email }}"></label></div>
+        <fieldset class="ni-groupe"><legend>Son métier</legend><div class="ni-choix ni-choix--mots">{% for m in a.metiers %}<label><input type="radio" name="metier" value="{{ m.code }}" required{% if m.code == a.partie.role %} checked{% endif %}>{{ m.nom }}</label>{% endfor %}</div></fieldset>
+        {% with p = a.partie %}{% include "nouvelle/_reglages_metier.html" %}{% endwith %}
+        <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Ouvrir son accès</button><a class="ni-bouton" href="{{ url_for('admin.users') }}">Annuler</a></div>
+        <p>Un mot de passe s'affichera, à lui remettre en main propre.</p></form>
+      {% else %}<p>Votre compte ne peut donner aucun métier. Demandez à une personne qui gère les droits d'accès.</p>{% endif %}{% endwith %}
+      {%- else %}<p>Choisissez quelqu'un&nbsp;: son métier et son accès s'affichent ici.</p>{% endif -%}
+    </aside>
+  </div>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270113') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

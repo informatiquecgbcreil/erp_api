@@ -738,9 +738,13 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   avant de créer viennent de `ateliers.plan`, qui sert aussi à enregistrer :
   une salle prise se signale, elle n'empêche pas. « Annuler » garde la séance
   et dit qui prévenir ; rien ne s'efface depuis cet écran.
-- **Vacances scolaires** : saisies par le centre dans « Nom et logo »
+- **Vacances scolaires** : saisies par le centre dans « Le centre »
   (`services/vacances.py`), jamais écrites dans le code : elles changent selon
   l'académie et chaque année. Non saisies, l'écran le dit au lieu de se taire.
+  Le bouton « Chercher les dates officielles »
+  (`services/vacances_officielles.py`) les propose, quelqu'un les confirme ;
+  la demande envoyée ne contient que l'année et la zone. La date de fin publiée
+  est celle de la reprise : le dernier jour sans séance est la veille.
 - **Salles** : `salles.planning` ; la recherche (`nouvelle.salles_libres`)
   n'écrit rien. Trois droits distincts : louer (`locations:edit`), poser
   une réunion ou une fermeture (`salles:reserver`), modifier les bâtiments et
@@ -796,6 +800,19 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
 - **Orientations** : `suite_prevue` est la date où la personne revient dans
   « Suites à donner » (deux semaines par défaut) ; un rendez-vous revient le
   lendemain. L'export `?sans_noms=1` ne contient que des totaux.
+- **Mot de passe provisoire** (`user.mdp_provisoire`) : affiché une seule fois,
+  jamais gardé en clair ni dans le journal. Tant qu'il n'est pas remplacé, toute
+  page renvoie vers `/mon-mot-de-passe`. Les comptes d'avant ne sont pas touchés.
+- **Départ** : on ferme l'accès, on ne supprime pas. L'adresse est aussi retirée
+  des messages automatiques, qui peuvent citer des noms.
+- **Droits** (`reglages_droits.py`) : trois niveaux par domaine, posés sur les
+  permissions existantes, qui restent la seule vérité. Un réglage plus fin
+  s'affiche « Sur mesure » et n'est jamais écrasé sans qu'on y touche. Une
+  nouvelle permission se range dans un domaine de `DOMAINES` ou dans `A_PART`.
+- **Réglages : les deux interfaces passent par les mêmes fonctions**
+  (`app/admin/routes.py` : `ouvrir_compte`, `fermer_ou_rouvrir`,
+  `appliquer_droits`…). Les verrous (salaires, dernière personne à gérer les
+  accès) y sont écrits une seule fois.
 - **Bénévoles** : même durée pour tous ceux qu'on coche, une ligne par personne.
 - **Papier** : `nouvelle.css` impose à l'impression les couleurs claires et les
   fonds des graphiques. Ce qui ne doit pas sortir porte `no-print` ; sur la
@@ -822,7 +839,12 @@ Tests : `tests/test_nouvelle_interface.py`,
 `tests/test_nouvelle_interface_finances.py`,
 `tests/test_nouvelle_interface_finances_navigateur.py`,
 `tests/test_nouvelle_interface_equipe.py`,
-`tests/test_nouvelle_interface_equipe_navigateur.py`.
+`tests/test_nouvelle_interface_equipe_navigateur.py`,
+`tests/test_reglages_comptes.py`,
+`tests/test_reglages_droits.py`,
+`tests/test_reglages_centre.py`,
+`tests/test_reglages_suivi.py`,
+`tests/test_reglages_navigateur.py`.
 
 ### 7.11 Chaque page a sa fiche d'aide
 

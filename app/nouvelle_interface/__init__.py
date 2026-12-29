@@ -25,6 +25,8 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 - ``partenaires`` : qui peut aider, et les suites à donner ;
 - ``benevoles`` : les heures de tout un groupe ;
 - ``bilans`` : pour qui, ce qui manque, les documents ;
+- ``reglages`` : l'administration en sept écrans (comptes, droits, le centre,
+  sauvegardes, messages, historique) ;
 - ``routes`` : les pages et le bouton d'essai.
 """
 from __future__ import annotations

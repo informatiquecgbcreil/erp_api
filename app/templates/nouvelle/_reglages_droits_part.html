@@ -1,0 +1,18 @@
+{#- Les neuf domaines, et tout ce qui se redessine quand on touche un niveau. -#}
+<div data-ni-part="domaines">{% if p.depart %}<input type="hidden" name="depart" value="1">
+  <p class="ni-manque"><strong>Voici les droits de départ.</strong> Rien n'est encore enregistré.</p>{% endif %}
+  <ul class="ni-domaines">{% for d in p.domaines %}<li{% if d.change %} data-change{% endif %}><fieldset{% if p.depart %} disabled{% endif %}><legend>{{ d.nom }}</legend>
+    <p class="ni-domaines__dit">{{ d.dit }}{% if d.eteint %}. <strong>Outil caché dans ce centre</strong>{% endif %}</p>
+    <div class="ni-choix ni-niveau">{% for c in d.choix %}<label><input type="radio" name="d_{{ d.cle }}" value="{{ c.cle }}"{% if c.ici %} checked{% endif %}>{{ c.nom }}</label>{% endfor %}</div>
+    {% if d.precis %}<p class="ni-domaines__precis">{{ d.precis }}</p>{% endif %}</fieldset></li>{% endfor %}</ul></div>
+<div data-ni-part="menu"><h2>Son menu, avec ces droits</h2>
+  {% if p.menu %}<ul class="ni-son-menu">{% for m in p.menu %}<li>{{ m }}</li>{% endfor %}</ul>{% else %}<p>Rien du tout.</p>{% endif %}</div>
+<div data-ni-part="apart"><h2>Toujours à part</h2>
+  <dl class="ni-releve">{% for nom, oui in p.a_part %}<div><dt>{{ nom }}</dt><dd>{{ oui }}</dd></div>{% endfor %}</dl>
+  <p>Seule une personne qui gère déjà les salaires peut en ouvrir l'accès. Il reste toujours au moins une personne pour gérer les droits.</p></div>
+<div data-ni-part="bilan"><h2 data-ni-dire>{{ p.titre }}</h2>
+  {% if p.phrases %}<ul class="ni-resume">{% for x in p.phrases %}<li>{{ x }}</li>{% endfor %}</ul>
+  <details class="ni-creer"><summary>Voir le détail</summary>
+    {% if p.plus %}<h3>En plus</h3><ul>{% for x in p.plus %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if p.moins %}<h3>En moins</h3><ul>{% for x in p.moins %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}</details>
+  {% else %}<span data-ni-manque hidden></span><p>Touchez un niveau pour voir ce qui changerait.</p>{% endif %}</div>

@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Droits{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages">
+  <header class="ni-bloc"><h1>Droits</h1>{{ guichet.onglets(page.onglets, "Réglages") }}</header>
+  <section class="ni-bloc" aria-labelledby="ni-metier"><h2 id="ni-metier">Que peut faire ce métier&nbsp;?</h2>
+    <ul class="ni-puces-liens">{% for m in page.metiers %}<li><a href="{{ m.lien }}"{% if m.ici %} aria-current="true"{% endif %}>{{ m.nom }}</a></li>{% endfor %}</ul>
+    <p>{{ page.qui }} Portée&nbsp;: {{ page.portee }}.</p></section>
+  <p class="ni-message ni-message--erreur" role="status" data-ni-panne hidden></p>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+  <form class="ni-droits" method="post" action="{{ url_for('nouvelle.reglages_droits_enregistrer', code=page.role) }}" data-ni-suivi="{{ url_for('nouvelle.reglages_droits_relire', code=page.role) }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% with p = page.partie %}{% include "nouvelle/_reglages_droits_part.html" %}{% endwith %}
+    <div class="ni-gestes ni-droits__fin"><button class="ni-bouton" type="submit" name="voir_avant" value="1" data-ni-sans-js>Voir ce qui changerait</button>
+      <button class="ni-bouton ni-bouton--fort" type="submit" data-ni-valider>Enregistrer</button><a class="ni-bouton" href="{{ url_for('admin.droits', metier=page.role) }}">Annuler</a></div>
+  </form>
+  <p class="sr-only" role="status" data-ni-annonce></p>
+  <details class="ni-creer"><summary>Créer un métier</summary>
+    <form class="ni-bloc" method="post" action="{{ url_for('nouvelle.reglages_metier_creer') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ni-champs"><label>Son nom<input name="nom" required maxlength="80" autocomplete="off" placeholder="Par exemple : Médiation numérique"></label>
+        <label>Partir des droits de<select name="modele">{% for code, nom in page.modeles %}<option value="{{ code }}"{% if code == page.role %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label></div>
+      <p>La gestion des accès n'est jamais copiée. Vous réglerez le reste juste après.</p>
+      <div><button class="ni-bouton" type="submit">Créer ce métier</button></div></form></details>
+  {% call f.pied(page.liens) %}{% if page.a_un_depart %}<li><a class="ni-lien" href="{{ url_for('admin.droits', metier=page.role, depart=1) }}">Revenir aux droits de départ</a></li>{% endif %}{% endcall %}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/ateliers.js', v='20270113') }}" defer></script>
+{% endblock %}

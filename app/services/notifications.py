@@ -267,6 +267,28 @@ def enregistrer_reglage(code: str, *, actif: bool, destinataires: str,
     return row
 
 
+def recoit(email: str | None) -> bool:
+    """Cette adresse reçoit-elle un des récapitulatifs automatiques ?"""
+    adresse = (email or "").strip().lower()
+    return any(adresse in _emails(r.destinataires) for r in NotificationReglage.query.filter(NotificationReglage.actif.is_(True)))
+
+
+def retirer_destinataire(email: str | None) -> int:
+    """Quelqu'un quitte l'équipe : les récapitulatifs, qui peuvent citer des
+    noms, ne doivent plus partir chez cette personne. Rend le nombre de réglages
+    changés ; un type qui n'a plus personne s'éteint."""
+    adresse, changes = (email or "").strip().lower(), 0
+    for reglage in NotificationReglage.query.all():
+        restent = [a for a in _emails(reglage.destinataires) if a != adresse]
+        if len(restent) != len(_emails(reglage.destinataires)):
+            reglage.destinataires = ", ".join(restent) or None
+            reglage.actif = bool(reglage.actif and restent)
+            changes += 1
+    if changes:
+        db.session.commit()
+    return changes
+
+
 def _emails(destinataires: str | None) -> list[str]:
     brut = (destinataires or "").replace(";", ",").replace("\n", ",")
     vus: set[str] = set()

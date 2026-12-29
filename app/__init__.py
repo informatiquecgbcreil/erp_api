@@ -628,6 +628,17 @@ def create_app():
         return _redirect(url_for("auth.login"))
 
     @app.before_request
+    def _choisir_son_mot_de_passe():
+        """Un mot de passe provisoire n'ouvre qu'une page : celle où l'on choisit le sien."""
+        from flask import redirect as _redirect
+        endpoint = request.endpoint or ""
+        if (not current_user.is_authenticated or not current_user.mdp_provisoire or request.blueprint == "kiosk"
+                or endpoint.startswith(("static", "pwa."))
+                or endpoint in {"healthz", "media_file", "auth.logout", "auth.choisir_mot_de_passe"}):
+            return None
+        return _redirect(url_for("auth.choisir_mot_de_passe"))
+
+    @app.before_request
     def _memoriser_contexte_de_travail():
         """Retient l'année et le secteur consultés, pour les proposer par
         défaut à l'écran suivant.

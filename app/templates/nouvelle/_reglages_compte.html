@@ -1,0 +1,39 @@
+{#- La fiche d'un compte. « c » est le compte, « page » l'écran. -#}
+{% macro cache(nom, valeur) %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endmacro %}
+<p class="ni-guichet__retour"><a class="ni-lien" href="{{ page.etats[1 if page.fermes else 0].lien }}">Retour à la liste</a></p>
+<div><h2>{{ c.nom }}</h2><p>{{ c.email }}</p></div>
+{% if page.papier %}{% with x = page.papier %}
+<section class="ni-suite ni-remettre" aria-labelledby="ni-remettre"><h3 id="ni-remettre">À remettre à {{ x.nom }}, en main propre</h3>
+  <dl class="ni-carton"><div><dt>Adresse de l'application</dt><dd>{{ x.adresse }}</dd></div><div><dt>Son identifiant</dt><dd>{{ x.email }}</dd></div><div><dt>Son mot de passe</dt><dd class="ni-carton__mdp">{{ x.mdp }}</dd></div></dl>
+  <p><strong>Il s'affiche une seule fois.</strong> À la première connexion, l'application en demandera un nouveau, que personne d'autre ne verra.</p>
+  <div class="ni-gestes no-print"><button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer le papier</button><a class="ni-bouton" href="{{ url_for('admin.users', i=c.id) }}">C'est remis</a></div>
+</section>{% endwith %}
+{% elif c.hors %}<p><strong>{{ c.detail }}</strong></p><p class="ni-manque">Ce compte a des droits que le vôtre n'a pas. Seule une personne qui gère les droits d'accès peut le changer.</p>
+{% elif not c.actif %}<p>{{ c.detail }}</p>
+  <p><strong>Son accès est fermé.</strong> Ses séances, ses heures et ses fiches sont toujours là.</p>
+  {% if c.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ c.probleme }}</p>{% endif %}
+  <form method="post" action="{{ url_for('nouvelle.reglages_compte_rouvrir', user_id=c.id) }}">{{ cache('csrf_token', csrf_token()) }}<button class="ni-bouton ni-bouton--fort" type="submit">Rouvrir son accès</button></form>
+{% elif c.fermer %}
+<section class="ni-suite" aria-labelledby="ni-depart"><h3 id="ni-depart">Fermer l'accès de {{ c.nom }}&nbsp;?</h3>
+  <p>Cette personne ne pourra plus se connecter. Ses séances, ses heures et ses fiches restent. Vous pourrez rouvrir son accès plus tard.</p>
+  {% if c.messages %}<p>Les messages automatiques ne lui seront plus envoyés.</p>{% endif %}
+  {% if c.attente %}<p><strong>Une demande de récupération attend encore une réponse.</strong> Répondez-y d'abord, dans Équipe.</p>{% endif %}
+  <div class="ni-gestes"><form method="post" action="{{ url_for('nouvelle.reglages_compte_fermer', user_id=c.id) }}">{{ cache('csrf_token', csrf_token()) }}<button class="ni-bouton ni-bouton--fort" type="submit">Fermer son accès</button></form>
+    <a class="ni-bouton" href="{{ url_for('admin.users', i=c.id) }}">Garder son accès</a></div></section>
+{% else %}
+{% if c.provisoire %}<p class="ni-manque">Cette personne n'a pas encore choisi son mot de passe.</p>{% endif %}
+{% if c.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ c.probleme }}</p>{% endif %}
+<form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.reglages_compte_enregistrer', user_id=c.id) }}" data-ni-suivi="{{ url_for('nouvelle.reglages_compte_relire') }}">
+  {{ cache('csrf_token', csrf_token()) }}
+  <div class="ni-champs" data-ni-libre><label>Prénom et nom<input name="nom" required maxlength="120" autocomplete="off" value="{{ c.nom }}"></label></div>
+  {% if c.metiers %}<fieldset class="ni-groupe"><legend>Son métier</legend><div class="ni-choix ni-choix--mots">{% for m in c.metiers %}<label><input type="radio" name="metier" value="{{ m.code }}"{% if m.code == c.partie.role %} checked{% endif %}>{{ m.nom }}</label>{% endfor %}</div></fieldset>
+    {% if c.plusieurs %}<p class="ni-manque">Ce compte a plusieurs métiers. Choisir un autre métier que le premier remplace tout.</p>{% endif %}
+  {% else %}<p><strong>Son métier&nbsp;:</strong> {{ c.detail }}. Il se change avec les droits d'accès.</p>{% endif %}
+  {% with p = c.partie %}{% include "nouvelle/_reglages_metier.html" %}{% endwith %}
+  <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button>{% if page.voir_droits and c.partie.role %}<a class="ni-lien" href="{{ url_for('admin.droits', metier=c.partie.role) }}">Voir le détail de ses droits</a>{% endif %}</div>
+</form>
+<div class="ni-bloc ni-bloc--trait">{% if c.moi %}<p>C'est votre accès. <a href="{{ url_for('admin.edit_user', user_id=c.id) }}">Changer mon mot de passe</a></p>
+{% else %}<div class="ni-gestes"><form method="post" action="{{ url_for('nouvelle.reglages_compte_mot_de_passe', user_id=c.id) }}" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}<button class="ni-bouton" type="submit">Nouveau mot de passe</button></form>
+  <a class="ni-bouton" href="{{ url_for('admin.users', i=c.id, depart=1) }}">Cette personne s'en va</a></div>
+  <p class="ni-discret">Un nouveau mot de passe remplace l'ancien tout de suite.</p>{% endif %}</div>
+{% endif %}

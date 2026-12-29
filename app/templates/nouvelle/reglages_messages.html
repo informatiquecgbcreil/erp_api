@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Messages{% endblock %}
+{% block body %}
+{% macro cache(nom, valeur) %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endmacro %}
+<div class="ni-page ni-moi ni-reglages">
+  <header class="ni-bloc"><h1>Messages</h1><p>Qui reçoit un courriel, et quand.</p>{{ guichet.onglets(page.onglets, "Réglages") }}</header>
+  {% if not page.pret %}<section class="ni-suite ni-suite--ligne" aria-labelledby="ni-boite"><div><h2 id="ni-boite">Aucun message ne part pour l'instant</h2><p>L'application ne sait pas encore depuis quelle boîte écrire.</p></div><a class="ni-bouton" href="{{ page.changer }}">Relier une boîte</a></section>{% endif %}
+  <div class="ni-reglages__cadre">
+    <form class="ni-bloc" method="post" action="{{ url_for('nouvelle.reglages_messages') }}">{{ cache('csrf_token', csrf_token()) }}
+      <h2>Qui est prévenu&nbsp;?</h2>
+      <div class="ni-alertes">{% for a in page.alertes %}<details{% if loop.first and not page.recoit %} open{% endif %}><summary><strong>{{ a.nom }}</strong><span>{{ a.dit }}</span></summary>{{ cache('la_' ~ a.code, '1') }}
+        <fieldset class="ni-groupe"><legend>Prévenir</legend><div class="ni-choix ni-blocs ni-benevoles">{% for g in a.gens %}<label><input type="checkbox" name="qui_{{ a.code }}" value="{{ g.email }}"{% if g.ici %} checked{% endif %}><span>{{ g.nom }}</span></label>{% endfor %}</div></fieldset>
+        <fieldset class="ni-groupe"><legend>Quand</legend><div class="ni-choix">{% for cle, nom in page.quand %}<label><input type="radio" name="quand_{{ a.code }}" value="{{ cle }}"{% if cle == a.frequence %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div></fieldset>
+        <div class="ni-champs"><label>Quelqu'un d'autre, par son adresse<input name="autres_{{ a.code }}" autocomplete="off" value="{{ a.autres }}"></label></div></details>{% endfor %}</div>
+      <p>Pas de courriel quand il n'y a rien à dire. Personne de coché&nbsp;: l'alerte ne part pas.</p>
+      <div><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button></div></form>
+    <div class="ni-bloc ni-reglages__pile">
+      <section class="ni-bloc" aria-labelledby="ni-chacun"><h2 id="ni-chacun">Ce que chacun recevra</h2>
+        {% if page.recoit %}<dl class="ni-recoit">{% for r in page.recoit %}<div><dt>{{ r.nom }}</dt><dd>{{ r.dit }}</dd></div>{% endfor %}</dl>
+        <form method="post" action="{{ url_for('admin.notifications_apercu') }}" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}<button class="ni-bouton" type="submit"{% if not page.pret %} disabled{% endif %}>Leur envoyer maintenant</button></form>
+        {% else %}<p>Personne n'est prévenu pour l'instant.</p>{% endif %}</section>
+      <section class="ni-bloc" aria-labelledby="ni-envoie"><h2 id="ni-envoie">La boîte qui envoie</h2>
+        {% if page.pret %}<p><strong>{{ page.boite }}</strong></p><div class="ni-gestes"><form method="post" action="{{ url_for('admin.sante_test_smtp') }}" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}{{ cache('ecran', 'messages') }}<button class="ni-bouton" type="submit">M'envoyer un essai</button></form><a class="ni-lien" href="{{ page.changer }}">Changer la boîte</a></div>
+        {% else %}<p>Aucune boîte reliée.</p>{% endif %}
+        {% with t = page.attente %}{% if t.en_attente or t.abandonnes %}<p class="ni-manque"><strong>{{ t.en_attente + t.abandonnes }} message{{ 's' if t.en_attente + t.abandonnes > 1 }} à l'équipe en attente.</strong></p>
+        <form method="post" action="{{ url_for('admin.notifications_relancer_rh') }}" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}<button class="ni-bouton" type="submit">Réessayer</button></form>{% endif %}{% endwith %}</section>
+    </div>
+  </div>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

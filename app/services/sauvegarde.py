@@ -298,12 +298,14 @@ def verifier_integrite(base: str, dossier: Path | None = None):
     return len(checked) == 2 and f"{base}_uploads.zip" in checked
 
 
-def _lots_du_dossier(dossier: Path) -> list[dict]:
+def _lots_du_dossier(dossier: Path, controler: bool = True) -> list[dict]:
     """Regroupe les fichiers d'un dossier en « lots » (base + uploads).
 
     Tolère un dossier absent ou momentanément illisible (destination réseau
     débranchée) : on retourne alors une liste vide plutôt que de propager
-    l'erreur, l'appelant décidant quoi en dire.
+    l'erreur, l'appelant décidant quoi en dire. ``controler=False`` ne recalcule
+    pas les empreintes : relire des gigaoctets pour afficher une date ferait
+    attendre pour rien.
     """
     out_dir = dossier
     lots: dict[str, dict] = {}
@@ -343,7 +345,7 @@ def _lots_du_dossier(dossier: Path) -> list[dict]:
     for lot in res:
         lot["taille_lisible"] = humaniser_taille(lot["taille"])
         lot["complet"] = bool(lot["db_nom"] and lot["uploads_nom"])
-        lot["integre"] = verifier_integrite(lot["base"], out_dir)
+        lot["integre"] = verifier_integrite(lot["base"], out_dir) if controler else None
     res.sort(key=lambda l: l["modifie"] or dt.datetime.min, reverse=True)
     return res
 
@@ -354,7 +356,7 @@ def lister_lots() -> list[dict]:
 
 
 def derniere_sauvegarde() -> dt.datetime | None:
-    lots = lister_lots()
+    lots = _lots_du_dossier(dossier_sauvegardes(), controler=False)
     return lots[0]["modifie"] if lots else None
 
 
@@ -1251,7 +1253,7 @@ def copier_lot_hors_serveur(
     return rapports
 
 
-def etat_hors_serveur() -> dict:
+def etat_hors_serveur(controler: bool = True) -> dict:
     """État des copies hors serveur, pour la page d'administration et les alertes.
 
     Retourne ``{configure, seuil_alerte, alerte, destinations: [...]}``. Une
@@ -1300,10 +1302,10 @@ def etat_hors_serveur() -> dict:
         info["meme_disque"] = meme_disque_que_le_serveur(dest)
         if info["chiffre"]:
             lots = [lot for lot in _lots_chiffres_du_dossier(dest) if lot["complet"]]
-            if lots:
+            if lots and controler:
                 lots[0]["integre"] = verifier_lot_chiffre(lots[0]["base"], dest)
         else:
-            lots = [lot for lot in _lots_du_dossier(dest) if lot["complet"]]
+            lots = [lot for lot in _lots_du_dossier(dest, controler) if lot["complet"]]
         info["nb_lots"] = len(lots)
         if not lots:
             info["detail"] = "aucun lot complet à cette destination"

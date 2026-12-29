@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Le centre{% endblock %}
+{% block body %}
+{% macro cache(nom, valeur) %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endmacro %}
+<div class="ni-page ni-moi ni-reglages">
+  <header class="ni-bloc"><h1>Le centre</h1>{{ guichet.onglets(page.onglets, "Réglages") }}</header>
+
+  <section class="ni-bloc" aria-labelledby="ni-identite"><h2 id="ni-identite">Son nom et son logo</h2>
+    {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+    <div class="ni-deux">
+      <form class="ni-bloc ni-moi__form" method="post" enctype="multipart/form-data" action="{{ url_for('nouvelle.reglages_identite') }}" data-ni-identite>{{ cache('csrf_token', csrf_token()) }}
+        <div class="ni-champs"><label>Nom du centre<input name="nom" required maxlength="120" value="{{ page.identite.nom }}" data-ni-copie="nom"></label></div>
+        <div class="ni-champs"><label>Commune<input name="ville" maxlength="120" value="{{ page.identite.ville }}" data-ni-copie="ville"></label><label>Code postal<input name="code_postal" inputmode="numeric" maxlength="10" value="{{ page.identite.code_postal }}"></label></div>
+        <div class="ni-champs"><label>Logo, si vous voulez le changer<input class="ni-fichier" type="file" name="organization_logo" accept=".png,.jpg,.jpeg,.webp,.svg" data-ni-logo></label></div>
+        <div><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button></div></form>
+      <div class="ni-bloc"><h3>Ce que verront les gens</h3>
+        <div class="ni-exemple" aria-label="Exemple d'attestation"><p class="ni-exemple__tete">{% if ORGANIZATION_LOGO_URL %}<img src="{{ ORGANIZATION_LOGO_URL }}" alt="" data-ni-image>{% else %}<img alt="" data-ni-image hidden>{% endif %}<strong data-ni-colle="nom">{{ page.identite.nom or "Nom du centre" }}</strong></p>
+          <p class="ni-exemple__titre">Attestation de présence</p><p>Fait à <span data-ni-colle="ville">{{ page.identite.ville or "…" }}</span></p></div></div>
+    </div></section>
+
+  {% with v = page.vacances %}<section class="ni-bloc ni-bloc--trait" id="vacances" aria-labelledby="ni-vacances"><h2 id="ni-vacances">Les vacances scolaires</h2>
+    <ul class="ni-puces-liens">{% for a in v.annees %}<li><a href="{{ a.lien }}"{% if a.ici %} aria-current="true"{% endif %}>{{ a.nom }}</a></li>{% endfor %}</ul>
+    {% if v.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ v.probleme }}</p>{% endif %}
+    {% if v.lignes %}
+    <form class="ni-choisies" method="post" action="{{ url_for('nouvelle.reglages_vacances_garder') }}#vacances">{{ cache('csrf_token', csrf_token()) }}{{ cache('annee', v.annee) }}{{ cache('zone', v.zone) }}
+      <h3>{{ "Voici les dates officielles" if v.officielles else "Les dates de" }} {{ v.nom_annee }}{% if v.zone %}, {{ v.zone }}{% endif %}</h3>
+      <p>{% if v.officielles %}Rien n'est encore enregistré. {% endif %}Notez le premier et le dernier jour <strong>sans séance</strong>. Décochez ce qui ne concerne pas le centre.</p>
+      <ul class="ni-conges">{% for x in v.lignes %}<li><label class="ni-conges__case"><input type="checkbox" name="garder" value="{{ loop.index0 }}"{% if x.garder %} checked{% endif %}><span class="sr-only">Garder {{ x.nom or "cette ligne" }}</span></label>
+        <div class="ni-champs"><label>Nom<input name="vacances_nom" maxlength="60" value="{{ x.nom }}"></label><label>Du<input type="date" name="vacances_du" value="{{ x.du }}"></label><label>Au<input type="date" name="vacances_au" value="{{ x.au }}"></label></div></li>{% endfor %}</ul>
+      <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Garder ces dates</button><a class="ni-bouton" href="{{ url_for('admin.instance_settings', annee=v.annee) }}#vacances">Annuler</a></div></form>
+    {% else %}
+    {% if v.notees %}<ul class="ni-liste">{% for p in v.notees %}<li><div><strong>{{ p.nom }}</strong></div><span>{{ p.dit }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="ni-manque"><strong>Les vacances {{ v.nom_annee }} ne sont pas notées.</strong> Sans elles, une série de séances tombe aussi pendant les vacances.</p>{% endif %}
+    <form class="ni-bloc" method="post" action="{{ url_for('nouvelle.reglages_vacances_chercher') }}#vacances" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}{{ cache('annee', v.annee) }}
+      <div class="ni-champs"><label>Votre zone<select name="zone" required aria-describedby="ni-zones"><option value="">Choisissez</option>{% for z in v.zones %}<option value="{{ z.nom }}"{% if z.ici %} selected{% endif %}>{{ z.nom }}</option>{% endfor %}</select></label></div>
+      <details class="ni-creer"><summary>Quelle est ma zone&nbsp;?</summary><div id="ni-zones">{% for z in v.zones if z.aide %}<p><strong>{{ z.nom }}&nbsp;:</strong> académies de {{ z.aide }}.</p>{% endfor %}</div></details>
+      <div class="ni-gestes"><button class="ni-bouton{{ '' if v.notees else ' ni-bouton--fort' }}" type="submit">{{ "Reprendre" if v.notees else "Chercher" }} les dates officielles</button><a class="ni-bouton" href="{{ v.main }}">{{ "Changer une date" if v.notees else "Noter" }} à la main</a></div></form>
+    {% endif %}</section>{% endwith %}
+
+  {% with s = page.secteurs %}<section class="ni-bloc ni-bloc--trait" id="secteurs" aria-labelledby="ni-secteurs"><h2 id="ni-secteurs">Les secteurs</h2>
+    {% if s.liste %}<ul class="ni-liste">{% for x in s.liste %}<li>{% if x.renomme and s.peut %}
+      <form class="ni-bloc ni-renommer" method="post" action="{{ url_for('admin.secteur_rename', secteur_id=x.id) }}">{{ cache('csrf_token', csrf_token()) }}{{ cache('ecran', 'centre') }}
+        <div class="ni-champs"><label>Nouveau nom de «&nbsp;{{ x.nom }}&nbsp;»<input name="label" required maxlength="80" value="{{ x.nom }}" autofocus></label></div>
+        <p>Les fiches, les séances et les budgets suivent. Pour réunir deux secteurs, passez par «&nbsp;Fermer un secteur&nbsp;», en bas.</p>
+        <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Renommer</button><a class="ni-bouton" href="{{ url_for('admin.instance_settings') }}#secteurs">Annuler</a></div></form>
+      {% else %}<div><strong>{{ x.nom }}</strong><br>{{ x.dit }}</div>{% if s.peut %}<a class="ni-lien" href="{{ url_for('admin.instance_settings', renommer=x.id) }}#secteurs" aria-label="Renommer {{ x.nom }}">Renommer</a>{% endif %}{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p>Aucun secteur ouvert.</p>{% endif %}
+    {% if s.fermes %}<p>{{ s.fermes }}, avec toutes leurs données.</p>{% endif %}
+    {% if s.peut %}<details class="ni-creer"><summary>Ajouter un secteur</summary><form class="ni-bloc" method="post" action="{{ url_for('admin.secteurs') }}">{{ cache('csrf_token', csrf_token()) }}{{ cache('ecran', 'centre') }}
+      <div class="ni-champs"><label>Son nom<input name="label" required maxlength="80" autocomplete="off"></label></div><div><button class="ni-bouton" type="submit">Ajouter ce secteur</button></div></form></details>{% endif %}</section>{% endwith %}
+
+  {% if page.outils %}<section class="ni-bloc ni-bloc--trait" id="outils" aria-labelledby="ni-outils"><h2 id="ni-outils">Les outils affichés</h2>
+    <p>Un outil décoché disparaît du menu de tout le monde. Ses données restent.</p>
+    <form class="ni-bloc" method="post" action="{{ url_for('nouvelle.reglages_outils') }}">{{ cache('csrf_token', csrf_token()) }}
+      <ul class="ni-cases ni-outils">{% for o in page.outils %}<li><label><input type="checkbox" name="outils" value="{{ o.cle }}"{% if o.ici %} checked{% endif %}{% if o.toujours %} disabled{% endif %}><span class="ni-cases__quoi"><strong>{{ o.nom }}</strong>{{ o.dit }}</span></label>{% if o.toujours %}{{ cache('outils', o.cle) }}{% endif %}</li>{% endfor %}</ul>
+      <div><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer les outils</button></div></form></section>{% endif %}
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/reglages.js', v='20270118') }}" defer></script>
+{% endblock %}

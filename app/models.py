@@ -69,6 +69,9 @@ class User(db.Model):
     # Compte actif : un compte désactivé ne peut plus se connecter (sans
     # perdre son historique, contrairement à une suppression).
     actif = db.Column(db.Boolean, nullable=False, default=True)
+    # Mot de passe donné par quelqu'un d'autre : à la prochaine connexion, la
+    # personne doit choisir le sien avant de faire quoi que ce soit.
+    mdp_provisoire = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     # Jeton secret du flux calendrier iCal personnel (abonnement Google
     # Agenda / Apple / Outlook). NULL tant que la personne n'a pas activé la
     # synchro ; régénérable pour révoquer un ancien lien.
@@ -267,6 +270,8 @@ class InstanceSettings(db.Model):
     # Vacances scolaires saisies par le centre (app/services/vacances.py) :
     # les séances en série les sautent. NULL = aucune date connue.
     vacances_scolaires_json = db.Column(db.Text, nullable=True)
+    # Zone choisie pour aller chercher les dates officielles (« Zone B »).
+    vacances_zone = db.Column(db.String(40), nullable=True)
     # Refuser de confirmer une location sans attestation d'assurance ? NULL =
     # non : l'attestation peut arriver le jour de la remise des clés.
     location_assurance_exigee = db.Column(db.Boolean, nullable=True)

@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Sauvegardes{% endblock %}
+{% block body %}
+{% macro cache(nom, valeur) %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endmacro %}
+<div class="ni-page ni-moi ni-reglages">
+  <header class="ni-bloc"><h1>Sauvegardes</h1>{{ guichet.onglets(page.onglets, "Réglages") }}</header>
+  <section class="{{ 'ni-suite' if page.titre.startswith('Il ') else 'ni-choisies' }} ni-suite--ligne" aria-labelledby="ni-ou"><div><h2 id="ni-ou">{{ page.titre }}</h2><p>{{ page.sous }}</p></div>
+    <div class="ni-gestes"><form method="post" action="{{ url_for('admin.sauvegarde_creer') }}" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}<button class="ni-bouton ni-bouton--fort" type="submit">Sauvegarder maintenant</button></form>
+      {% if page.installer %}<a class="ni-bouton" href="{{ page.installer }}">Installer cette copie</a>{% endif %}</div></section>
+  <section class="ni-bloc" aria-labelledby="ni-endroits"><h2 id="ni-endroits">Les trois endroits</h2>
+    <ol class="ni-endroits">{% for e in page.endroits %}<li{% if e.ok %} data-ok{% endif %}>{{ f.coche(e.ok) }}<div><strong>{{ e.nom }}</strong><p>{{ e.dit }}</p><p class="ni-endroits__etat">{{ e.etat }}</p></div></li>{% endfor %}</ol></section>
+  <div class="ni-deux">
+    <section class="ni-bloc ni-bloc--trait" id="revenir" aria-labelledby="ni-revenir"><h2 id="ni-revenir">Revenir en arrière</h2>
+      {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+      {% if page.retour %}{% with r = page.retour %}<section class="ni-suite" aria-labelledby="ni-tout"><h3 id="ni-tout">Tout le centre revient au {{ r.quand }}</h3>
+        {% if r.abime %}<p><strong>Cette copie est abîmée.</strong> Choisissez-en une autre.</p>
+        {% else %}<p>{% if r.perdu %}<strong>Seront effacés&nbsp;:</strong> {{ r.perdu | join(", ") }}, et tout ce que chacun a changé depuis.{% else %}Tout ce que chacun a changé depuis sera effacé.{% endif %}</p>
+        <p>Une copie de l'état actuel est gardée juste avant. Prévenez l'équipe&nbsp;: personne ne doit travailler pendant ce temps.</p>
+        <form class="ni-bloc" method="post" action="{{ url_for('nouvelle.reglages_sauvegarde_revenir') }}#revenir" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}{{ cache('base', r.base) }}
+          <div class="ni-champs"><label>Écrivez {{ page.mot }} pour confirmer<input name="mot" required autocomplete="off" autocapitalize="characters"></label></div>
+          <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Revenir à ce jour</button><a class="ni-bouton" href="{{ url_for('admin.sauvegardes') }}#revenir">Ne rien changer</a></div></form>{% endif %}
+        <form method="post" action="{{ url_for('admin.sauvegarde_verifier') }}">{{ cache('csrf_token', csrf_token()) }}{{ cache('base', r.base) }}<button class="ni-lien ni-lien--bouton" type="submit">Vérifier d'abord que cette copie s'ouvre</button></form></section>{% endwith %}
+      {% else %}<p>Après une grosse erreur seulement. Pour une fiche ou une dépense, corrigez plutôt la fiche.</p>{% endif %}
+      {% if page.lots %}<h3>Quel jour&nbsp;?</h3><ul class="ni-trouvees">{% for l in page.lots %}<li><a href="{{ l.lien }}"{% if l.ici %} aria-current="true"{% endif %}><span><strong>{{ l.nom }}</strong></span><span class="ni-trouvees__etat">{{ l.heure }}</span></a></li>{% endfor %}</ul>
+      {% if page.autres %}<p>{{ page.autres }} copies plus anciennes sont dans l'écran complet.</p>{% endif %}{% else %}<p>Aucune copie complète pour l'instant.</p>{% endif %}</section>
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-phrase"><h2 id="ni-phrase">La phrase secrète</h2>
+      {% if page.phrase %}<p>Sans elle, la copie hors du centre ne s'ouvre pas. Vérifiez de temps en temps que quelqu'un l'a bien notée.</p>
+      <form class="ni-bloc" method="post" action="{{ url_for('admin.sauvegarde_phrase_verifier') }}">{{ cache('csrf_token', csrf_token()) }}
+        <div class="ni-champs"><label>Tapez la phrase telle que vous l'avez notée<input type="password" name="phrase" required autocomplete="off"></label></div><div><button class="ni-bouton" type="submit">Vérifier</button></div></form>
+      {% else %}<p>La copie hors du centre est fermée par une phrase que vous choisissez. Elle se note sur papier, et se range ailleurs que dans le centre. Vous la choisirez en installant la copie hors du centre.</p>{% endif %}</section>
+  </div>
+  {{ f.pied(page.liens) }}
+</div>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+{% endblock %}

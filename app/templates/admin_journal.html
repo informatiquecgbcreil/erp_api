@@ -11,6 +11,7 @@
       <a class="btn" href="{{ url_for('admin.sante_systeme') }}">🩺 Santé du système</a>
     </div>
     <form method="get" class="inline" style="gap:8px; margin-top:10px;">
+      {% if request.args.get('vue') == 'complete' %}<input type="hidden" name="vue" value="complete">{% endif %}
       <label class="muted" for="journal_action">Action</label>
       <select class="in" id="journal_action" name="action" onchange="this.form.submit()">
         <option value="">Toutes</option>

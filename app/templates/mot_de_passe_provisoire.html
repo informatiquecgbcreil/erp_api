@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block title %}Choisir mon mot de passe{% endblock %}
+{% block body %}
+<div class="card" style="max-width:640px; margin:0 auto;">
+  <h1>Choisissez votre mot de passe</h1>
+  <p>Celui que l'on vous a donné est provisoire. Choisissez le vôtre&nbsp;: personne d'autre ne le verra.</p>
+  <p>Au moins 12 caractères. Trois ou quatre mots à la suite font l'affaire, et se retiennent bien.</p>
+  {% if probleme %}<p role="alert"><strong>{{ probleme }}</strong> Rien n'a été enregistré.</p>{% endif %}
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+      <div>
+        <label for="monMdp" style="display:block; margin-bottom:10px;">Votre mot de passe</label>
+        <input name="password" id="monMdp" type="password" minlength="12" required autofocus autocomplete="new-password">
+      </div>
+      <div>
+        <label for="monMdp2" style="display:block; margin-bottom:10px;">Le même, une deuxième fois</label>
+        <input name="password_confirm" id="monMdp2" type="password" minlength="12" required autocomplete="new-password">
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn ok" type="submit">C'est mon mot de passe</button>
+  </form>
+</div>
+{% endblock %}
