@@ -22,6 +22,7 @@ from app.services.cotisations import (
     detacher_du_foyer,
     foyer_membres_autres,
     libelle_annee_scolaire,
+    marques_relance,
     rapprocher_foyer,
     tarif_en_vigueur,
 )
@@ -290,13 +291,12 @@ def cotisation_relancer(participant_id: int, cotisation_id: int):
         return redirect(url_for("participants.synthese_participant", participant_id=participant.id))
 
     lien = url_for("participants.synthese_participant", participant_id=participant.id)
-    deja = SuiviRappel.query.filter(
+    ouvertes = SuiviRappel.query.filter(
         SuiviRappel.statut == "ouvert",
         SuiviRappel.categorie == "cotisation",
         SuiviRappel.lien_url == lien,
-        SuiviRappel.titre.contains(f"#{cotisation.id}"),
-    ).first()
-    if deja is not None:
+    )
+    if any(str(cotisation.id) in marques_relance(r.titre) for r in ouvertes):
         flash("Une relance est déjà en cours pour cette cotisation.", "info")
         return redirect(lien)
 
