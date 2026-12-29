@@ -170,13 +170,75 @@ def _changement_perms_refuse(role, perm_codes) -> bool:
     return ((SALAIRES_PERM in perm_codes) != _role_donne_salaires(role)) and _salaires_verrouilles()
 
 
+# ---------------------------------------------------------------------------
+# Les gestes eux-mêmes, avec leurs garde-fous et leur trace. Les écrans
+# complets et ceux de la nouvelle interface (app/nouvelle_interface/reglages.py)
+# passent tous par ici : un garde-fou recopié finit toujours par manquer
+# quelque part.
+# ---------------------------------------------------------------------------
+class GesteRefuse(Exception):
+    """Un garde-fou a dit non. Le message s'affiche tel quel."""
+
+
+def ouvrir_compte(*, email: str, nom: str, password: str, role_code: str | None, secteur: str | None,
+                  provisoire: bool = False):
+    if User.query.filter_by(email=email).first():
+        raise GesteRefuse("Un utilisateur utilisant cette adresse e-mail existe déjà.")
+    role = Role.query.filter_by(code=role_code).first()
+    if not _role_attribuable(role):
+        raise GesteRefuse("Vous ne pouvez pas attribuer ce rôle : il donne des droits que votre compte n'a pas.")
+    if _role_donne_salaires(role) and _salaires_verrouilles():
+        raise GesteRefuse(MESSAGE_SALAIRES)
+    u = User(email=email, nom=nom or "Utilisateur", mdp_provisoire=provisoire)
+    u.set_password(password)
+    u.secteur_assigne = secteur
+    u.roles.append(role)
+    db.session.add(u)
+    db.session.commit()
+    journaliser("user.create", cible=email, details={"role": role_code, "secteur": secteur})
+    return u
+
+
+def verifier_role(u, nouveau_role) -> None:
+    """Peut-on donner ce rôle à ce compte ? Sinon GesteRefuse."""
+    if (not _role_donne_admin(nouveau_role) and getattr(u, "actif", True)
+            and _nb_admins_actifs(exclure_user_id=u.id) == 0):
+        raise GesteRefuse("Impossible : ce changement retirerait le dernier administrateur.")
+    if _changement_role_refuse(u, nouveau_role):
+        raise GesteRefuse(MESSAGE_SALAIRES)
+
+
+def fermer_ou_rouvrir(u, ouvrir: bool) -> None:
+    if u.id == current_user.id:
+        raise GesteRefuse("Vous ne pouvez pas désactiver votre propre compte.")
+    if _compte_hors_de_portee(u):
+        raise GesteRefuse(MESSAGE_HORS_DE_PORTEE)
+    if not ouvrir and _est_admin(u) and _nb_admins_actifs(exclure_user_id=u.id) == 0:
+        raise GesteRefuse("Impossible de désactiver le dernier administrateur.")
+    u.actif = ouvrir
+    db.session.commit()
+    journaliser("user.enable" if ouvrir else "user.disable", cible=u.email)
+
+
+def appliquer_droits(role, perm_codes: set[str]) -> None:
+    # Garde-fou : ne pas retirer admin:rbac si ce rôle est le dernier à
+    # fournir l'accès administrateur à un compte actif.
+    if (_role_donne_admin(role) and "admin:rbac" not in perm_codes
+            and _nb_admins_actifs(exclure_role_id=role.id) == 0):
+        raise GesteRefuse("Impossible : retirer « admin:rbac » de ce rôle verrouillerait l'administration.")
+    if _changement_perms_refuse(role, perm_codes):
+        raise GesteRefuse(MESSAGE_SALAIRES)
+    role.permissions = Permission.query.filter(Permission.code.in_(perm_codes)).all()
+    db.session.commit()
+    journaliser("role.perms", cible=role.code, details={"nb": len(perm_codes)})
+
+
 @bp.route("/users", methods=["GET", "POST"])
 @login_required
 @require_perm("admin:users")
 def users():
     from app.models import User, Role
     from app.secteurs import get_secteur_labels
-    from app.extensions import db
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -192,33 +254,21 @@ def users():
             flash(PASSWORD_REQUIREMENT, "danger")
             return redirect(url_for("admin.users"))
 
-        if User.query.filter_by(email=email).first():
-            flash("Un utilisateur utilisant cette adresse e-mail existe déjà.", "danger")
+        try:
+            u = ouvrir_compte(email=email, nom=nom, password=password, role_code=role_code, secteur=secteur)
+        except GesteRefuse as refus:
+            flash(str(refus), "danger")
             return redirect(url_for("admin.users"))
-
-        role = Role.query.filter_by(code=role_code).first()
-        if not _role_attribuable(role):
-            flash("Vous ne pouvez pas attribuer ce rôle : il donne des droits que votre compte n'a pas.", "danger")
-            return redirect(url_for("admin.users"))
-        if _role_donne_salaires(role) and _salaires_verrouilles():
-            flash(MESSAGE_SALAIRES, "danger")
-            return redirect(url_for("admin.users"))
-
-        u = User(email=email, nom=nom or "Utilisateur")
-        u.set_password(password)
-        u.secteur_assigne = secteur
-        u.roles.append(role)
-
-        db.session.add(u)
-        db.session.commit()
-
-        journaliser("user.create", cible=email, details={"role": role_code, "secteur": secteur})
         # Espace salarié : relie le compte à sa fiche RH si le nom ne laisse aucun doute.
         from app.services.espace_salarie import salarie_de
         fiche = salarie_de(u)
         flash("Le compte utilisateur a bien été créé."
               + (f" Relié à la fiche salarié « {fiche.nom_complet} »." if fiche else ""), "success")
         return redirect(url_for("admin.users"))
+
+    from app.nouvelle_interface import reglages_comptes as simple
+    if simple.demandee():
+        return simple.repondre()
 
     users = User.query.order_by(User.nom).all()
     roles = [r for r in Role.query.order_by(Role.code).all() if _role_attribuable(r)]
@@ -302,13 +352,10 @@ def edit_user(user_id):
         role_code = (request.form.get("role") or "").strip()
         if role_code and can("admin:rbac"):
             nouveau_role = Role.query.filter_by(code=role_code).first()
-            if (not _role_donne_admin(nouveau_role)
-                    and getattr(u, "actif", True)
-                    and _nb_admins_actifs(exclure_user_id=u.id) == 0):
-                flash("Impossible : ce changement retirerait le dernier administrateur.", "danger")
-                return redirect(url_for("admin.edit_user", user_id=u.id))
-            if nouveau_role and _changement_role_refuse(u, nouveau_role):
-                flash(MESSAGE_SALAIRES, "danger")
+            try:
+                verifier_role(u, nouveau_role)
+            except GesteRefuse as refus:
+                flash(str(refus), "danger")
                 return redirect(url_for("admin.edit_user", user_id=u.id))
             if nouveau_role:
                 u.roles = [nouveau_role]
@@ -346,26 +393,16 @@ def edit_user(user_id):
 @require_perm("admin:users")
 def toggle_user_actif(user_id):
     u = db.get_or_404(User, user_id)
-    if u.id == current_user.id:
-        flash("Vous ne pouvez pas désactiver votre propre compte.", "danger")
+    ouvrir = not getattr(u, "actif", True)
+    try:
+        fermer_ou_rouvrir(u, ouvrir)
+    except GesteRefuse as refus:
+        flash(str(refus), "danger")
         return redirect(url_for("admin.users"))
-    if _compte_hors_de_portee(u):
-        flash(MESSAGE_HORS_DE_PORTEE, "danger")
-        return redirect(url_for("admin.users"))
-
-    if getattr(u, "actif", True):
-        if _est_admin(u) and _nb_admins_actifs(exclure_user_id=u.id) == 0:
-            flash("Impossible de désactiver le dernier administrateur.", "danger")
-            return redirect(url_for("admin.users"))
-        u.actif = False
-        flash(f"Compte « {u.nom} » désactivé (il ne peut plus se connecter).", "warning")
-        _action_audit = "user.disable"
-    else:
-        u.actif = True
+    if ouvrir:
         flash(f"Compte « {u.nom} » réactivé.", "success")
-        _action_audit = "user.enable"
-    db.session.commit()
-    journaliser(_action_audit, cible=u.email)
+    else:
+        flash(f"Compte « {u.nom} » désactivé (il ne peut plus se connecter).", "warning")
     return redirect(url_for("admin.users"))
 
 
@@ -374,6 +411,10 @@ def toggle_user_actif(user_id):
 @require_perm("admin:rbac")
 def droits():
     """UI RBAC: attribuer des rôles à un user, et éditer les perms d'un rôle."""
+
+    from app.nouvelle_interface import reglages_droits as simple
+    if simple.demandee():
+        return simple.repondre()
 
     from collections import OrderedDict
 
@@ -430,13 +471,10 @@ def set_user_roles():
 
     # Garde-fou : ne pas retirer le dernier administrateur.
     nouveau_role = Role.query.filter_by(code=role_code).first() if role_code else None
-    if (not _role_donne_admin(nouveau_role)
-            and getattr(u, "actif", True)
-            and _nb_admins_actifs(exclure_user_id=u.id) == 0):
-        flash("Impossible : ce changement retirerait le dernier administrateur.", "danger")
-        return redirect(url_for("admin.droits"))
-    if _changement_role_refuse(u, nouveau_role):
-        flash(MESSAGE_SALAIRES, "danger")
+    try:
+        verifier_role(u, nouveau_role)
+    except GesteRefuse as refus:
+        flash(str(refus), "danger")
         return redirect(url_for("admin.droits"))
 
     # Force: 1 seul rôle RBAC
@@ -462,25 +500,11 @@ def save_role_perms():
 
     role = Role.query.filter_by(code=role_code).first_or_404()
 
-    # Garde-fou : ne pas retirer admin:rbac si ce rôle est le dernier à
-    # fournir l'accès administrateur à un compte actif.
-    if (_role_donne_admin(role)
-            and "admin:rbac" not in perm_codes
-            and _nb_admins_actifs(exclure_role_id=role.id) == 0):
-        flash("Impossible : retirer « admin:rbac » de ce rôle verrouillerait l'administration.", "danger")
+    try:
+        appliquer_droits(role, perm_codes)
+    except GesteRefuse as refus:
+        flash(str(refus), "danger")
         return redirect(url_for("admin.droits"))
-    if _changement_perms_refuse(role, perm_codes):
-        flash(MESSAGE_SALAIRES, "danger")
-        return redirect(url_for("admin.droits"))
-
-    role.permissions = []
-    for pcode in perm_codes:
-        p = Permission.query.filter_by(code=pcode).first()
-        if p:
-            role.permissions.append(p)
-
-    db.session.commit()
-    journaliser("role.perms", cible=role_code, details={"nb": len(perm_codes)})
     flash("Les permissions du rôle ont bien été mises à jour.", "success")
     return redirect(url_for("admin.droits"))
 
@@ -583,10 +607,17 @@ def secteurs():
             db.session.rollback()
             current_app.logger.exception("Erreur création secteur")
             flash("Le secteur n'a pas pu être créé. Rien n'a été modifié.", "danger")
-        return redirect(url_for("admin.secteurs"))
+        return redirect(_retour_secteurs())
 
     secteurs = Secteur.query.order_by(Secteur.label.asc()).all()
     return render_template("admin_secteurs.html", secteurs=secteurs, orphelins=noms_orphelins())
+
+
+def _retour_secteurs() -> str:
+    """L'écran « Le centre » de la nouvelle interface envoie ici ses secteurs."""
+    if request.form.get("ecran") == "centre" and can("admin:rbac"):
+        return url_for("admin.instance_settings") + "#secteurs"
+    return url_for("admin.secteurs")
 
 
 def _fiches(nombre: int) -> str:
@@ -614,14 +645,15 @@ def secteur_rename(secteur_id: int):
 
     s = db.get_or_404(Secteur, secteur_id)
     ancien, nouveau = s.label, " ".join((request.form.get("label") or "").split())
+    ici = _retour_secteurs()
     if nouveau == ancien:
         flash("Le nom est inchangé.", "info")
-        return redirect(url_for("admin.secteurs"))
+        return redirect(ici)
     try:
         # Des fiches portent déjà ce nom : après, on ne les distinguera plus.
         fusion = (Secteur.query.filter_by(label=nouveau).first() is None and nb_fiches(nouveau))
         if fusion and not _sauvegarde_avant_fusion():
-            return redirect(url_for("admin.secteurs"))
+            return redirect(ici)
         total = renommer_secteur(s, nouveau)
     except SecteurRefuse as exc:
         flash(str(exc), "danger")
@@ -632,7 +664,7 @@ def secteur_rename(secteur_id: int):
     else:
         journaliser("secteur.rename", cible=nouveau, details={"ancien": ancien, "fiches": total})
         flash(f"« {ancien} » s'appelle maintenant « {nouveau} » ({_fiches(total)} à jour).", "success")
-    return redirect(url_for("admin.secteurs"))
+    return redirect(ici)
 
 
 @bp.route("/secteurs/rattacher", methods=["POST"])
@@ -693,6 +725,20 @@ def debug_rbac():
     return render_template('admin_debug_rbac.html', perms=sorted(perms))
 
 
+def enregistrer_logo(row, champ: str) -> bool:
+    """« app_logo » ou « organization_logo ». Rend False si ce n'est pas une image."""
+    fichier = request.files.get(champ)
+    if not fichier or not fichier.filename:
+        return True
+    ext = os.path.splitext(secure_filename(fichier.filename))[1].lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".svg"}:
+        return False
+    nom = f"{champ}{ext}"
+    fichier.save(os.path.join(ensure_upload_subdir("branding"), nom))
+    setattr(row, f"{champ}_path", media_relpath("branding", nom))
+    return True
+
+
 @bp.route("/instance", methods=["GET", "POST"])
 @login_required
 @require_perm("admin:rbac")
@@ -740,25 +786,8 @@ def instance_settings():
         row.smtp_sender = smtp_sender
         row.smtp_use_tls = smtp_use_tls if smtp_host else None
 
-        logo_dir = ensure_upload_subdir("branding")
-
-        app_logo = request.files.get("app_logo")
-        if app_logo and app_logo.filename:
-            name = secure_filename(app_logo.filename)
-            ext = os.path.splitext(name)[1].lower()
-            if ext in {".png", ".jpg", ".jpeg", ".webp", ".svg"}:
-                out = f"app_logo{ext}"
-                app_logo.save(os.path.join(logo_dir, out))
-                row.app_logo_path = media_relpath("branding", out)
-
-        org_logo = request.files.get("organization_logo")
-        if org_logo and org_logo.filename:
-            name = secure_filename(org_logo.filename)
-            ext = os.path.splitext(name)[1].lower()
-            if ext in {".png", ".jpg", ".jpeg", ".webp", ".svg"}:
-                out = f"organization_logo{ext}"
-                org_logo.save(os.path.join(logo_dir, out))
-                row.organization_logo_path = media_relpath("branding", out)
+        enregistrer_logo(row, "app_logo")
+        enregistrer_logo(row, "organization_logo")
 
         from app.services import territoire as territoire_service
 
@@ -783,6 +812,10 @@ def instance_settings():
             flash(avertissement_carte, "warning")
         return redirect(url_for("admin.instance_settings"))
 
+    from app.nouvelle_interface import reglages_centre as simple
+    if simple.demandee():
+        return simple.repondre()
+
     from app.models import Quartier
     from app.services.territoire import depuis_reglages, qpv_deja_saisis
     from app.services.vacances import LIGNES_VIDES, a_montrer
@@ -801,12 +834,24 @@ def instance_settings():
     )
 
 
+def enregistrer_outils(selected: list[str]) -> None:
+    import json
+
+    from flask import g
+
+    row = InstanceSettings.query.first() or InstanceSettings()
+    row.enabled_modules_json = json.dumps(selected)
+    db.session.add(row)
+    db.session.commit()
+    journaliser("instance.modules", cible="structure", details={"modules": selected})
+    g.pop("mcs_modules", None)
+
+
 @bp.route("/modules", methods=["GET", "POST"])
 @login_required
 @require_perm("admin:rbac")
 def modules():
-    import json
-    from flask import g, abort
+    from flask import abort
     from app.services.modules import CATALOG, PROFILES, normalize, enabled_modules, can_manage_modules
     if not can_manage_modules(current_user):
         abort(403)
@@ -815,12 +860,7 @@ def modules():
             selected = normalize(request.form.getlist("modules"))
         except ValueError:
             abort(400)
-        row = InstanceSettings.query.first() or InstanceSettings()
-        row.enabled_modules_json = json.dumps(selected)
-        db.session.add(row)
-        db.session.commit()
-        journaliser("instance.modules", cible="structure", details={"modules": selected})
-        g.pop("mcs_modules", None)
+        enregistrer_outils(selected)
         flash("Modules enregistrés. Les données des modules désactivés sont conservées.", "success")
         return redirect(url_for("admin.modules"))
     from app.services.modules import PROFILE_LABELS, SOCLE
@@ -832,6 +872,10 @@ def modules():
 @login_required
 @require_perm("admin:rbac")
 def sauvegardes():
+    from app.nouvelle_interface import reglages_suivi as simple
+    if simple.demandee():
+        return simple.afficher_sauvegardes()
+
     from app.services.sauvegarde import (
         dossier_sauvegardes,
         etat_hors_serveur,
@@ -1088,7 +1132,7 @@ def sauvegarde_creer():
     if not destinations_hors_serveur():
         flash(
             "⚠️ Aucune copie hors serveur configurée : cette sauvegarde est sur la "
-            "machine qu'elle protège. Indiquez une destination dans « Copies hors serveur » ci-dessous.",
+            "machine qu'elle protège. Installez une copie ailleurs, plus bas dans cette page.",
             "warning",
         )
         return redirect(url_for("admin.sauvegardes"))
@@ -1139,6 +1183,10 @@ def notifications():
             )
         flash("Réglages des notifications enregistrés ✅", "success")
         return redirect(url_for("admin.notifications"))
+
+    from app.nouvelle_interface import reglages_suivi as simple
+    if simple.demandee():
+        return simple.afficher_messages()
 
     from app.services.courriels_rh import etat_file
     from app.services.instance_settings import resolve_mail_settings
@@ -1272,6 +1320,10 @@ def sauvegarde_restaurer():
 @login_required
 @require_perm("admin:rbac")
 def journal_audit():
+    from app.nouvelle_interface import reglages_suivi as simple
+    if simple.demandee():
+        return simple.afficher_historique()
+
     from app.models import AuditLog
 
     action = (request.args.get("action") or "").strip()
@@ -1473,7 +1525,7 @@ def sante_test_smtp():
         flash(f"E-mail de test envoyé à {current_user.email} ✅ Vérifiez votre boîte.", "success")
     except Exception as exc:  # noqa: BLE001
         flash(f"Échec de l'envoi SMTP : {exc}", "danger")
-    return redirect(url_for("admin.sante_systeme"))
+    return redirect(url_for("admin.notifications" if request.form.get("ecran") == "messages" else "admin.sante_systeme"))
 
 
 @bp.route("/sante/test-portail", methods=["POST"])

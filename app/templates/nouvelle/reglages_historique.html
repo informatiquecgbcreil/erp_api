@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Historique{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages">
+  <header class="ni-bloc"><h1>Historique</h1>{{ guichet.onglets(page.onglets, "Réglages") }}</header>
+  <div class="ni-reglages__cadre">
+    <section class="ni-bloc" aria-labelledby="ni-qui"><h2 id="ni-qui">Qui a fait quoi&nbsp;?</h2>
+      <ul class="ni-puces-liens">{% for t in page.themes %}<li><a href="{{ t.lien }}"{% if t.ici %} aria-current="true"{% endif %}>{{ t.nom }}</a></li>{% endfor %}</ul>
+      <form class="ni-quoi" method="get" action="{{ url_for('admin.journal_audit') }}" role="search">{% if page.theme %}<input type="hidden" name="theme" value="{{ page.theme }}">{% endif %}
+        <label for="ni-q">Chercher une personne ou un mot</label><div class="ni-quoi__ligne"><input id="ni-q" name="q" type="search" autocomplete="off" value="{{ page.q }}"><button class="ni-bouton" type="submit">Chercher</button></div></form>
+      {% for j in page.jours %}<section class="ni-journee"><h3>{{ j.nom }}</h3><ul>{% for g in j.gestes %}<li><span>{{ g.heure }}</span><p><strong>{{ g.qui }}</strong> {{ g.quoi }}</p></li>{% endfor %}</ul></section>
+      {% else %}<p>{{ "Rien ne correspond. Essayez un autre mot." if page.q or page.theme else "Rien n'est encore noté." }}</p>{% endfor %}
+      {% if page.suite %}<p><a class="ni-bouton" href="{{ page.suite }}">Voir plus ancien</a></p>{% endif %}</section>
+    <div class="ni-bloc ni-reglages__pile">
+      <section class="ni-bloc" aria-labelledby="ni-va"><h2 id="ni-va">{{ "L'application va bien" if page.sante.bien else "Un point à surveiller" }}</h2>
+        <dl class="ni-releve">{% for p in page.sante.points %}<div{% if not p.ok %} data-alerte{% endif %}><dt>{{ p.nom }}</dt><dd>{{ p.dit }}</dd></div>{% endfor %}</dl></section>
+      <section class="ni-choisies" aria-labelledby="ni-panne"><h2 id="ni-panne">Quelque chose ne marche pas&nbsp;?</h2>
+        <p>Une feuille technique dit l'état de l'application, sans aucun nom de personne. Donnez-la à qui vous aide.</p><p><a class="ni-bouton" href="{{ page.sos }}">Préparer la feuille</a></p></section>
+    </div>
+  </div>
+  {{ f.pied(page.liens) }}
+</div>
+{% endblock %}

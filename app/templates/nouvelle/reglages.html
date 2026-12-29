@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_guichet.html" as guichet with context %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Réglages{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages">
+  <header class="ni-bloc"><h1>Réglages</h1>{{ guichet.onglets(page.onglets, "Réglages") }}</header>
+  {% if page.etat %}<section class="{{ 'ni-suite' if page.a_regler else 'ni-choisies' }}" aria-labelledby="ni-regler"><h2 id="ni-regler">{{ page.titre }}</h2>
+    {% if page.a_regler %}<ul class="ni-liste">{% for a in page.a_regler %}<li><div><strong>{{ a.dit }}</strong></div><a class="ni-bouton" href="{{ a.lien }}">{{ a.geste }}</a></li>{% endfor %}</ul>
+    {% else %}<p>Les données sont en sécurité et les vacances sont notées.</p>{% endif %}</section>{% endif %}
+  <div class="ni-reglages__cadre">
+    <section class="ni-bloc" aria-labelledby="ni-veut">
+      <div class="ni-quoi"><h2 id="ni-veut"><label for="ni-quoi">Que voulez-vous faire&nbsp;?</label></h2>
+        <input id="ni-quoi" type="search" autocomplete="off" placeholder="Par exemple : mot de passe" data-ni-filtre="ni-gestes" data-ni-mot="geste"></div>
+      <p role="status" data-ni-compte>Les demandes les plus courantes</p>
+      <div id="ni-gestes"><section aria-label="Ce que vous pouvez faire"><ul class="ni-demarches">{% for g in page.gestes %}<li><a href="{{ g.lien }}" data-mots="{{ g.mots }}"><strong>{{ g.nom }}</strong><span>{{ g.dit }}</span></a></li>{% endfor %}</ul></section></div>
+    </section>
+    {% if page.etat %}<section class="ni-bloc" aria-labelledby="ni-etat"><h2 id="ni-etat">Où en est le centre</h2>
+      <dl class="ni-releve">{% for e in page.etat %}<div{% if e.alerte %} data-alerte{% endif %}><dt>{{ e.nom }}</dt><dd>{{ e.dit }}</dd></div>{% endfor %}</dl></section>{% endif %}
+  </div>
+  {% call f.pied(page.liens) %}<li><a class="ni-lien" href="{{ page.toutes }}">Toutes les pages des réglages</a></li>{% endcall %}
+</div>
+{% endblock %}

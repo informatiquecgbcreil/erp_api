@@ -5,7 +5,7 @@ from socket import timeout as SocketTimeout
 from urllib.parse import urljoin
 
 from flask import Blueprint, current_app, render_template, request, redirect, session, url_for, flash
-from flask_login import login_user, logout_user, login_required
+from flask_login import current_user, login_user, logout_user, login_required
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app.extensions import db
@@ -284,11 +284,41 @@ def password_reset_token(token: str):
             return render_template("password_reset_form.html", token=token)
 
         user.set_password(password)
+        user.mdp_provisoire = False
         db.session.commit()
         flash("Votre mot de passe a été réinitialisé. Vous pouvez vous connecter.", "success")
         return redirect(url_for("auth.login"))
 
     return render_template("password_reset_form.html", token=token)
+
+@bp.route("/mon-mot-de-passe", methods=["GET", "POST"])
+@login_required
+def choisir_mot_de_passe():
+    """Première connexion avec un mot de passe provisoire : choisir le sien.
+
+    Celui qu'on a remis en main propre est connu d'au moins deux personnes.
+    Tant qu'il n'est pas remplacé, app/__init__.py ramène ici."""
+    if not current_user.mdp_provisoire:
+        return redirect(url_for("main.dashboard"))
+    probleme = None
+    if request.method == "POST":
+        password = request.form.get("password") or ""
+        if len(password) < MIN_PASSWORD_LENGTH:
+            probleme = PASSWORD_REQUIREMENT
+        elif password != (request.form.get("password_confirm") or ""):
+            probleme = "Les deux mots de passe ne sont pas identiques."
+        elif current_user.check_password(password):
+            probleme = "C'est le mot de passe provisoire : choisissez-en un autre, que vous serez seul·e à connaître."
+        else:
+            current_user.set_password(password)
+            current_user.mdp_provisoire = False
+            db.session.commit()
+            # La session est liée au mot de passe : sans cela, elle se fermerait ici.
+            login_user(current_user._get_current_object())
+            flash("C'est enregistré : ce mot de passe n'est connu que de vous.", "success")
+            return redirect(url_for("main.dashboard"))
+    return render_template("mot_de_passe_provisoire.html", probleme=probleme), 400 if probleme else 200
+
 
 @bp.route("/logout", methods=["POST"])
 @login_required

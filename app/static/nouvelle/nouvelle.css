@@ -986,3 +986,110 @@ html[data-interface="nouvelle"] .ni-feuille__total td{ font-weight:800; }
   html[data-interface="nouvelle"] .ni-partenaires .ni-cote{ display:block; }
   html[data-interface="nouvelle"] .ni-partenaires .ni-apercu{ position:static; max-height:none; overflow:visible; padding:0; background:transparent; outline:0; }
 }
+/* ---------- Réglages ---------- */
+html[data-interface="nouvelle"] .ni-reglages .ni-champs{ margin:0; }
+html[data-interface="nouvelle"] .ni-reglages .ni-champs input:not([type=checkbox]),html[data-interface="nouvelle"] .ni-reglages .ni-champs select{ max-width:100%; }
+html[data-interface="nouvelle"] .ni-reglages .ni-champs select[name=zone]{ width:min(420px,100%); }
+html[data-interface="nouvelle"] .ni-reglages :where(.ni-bloc,.ni-suite,.ni-choisies,.ni-deux) h3{ margin:0; color:inherit !important; }
+html[data-interface="nouvelle"] .ni-page.ni-reglages .ni-suite form{ margin:0; }
+/* La fiche d'un compte est longue : elle suit la page plutôt que de défiler dans la page. */
+html[data-interface="nouvelle"] .ni-reglages .ni-apercu{ position:static; max-height:none; }
+html[data-interface="nouvelle"] .ni-reglages__cadre{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(min(300px,100%),1fr); gap:36px 48px; align-items:start; }
+html[data-interface="nouvelle"] .ni-reglages__pile{ gap:36px; }
+html[data-interface="nouvelle"] .ni-reglages .ni-quoi h2 label{ font-size:inherit; }
+html[data-interface="nouvelle"] .ni-quoi__ligne{ display:flex; flex-wrap:wrap; gap:10px; }
+html[data-interface="nouvelle"] .ni-quoi__ligne input{ flex:1 1 220px; width:auto; }
+html[data-interface="nouvelle"] .ni-quoi__ligne .ni-bouton{ min-height:60px; }
+html[data-interface="nouvelle"] .ni-page .ni-demarches{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr)); gap:10px; }
+html[data-interface="nouvelle"] .ni-demarches a{ height:100%; min-height:76px; box-sizing:border-box; padding:12px 18px; display:flex; flex-direction:column; justify-content:center; border:2px solid var(--ni-accent); border-radius:6px; color:var(--ni-encre); text-decoration:none; line-height:1.3; }
+html[data-interface="nouvelle"] .ni-demarches strong{ font-size:19px; }
+html[data-interface="nouvelle"] .ni-demarches a:hover strong{ text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-suite .ni-liste,html[data-interface="nouvelle"] .ni-suite .ni-liste li{ border-color:currentColor; }
+html[data-interface="nouvelle"] .ni-page .ni-suite .ni-bouton:not(.ni-bouton--fort){ color:inherit !important; border-color:currentColor !important; }
+html[data-interface="nouvelle"] .ni-releve{ margin:0; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-releve div{ min-height:48px; padding:8px 0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 20px; border-bottom:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-releve dd{ margin:0; font-weight:800; }
+html[data-interface="nouvelle"] .ni-releve [data-alerte] dd{ color:var(--ni-alerte); text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-page .ni-resume{ margin:0; padding-left:22px; display:flex; flex-direction:column; gap:6px; font-size:18px; }
+html[data-interface="nouvelle"] .ni-reglages .ni-apercu [data-ni-part] h3{ margin:0 0 8px; }
+html[data-interface="nouvelle"] .ni-reglages .ni-apercu [data-ni-part]:empty{ display:none; }
+html[data-interface="nouvelle"] .ni-carton{ margin:0; display:grid; gap:12px; }
+html[data-interface="nouvelle"] .ni-carton dt{ font-size:16px; }
+html[data-interface="nouvelle"] .ni-carton dd{ margin:0; font-size:20px; font-weight:800; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-carton .ni-carton__mdp{ font-size:28px; line-height:1.3; letter-spacing:.02em; }
+/* Les droits : une ligne par domaine, trois niveaux. */
+html[data-interface="nouvelle"] .ni-droits{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(min(300px,100%),1fr); gap:28px 48px; align-items:start; }
+html[data-interface="nouvelle"] .ni-droits > [data-ni-part]{ grid-column:2; display:flex; flex-direction:column; gap:12px; }
+html[data-interface="nouvelle"] .ni-droits > [data-ni-part="domaines"]{ grid-column:1; grid-row:1 / span 5; }
+html[data-interface="nouvelle"] .ni-droits > [data-ni-part="bilan"]{ grid-row:1; padding:22px; background:var(--ni-zone); outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-droits > .ni-droits__fin{ grid-column:2; grid-row:2; }
+html[data-interface="nouvelle"] .ni-page .ni-droits p{ margin:0; }
+html[data-interface="nouvelle"] .ni-page .ni-droits [data-ni-part="bilan"] li{ margin:0 0 4px; }
+html[data-interface="nouvelle"] .ni-page .ni-domaines{ list-style:none; margin:0; padding:0; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-domaines > li{ border-bottom:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-domaines > li[data-change]{ background:var(--ni-zone); box-shadow:inset 6px 0 0 var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-domaines fieldset{ min-width:0; margin:0; padding:12px 14px; border:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); gap:2px 24px; align-items:center; }
+html[data-interface="nouvelle"] .ni-domaines legend{ float:left; padding:0; font-size:20px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-page .ni-domaines__dit{ grid-column:1; grid-row:2; color:var(--ni-gris) !important; }
+html[data-interface="nouvelle"] .ni-page .ni-moi .ni-domaines .ni-niveau,html[data-interface="nouvelle"] .ni-page .ni-domaines .ni-niveau{ grid-column:2; grid-row:1 / span 2; display:flex; flex-wrap:wrap; gap:8px; }
+html[data-interface="nouvelle"] .ni-niveau label{ min-width:86px; padding:6px 10px; white-space:nowrap; }
+html[data-interface="nouvelle"] .ni-page .ni-domaines__precis{ grid-column:1 / -1; font-size:16px; }
+html[data-interface="nouvelle"] .ni-page .ni-son-menu{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+html[data-interface="nouvelle"] .ni-son-menu li{ padding:8px 14px; background:var(--ni-barre); color:var(--ni-barre-encre); outline:2px solid var(--ni-bord); outline-offset:-2px; font-weight:600; }
+/* Le centre */
+html[data-interface="nouvelle"] .ni-exemple{ box-sizing:border-box; max-width:440px; padding:26px; border:2px solid #16211F; background:#fff; color:#16211F; display:flex; flex-direction:column; gap:22px; }
+html[data-interface="nouvelle"] .ni-exemple__tete{ display:flex; align-items:center; gap:14px; }
+html[data-interface="nouvelle"] .ni-exemple img{ width:64px; height:64px; object-fit:contain; }
+html[data-interface="nouvelle"] .ni-page .ni-exemple .ni-exemple__titre{ font-size:24px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-page .ni-conges{ list-style:none; margin:0; padding:0; }
+html[data-interface="nouvelle"] .ni-conges li{ padding:12px 0; display:flex; align-items:flex-end; gap:16px; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-conges .ni-champs{ flex:1; }
+html[data-interface="nouvelle"] .ni-conges__case{ flex:none; width:44px; min-height:52px; display:grid; place-items:center; }
+html[data-interface="nouvelle"] .ni-conges__case input{ width:28px !important; height:28px; min-height:28px !important; margin:0; accent-color:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-conges li:has(.ni-conges__case input:not(:checked)) .ni-champs{ opacity:.6; }
+html[data-interface="nouvelle"] .ni-page .ni-renommer{ flex:1 1 100%; }
+html[data-interface="nouvelle"] .ni-page .ni-outils{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr)); column-gap:32px; }
+html[data-interface="nouvelle"] .ni-reglages section[id]{ scroll-margin-top:20px; }
+/* Les sauvegardes */
+html[data-interface="nouvelle"] .ni-page .ni-endroits{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:14px; }
+html[data-interface="nouvelle"] .ni-endroits li{ padding:18px; display:flex; gap:14px; border:2px dashed var(--ni-alerte); border-radius:6px; }
+html[data-interface="nouvelle"] .ni-endroits li[data-ok]{ border:2px solid var(--ni-ok); }
+html[data-interface="nouvelle"] .ni-endroits svg{ flex:none; color:var(--ni-alerte); }
+html[data-interface="nouvelle"] .ni-endroits [data-ok] svg{ color:var(--ni-ok); }
+html[data-interface="nouvelle"] .ni-endroits strong{ font-size:20px; }
+html[data-interface="nouvelle"] .ni-page .ni-endroits__etat{ font-weight:800; }
+html[data-interface="nouvelle"] .ni-page .ni-lien--bouton{ padding:0; border:0 !important; background:transparent !important; color:inherit !important; box-shadow:none; font-size:17px; text-align:left; cursor:pointer; }
+/* Les messages */
+html[data-interface="nouvelle"] .ni-alertes{ border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-alertes details{ border-bottom:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-alertes summary{ min-height:64px; padding:8px 44px 8px 0; position:relative; display:flex; flex-direction:column; justify-content:center; list-style:none; cursor:pointer; }
+html[data-interface="nouvelle"] .ni-alertes summary::-webkit-details-marker{ display:none; }
+html[data-interface="nouvelle"] .ni-alertes summary::after{ content:""; position:absolute; right:12px; top:26px; width:9px; height:9px; border:solid currentColor; border-width:0 3px 3px 0; transform:rotate(45deg); }
+html[data-interface="nouvelle"] .ni-alertes details[open] > summary::after{ top:31px; transform:rotate(-135deg); }
+html[data-interface="nouvelle"] .ni-alertes summary strong{ font-size:20px; }
+html[data-interface="nouvelle"] .ni-alertes details > :not(summary){ margin-bottom:18px; }
+html[data-interface="nouvelle"] .ni-recoit{ margin:0; display:flex; flex-direction:column; gap:14px; }
+html[data-interface="nouvelle"] .ni-recoit dt{ font-weight:800; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-recoit dd{ margin:0; }
+/* L'historique */
+html[data-interface="nouvelle"] .ni-page .ni-journee ul{ list-style:none; margin:6px 0 0; padding:0; border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-journee li{ padding:10px 0; display:grid; grid-template-columns:84px minmax(0,1fr); gap:12px; border-bottom:1px solid var(--ni-ligne); overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-journee li > span{ color:var(--ni-gris); font-variant-numeric:tabular-nums; }
+html[data-interface="nouvelle"] .ni-page .ni-journee p{ margin:0; }
+@media (max-width:1000px){
+  html[data-interface="nouvelle"] :is(.ni-reglages__cadre,.ni-droits){ grid-template-columns:minmax(0,1fr); }
+  html[data-interface="nouvelle"] .ni-droits > :is([data-ni-part],[data-ni-part="domaines"],.ni-droits__fin){ grid-column:1; grid-row:auto; }
+}
+@media (max-width:640px){
+  html[data-interface="nouvelle"] .ni-domaines fieldset{ grid-template-columns:minmax(0,1fr); padding:12px 0 12px 12px; }
+  html[data-interface="nouvelle"] .ni-page .ni-domaines .ni-niveau{ grid-column:1; grid-row:auto; }
+  html[data-interface="nouvelle"] .ni-niveau label{ flex:1 1 86px; min-width:0; }
+  html[data-interface="nouvelle"] .ni-niveau:has(label:nth-child(4)) label{ flex-basis:40%; }
+}
+html[data-interface="nouvelle"]:is([data-text-size="xlarge"],[data-ecriture]) .ni-domaines fieldset{ grid-template-columns:minmax(0,1fr); }
+html[data-interface="nouvelle"]:is([data-text-size="xlarge"],[data-ecriture]) .ni-page .ni-domaines .ni-niveau{ grid-column:1; grid-row:auto; }
+/* Le papier remis à la personne : rien que lui. */
+@media print{
+  html[data-interface="nouvelle"] .ni-reglages--papier > :not(.ni-cote),html[data-interface="nouvelle"] .ni-reglages--papier .ni-guichet__liste,html[data-interface="nouvelle"] .ni-reglages--papier .ni-guichet__retour{ display:none !important; }
+  html[data-interface="nouvelle"] .ni-reglages--papier :is(.ni-cote,.ni-apercu){ display:block; position:static; max-height:none; overflow:visible; padding:0; background:transparent; outline:0; }
+}

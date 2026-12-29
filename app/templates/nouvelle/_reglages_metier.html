@@ -1,0 +1,7 @@
+{#- Ce qui change avec le métier : le secteur à indiquer, et ce que la personne pourra faire. -#}
+<div data-ni-part="secteur">{% if p.secteurs %}<fieldset class="ni-groupe"><legend>Son secteur</legend>
+  <div class="ni-choix ni-choix--mots">{% for s in p.secteurs %}<label><input type="radio" name="secteur" value="{{ s }}"{% if s == p.secteur %} checked{% endif %}>{{ s }}</label>{% endfor %}
+    <label><input type="radio" name="secteur" value=""{% if p.secteur == "" %} checked{% endif %}>Aucun</label></div></fieldset>
+  {% elif p.tout_le_centre %}<p>Ce métier voit tous les secteurs.</p>{% endif %}</div>
+<div data-ni-part="resume">{% if p.phrases %}<h3 data-ni-dire>Avec ce métier, cette personne</h3>
+  <ul class="ni-resume">{% for x in p.phrases %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}</div>

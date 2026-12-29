@@ -32,16 +32,17 @@ class Page:
     args: dict = field(default_factory=dict, hash=False)
     ancre: str = ""
 
-    def visible(self) -> bool:
+    def visible(self, permis=None) -> bool:
+        """``permis`` : répondre pour un autre métier que celui de la personne connectée."""
         from app.services.modules import can_manage_modules, endpoint_module, module_enabled
 
-        if self.endpoint == "admin.modules":
+        if permis is None and self.endpoint == "admin.modules":
             from flask_login import current_user
             return can_manage_modules(current_user)
         cle = endpoint_module(self.endpoint)
         if cle and not module_enabled(cle):
             return False
-        return not self.droits or any(can(d) for d in self.droits)
+        return not self.droits or any((permis or can)(d) for d in self.droits)
 
     def lien(self) -> str | None:
         try:
@@ -152,6 +153,7 @@ THEMES: list[tuple[str, str, list[Page]]] = [
         Page("Profils salariaux", "salaries.equipe_salaires", ("salaires:gerer",), "salaire"),
     ]),
     ("reglages", "Réglages", [
+        Page("Vue d'ensemble des réglages", "nouvelle.reglages_vue", ("admin:users", "admin:rbac"), "paramètres configuration administration"),
         Page("Comptes de l'équipe", "admin.users", ("admin:users",), "utilisateur mot de passe collègue"),
         Page("Droits d'accès", "admin.droits", ("admin:rbac",), "rôle permission"),
         Page("Outils du centre", "admin.modules", ("admin:rbac",), "module activer désactiver"),
@@ -212,11 +214,10 @@ ENTREES: dict[str, Entree] = {
                      ("main.rh", "salaries.equipe", "salaries.exports", "nouvelle.equipe")),
     "bilans": Entree("Bilans", "bilan", ("main.hub_bilans",),
                      ("main.hub_bilans", "main.documents_exports", "bilans.", "pedagogie.", "questionnaires.", "nouvelle.questionnaire")),
-    "comptes": Entree("Comptes", "gens", ("admin.users",), ("admin.user",)),
-    "sauvegardes": Entree("Sauvegardes", "bilan", ("admin.sauvegardes",), ("admin.sauvegarde",)),
+    "comptes": Entree("Comptes", "gens", ("admin.users",), ("admin.user", "nouvelle.reglages_compte")),
+    "sauvegardes": Entree("Sauvegardes", "bilan", ("admin.sauvegardes",), ("admin.sauvegarde", "nouvelle.reglages_sauvegarde")),
     "etat": Entree("État", "stats", ("admin.sante_systeme",), ("admin.sante",)),
-    # Pas de page « réglages » dans l'application : on ouvre leur liste.
-    "reglages": Entree("Réglages", "reglage", ("nouvelle.toutes_les_pages",), ("admin.", "main.controle")),
+    "reglages": Entree("Réglages", "reglage", ("nouvelle.reglages_vue",), ("admin.", "main.controle", "nouvelle.reglages")),
 }
 
 #: L'ordre voulu par métier. « Statistiques » est toujours juste sous l'accueil.
@@ -254,19 +255,29 @@ def _theme(cle: str) -> list[Page]:
     return next(pages for c, _nom, pages in THEMES if c == cle)
 
 
-def _arrivee(cle: str) -> str | None:
+def _arrivee(cle: str, permis=None) -> str | None:
     """Adresse d'une entrée, ou None si rien ne lui est permis."""
-    if cle == "reglages":
-        if not any(p.visible() for p in _theme("reglages")):
-            return None
-        return url_for("nouvelle.toutes_les_pages", _anchor="reglages")
     for endpoint in ENTREES[cle].vers:
         page = _PAR_ENDPOINT[endpoint]
-        if page.visible():
+        if page.visible(permis):
             lien = page.lien()
             if lien:
                 return lien
+    # Qui n'a qu'une page ou deux des réglages (contrôle, import) ouvre leur liste.
+    if cle == "reglages" and any(p.visible(permis) for p in _theme("reglages")):
+        return url_for("nouvelle.toutes_les_pages", _anchor="reglages")
     return None
+
+
+def apercu(role_code: str, codes: set[str]) -> list[str]:
+    """Le menu qu'aurait un métier avec ces droits."""
+    from app.rbac import _expand_perm
+
+    def permis(droit: str) -> bool:
+        return bool(_expand_perm(droit) & codes)
+
+    ordre = MENUS.get(role_code, REPLI)
+    return [ENTREES[cle].nom for cle in ordre if _arrivee(cle, permis)][:MAX_ENTREES]
 
 
 def entrees(user, endpoint: str = "") -> list[dict]:
