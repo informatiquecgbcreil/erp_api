@@ -727,6 +727,9 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   est parti. Un dépôt global (avant ce suivi, ou depuis l'écran habituel) ne
   dit pas lesquels : `caisse.cheques_a_deposer` suppose les plus anciens partis.
   Le total reste celui d'`etat_caisse`, seul à faire foi.
+- **Annuler un dépôt** (`caisse.annuler_depot`) : écriture inverse reliée par
+  `origine_id`, jamais d'effacement. Si la caisse a été comptée depuis, les
+  espèces ne reviennent pas dans le théorique : le comptage les y a déjà mises.
 - **Relances** : reliées par `#<cotisation>` ou `#b<bulletin>` dans le titre du
   rappel. Changer ce titre, c'est perdre la date affichée dans la liste.
 - **Couleurs** : 6 pour 1 de contraste au moins, calculé par les tests.

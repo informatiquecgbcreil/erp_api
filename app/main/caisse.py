@@ -14,8 +14,9 @@ from app.main.common import bp
 from app.models import CaisseMouvement
 from app.rbac import can, require_perm
 from app.services.audit import journaliser
-from app.services.caisse import (ajuster, cheques_a_deposer, cheques_du_depot, enregistrer_comptage, etat_caisse,
-                                 journal, lire_quantites, total_quantites, verrouiller_caisse)
+from app.services.caisse import (ajuster, annuler_depot, cheques_a_deposer, cheques_du_depot, comptage_depuis,
+                                 enregistrer_comptage, etat_caisse, journal, lignes_du_depot, lire_quantites,
+                                 total_quantites, verrouiller_caisse)
 from app.utils.montants import MontantIllisible, lire_montant_strict, parse_montant
 
 
@@ -224,20 +225,38 @@ def caisse_bordereau(mouvement_id: int):
     if m.type_mouvement != "depot":
         flash("Ce mouvement n'est pas un dépôt.", "danger")
         return redirect(url_for("main.caisse"))
-    lignes = (
-        CaisseMouvement.query
-        .filter(
-            CaisseMouvement.type_mouvement == "depot",
-            CaisseMouvement.date_mouvement == m.date_mouvement,
-            CaisseMouvement.created_at == m.created_at,
-        )
-        .all()
-    )
-    if m not in lignes:
-        lignes = [m]
+    if m.origine_id:
+        return redirect(url_for("main.caisse_bordereau", mouvement_id=m.origine_id))
+    lignes = lignes_du_depot(m)
     total = round(sum(x.montant for x in lignes), 2)
-    return render_template("caisse_bordereau.html", lignes=lignes, depot=m, total=total,
-                           cheques=cheques_du_depot(x.id for x in lignes if x.canal == "cheque"))
+    annulation = m.annulation
+    return render_template("caisse_bordereau.html", lignes=lignes, depot=m, total=total, cheques=cheques_du_depot(lignes),
+                           annulation=annulation, peut_annuler=annulation is None and can("caisse:edit"),
+                           comptage=comptage_depuis(lignes[-1]) if any(x.canal == "especes" for x in lignes) else None)
+
+
+@bp.post("/caisse/depot/<int:mouvement_id>/annuler")
+@login_required
+@require_perm("caisse:edit")
+def caisse_depot_annuler(mouvement_id: int):
+    """Un dépôt enregistré par erreur : chèque coché de trop, passage annulé."""
+    m = db.get_or_404(CaisseMouvement, mouvement_id)
+    motif = request.form.get("motif") or ""
+    try:
+        fait = annuler_depot(m, motif, user_id=getattr(current_user, "id", None))
+    except ValueError as erreur:
+        db.session.rollback()
+        flash(str(erreur), "danger")
+        return redirect(url_for("main.caisse_bordereau", mouvement_id=mouvement_id))
+    journaliser("caisse.depot_annule", cible=f"dépôt #{mouvement_id} · espèces {fait['especes']:.2f} € + chèques {fait['cheques']:.2f} €")
+    message = "Dépôt annulé."
+    if fait["cheques"]:
+        message += " Les chèques attendent de nouveau la banque."
+    if fait["especes"]:
+        message += (" Le total des espèces ne change pas : la caisse a été comptée depuis ce dépôt. En cas de doute, recomptez."
+                    if fait["comptage"] else " Les espèces sont de nouveau attendues dans la caisse.")
+    flash(message, "success")
+    return redirect(url_for("main.caisse"))
 
 
 @bp.post("/caisse/ajustement")

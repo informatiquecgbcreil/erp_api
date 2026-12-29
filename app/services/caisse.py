@@ -231,15 +231,80 @@ def cheques_a_deposer() -> dict:
     return {"liste": liste, "anciens": anciens, "attente": attente, "ecart": deja_partis}
 
 
-def cheques_du_depot(mouvement_ids) -> list[dict]:
-    """Les chèques cochés dans ces dépôts (vide pour un dépôt global)."""
-    ids = list(mouvement_ids)
-    if not ids:
-        return []
-    lignes = [{**_fiche_encaissement(e), "montant": round(float(e.montant), 2)}
-              for e in Encaissement.query.filter(Encaissement.depot_id.in_(ids), Encaissement.origine_id.is_(None))]
-    lignes += [{**_fiche_don(d), "montant": round(float(d.montant), 2)} for d in Don.query.filter(Don.depot_id.in_(ids))]
+def cheques_du_depot(lignes_depot) -> list[dict]:
+    """Les chèques cochés dans ce dépôt (vide pour un dépôt global). Annulé, il
+    les a rendus à la caisse : la liste se relit alors dans l'annulation."""
+    lignes = []
+    for m in lignes_depot:
+        if m.canal != "cheque":
+            continue
+        if m.annulation is None:
+            du_depot = (Encaissement.depot_id == m.id, Don.depot_id == m.id)
+        else:
+            cles = json.loads(m.annulation.detail or "[]")
+            du_depot = tuple(modele.id.in_([int(c[1:]) for c in cles if c[0] == lettre])
+                             for modele, lettre in ((Encaissement, "e"), (Don, "d")))
+        lignes += [{**_fiche_encaissement(e), "montant": round(float(e.montant), 2)}
+                   for e in Encaissement.query.filter(du_depot[0], Encaissement.origine_id.is_(None))]
+        lignes += [{**_fiche_don(d), "montant": round(float(d.montant), 2)} for d in Don.query.filter(du_depot[1])]
     return sorted(lignes, key=lambda c: (c["date"], c["cle"]))
+
+
+def lignes_du_depot(mouvement: CaisseMouvement) -> list[CaisseMouvement]:
+    """Espèces et chèques partis ensemble : ils portent le même horodatage."""
+    return (CaisseMouvement.query
+            .filter(CaisseMouvement.type_mouvement == "depot", CaisseMouvement.origine_id.is_(None),
+                    CaisseMouvement.date_mouvement == mouvement.date_mouvement,
+                    CaisseMouvement.created_at == mouvement.created_at)
+            .order_by(CaisseMouvement.id).all()) or [mouvement]
+
+
+def comptage_depuis(mouvement: CaisseMouvement) -> CaisseMouvement | None:
+    """Le premier comptage saisi après ce mouvement (l'ordre de saisie, pas la
+    date : un comptage s'aligne sur tout ce qui est déjà noté)."""
+    return (CaisseMouvement.query.filter(CaisseMouvement.type_mouvement == "comptage", CaisseMouvement.id > mouvement.id)
+            .order_by(CaisseMouvement.id).first())
+
+
+def annuler_depot(mouvement: CaisseMouvement, motif: str, *, user_id: int | None = None) -> dict:
+    """Annule tout le dépôt par écriture inverse : rien ne s'efface du journal.
+
+    Les chèques attendent de nouveau la banque. Les espèces reviennent dans le
+    théorique, SAUF si la caisse a été comptée depuis : le comptage a déjà
+    aligné le théorique sur le contenu réel de la boîte. Les rajouter les
+    compterait deux fois, et réclamerait de l'argent qui n'y est pas.
+    """
+    motif = (motif or "").strip()
+    if len(motif) < 3:
+        raise ValueError("Dites pourquoi ce dépôt est annulé : c'est ce qui restera au journal. Rien n'est changé.")
+    if mouvement.type_mouvement != "depot" or mouvement.origine_id:
+        raise ValueError("Ce mouvement n'est pas un dépôt.")
+    verrouiller_caisse()
+    lignes = lignes_du_depot(mouvement)
+    ids = [m.id for m in lignes]
+    if CaisseMouvement.query.filter(CaisseMouvement.origine_id.in_(ids)).first():
+        raise ValueError("Ce dépôt est déjà annulé.")
+    comptage = comptage_depuis(lignes[-1])
+    from app.utils.dates import utcnow
+    commun = {"date_mouvement": date.today(), "created_at": utcnow(), "created_by_user_id": user_id}
+    for m in lignes:
+        cles = []
+        if m.canal == "cheque":
+            for modele, lettre in ((Encaissement, "e"), (Don, "d")):
+                for ligne in modele.query.filter(modele.depot_id == m.id).order_by(modele.id):
+                    cles.append(f"{lettre}{ligne.id}")
+                    ligne.depot_id = None
+        db.session.add(CaisseMouvement(
+            type_mouvement="depot", canal=m.canal, montant=-round(float(m.montant), 2), nb_cheques=m.nb_cheques,
+            origine_id=m.id, commentaire=motif[:255], detail=json.dumps(cles) if cles else None, **commun))
+        if m.canal == "especes" and comptage is not None:
+            db.session.add(CaisseMouvement(
+                type_mouvement="ajustement", canal="especes", montant=-round(float(m.montant), 2),
+                commentaire=f"Dépôt annulé : espèces déjà prises en compte au comptage du {comptage.date_mouvement:%d/%m/%Y}",
+                **commun))
+    db.session.commit()
+    return {"especes": round(sum(m.montant for m in lignes if m.canal == "especes"), 2),
+            "cheques": round(sum(m.montant for m in lignes if m.canal == "cheque"), 2), "comptage": comptage}
 
 
 # ---------------------------------------------------------------------------
