@@ -365,3 +365,38 @@ def test_page_tarifs_ajout_et_suppression(app, admin_client):
     admin_client.post(f"/tarifs/ligne/{lid}/supprimer", data={"annee": str(annee)})
     with app.app_context():
         assert db.session.get(TarifBareme, lid) is None
+
+
+def test_la_relance_de_la_12_ne_bloque_pas_celle_de_la_1(app, admin_client):
+    """Le numéro se cherchait comme un morceau de texte : « #12 » contient « #1 »,
+    et la cotisation n° 1 passait pour déjà relancée."""
+    from app.extensions import db
+    from app.models import Cotisation, SuiviRappel
+    pid = _make_participant(app)
+    admin_client.post(f"/participants/{pid}/cotisation/creer", data={"type_cotisation": "participation"})
+    with app.app_context():
+        cid = Cotisation.query.filter_by(participant_id=pid, type_cotisation="participation").one().id
+    admin_client.post(f"/participants/{pid}/cotisation/{cid}/relancer")
+    with app.app_context():
+        rappel = SuiviRappel.query.filter(SuiviRappel.categorie == "cotisation", SuiviRappel.titre.endswith(f"(#{cid})")).one()
+        lien = rappel.lien_url
+        # Même personne, une autre cotisation dont le numéro commence pareil.
+        rappel.titre = rappel.titre.replace(f"(#{cid})", f"(#{cid}2)")
+        db.session.commit()
+
+    def ouverts():
+        with app.app_context():
+            return [r.titre for r in SuiviRappel.query.filter_by(categorie="cotisation", lien_url=lien, statut="ouvert")]
+
+    for _ in range(2):  # la deuxième fois, la sienne existe : pas de doublon
+        admin_client.post(f"/participants/{pid}/cotisation/{cid}/relancer")
+        assert len(ouverts()) == 2 and sum(t.endswith(f"(#{cid})") for t in ouverts()) == 1
+
+    # Une relance posée pour toute la famille en couvre plusieurs d'un coup.
+    with app.app_context():
+        for r in SuiviRappel.query.filter_by(categorie="cotisation", lien_url=lien, statut="ouvert"):
+            r.statut = "fait"
+        db.session.add(SuiviRappel(titre=f"Reste à payer : Famille (#{cid} #{cid}7)", categorie="cotisation", lien_url=lien))
+        db.session.commit()
+    admin_client.post(f"/participants/{pid}/cotisation/{cid}/relancer")
+    assert len(ouverts()) == 1

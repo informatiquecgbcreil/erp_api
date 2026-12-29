@@ -13,11 +13,21 @@ Règles :
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Optional
 
 from app.extensions import db
 from app.models import TYPES_TARIF_LABELS, Cotisation, Foyer, Participant, TarifBareme
+
+
+def marques_relance(titre: str | None) -> set[str]:
+    """Ce que réclame une relance, lu dans son titre : « (#12 #15) », ou « (#b4) » pour un bulletin.
+
+    Les numéros se comparent entiers : chercher « #1 » dans le texte trouvait
+    aussi « #12 », et la cotisation n° 1 passait pour déjà relancée.
+    """
+    return set(re.findall(r"#(b?\d+)", titre or ""))
 
 
 def annee_scolaire_de(d: date) -> int:

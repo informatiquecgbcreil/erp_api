@@ -23,7 +23,7 @@ from app.nouvelle_interface import active
 from app.nouvelle_interface.appel import nom_de
 from app.rbac import can
 from app.services.access_scope import own_sector
-from app.services.cotisations import annee_scolaire_courante, annees_scolaires_disponibles, libelle_annee_scolaire
+from app.services.cotisations import annee_scolaire_courante, annees_scolaires_disponibles, libelle_annee_scolaire, marques_relance
 from app.services.modules import module_enabled
 
 PAGE = "main.impayes"
@@ -182,7 +182,7 @@ def _relances() -> dict[str, date]:
     for titre, quand in (db.session.query(SuiviRappel.titre, SuiviRappel.created_at)
                          .filter(SuiviRappel.categorie == "cotisation", SuiviRappel.statut != "annule")
                          .order_by(SuiviRappel.created_at, SuiviRappel.id)):
-        for marque in re.findall(r"#(b?\d+)", titre or ""):
+        for marque in marques_relance(titre):
             dates[marque] = quand.date()
     return dates
 
@@ -205,7 +205,7 @@ def relancer(d: dict, annee: int) -> str:
         return "Tout est déjà réglé : rien à relancer."
     marques = set(_marques(d))
     for r in SuiviRappel.query.filter(SuiviRappel.categorie == "cotisation", SuiviRappel.statut == "ouvert"):
-        if marques & set(re.findall(r"#(b?\d+)", r.titre or "")):
+        if marques & marques_relance(r.titre):
             if r.created_at.date() == utcnow().date():
                 return f"Une relance de {d['nom']} est déjà notée aujourd'hui."
             r.statut, r.done_at = "fait", utcnow()
