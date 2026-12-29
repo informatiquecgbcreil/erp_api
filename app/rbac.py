@@ -335,7 +335,8 @@ ROLE_TEMPLATES["animateur"] = {
         "emargement:view", "emargement:edit",
         "inscriptions:view", "inscriptions:edit",
         "pedagogie:view", "pedagogie:edit",
-        "questionnaires:view", "questionnaires:respond",
+        # Créer et modifier : ceux de son secteur seulement (pas de « scope:all_secteurs »).
+        "questionnaires:view", "questionnaires:edit", "questionnaires:respond",
         # Fréquentation de ses ateliers ; pas « stats:view » (pilotage et
         # coût unitaire, qui montrent les montants des financeurs).
         "statsimpact:view",

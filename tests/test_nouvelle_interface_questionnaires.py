@@ -9,8 +9,8 @@ from test_nouvelle_interface_apprentissages import AJAX, _lire, classe  # noqa: 
 
 @pytest.fixture
 def anim(app, classe):  # noqa: F811
-    """La personne responsable du secteur : par défaut, l'équipe d'animation lit et fait répondre, sans créer."""
-    return _essayer(app, "responsable_secteur", classe["secteur"])[0]
+    """La personne qui anime : elle crée et modifie les questionnaires de son secteur."""
+    return _essayer(app, "animateur", classe["secteur"])[0]
 
 
 @pytest.fixture
@@ -168,7 +168,7 @@ def test_arreter_reprendre_supprimer(app, direction, anim, classe, q):  # noqa: 
     from app.extensions import db
     from app.models import Questionnaire, QuestionnaireResponseGroup
     _repondre(app, classe, q, [4, 5, "oui", None])
-    # Supprimer demande un droit que la personne responsable du secteur n'a pas d'office.
+    # Supprimer demande un droit que la personne qui anime n'a pas.
     assert "Supprimer</summary>" not in _lire(anim, f"/questionnaires/{q}/statistiques")
     assert anim.post(f"/questionnaires/{q}/supprimer", data={"nb": 1}).status_code == 403
     page = _lire(direction, f"/questionnaires/{q}/statistiques")

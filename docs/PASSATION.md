@@ -612,6 +612,9 @@ sur SA page de signature (`/kiosk/signer/<jeton>`).
   (`app/rbac.py`) pour être accordée automatiquement aux rôles voulus sur
   une production existante — sinon personne ne l'a et la fonctionnalité
   est morte à la mise à jour.
+- Donner à un rôle une permission **qui existe déjà** demande le gabarit du
+  rôle **et** une migration : les gabarits ne sont pas réappliqués aux rôles en
+  place (voir `b4e9a2d7f3c8_animateur_questionnaires.py`).
 - **Voir n'est pas modifier** : une page ouverte avec un droit `:view` qui
   accepte aussi un envoi (`POST`) contrôle le droit `:edit` à l'intérieur, et
   masque ses formulaires aux autres.
