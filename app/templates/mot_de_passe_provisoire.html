@@ -10,11 +10,11 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row">
       <div>
-        <label for="monMdp">Votre mot de passe</label>
+        <label for="monMdp" style="display:block; margin-bottom:10px;">Votre mot de passe</label>
         <input name="password" id="monMdp" type="password" minlength="12" required autofocus autocomplete="new-password">
       </div>
       <div>
-        <label for="monMdp2">Le même, une deuxième fois</label>
+        <label for="monMdp2" style="display:block; margin-bottom:10px;">Le même, une deuxième fois</label>
         <input name="password_confirm" id="monMdp2" type="password" minlength="12" required autocomplete="new-password">
       </div>
     </div>
