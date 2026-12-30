@@ -201,6 +201,9 @@ def app():
         user.roles.append(role)
         db.session.add(user)
         db.session.commit()
+        # Ce que l'assistant de premier démarrage fait pour un vrai centre.
+        from app.secteurs import bootstrap_secteurs_from_config
+        bootstrap_secteurs_from_config()
     return app
 
 

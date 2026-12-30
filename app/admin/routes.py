@@ -1567,12 +1567,17 @@ def import_excel():
 
     from app.services import imports_lots
 
+    from app.services.territoire import TERRITOIRE_HISTORIQUE, territoire
+
     secteurs = [s for s in get_secteur_labels(active_only=True) if can_access_secteur(s)]
+    # La reprise du classeur historique range les quartiers dans la ville du
+    # centre d'origine : ailleurs, elle fausserait les fiches.
+    reprise_historique = territoire().habite_ville_siege(TERRITOIRE_HISTORIQUE["territoire_ville"])
 
     def page(code=200, **contexte):
         dernier = imports_lots.dernier_lot("presences_excel")
         return render_template(
-            "admin_import_excel.html", secteurs=secteurs, dernier_import=dernier,
+            "admin_import_excel.html", reprise_historique=reprise_historique, secteurs=secteurs, dernier_import=dernier,
             dernier_import_elements=imports_lots.elements(dernier) if dernier else None,
             dernier_import_annulable=imports_lots.peut_annuler(dernier, current_user),
             dernier_import_compte_rendu=imports_lots.compte_rendu(dernier) if dernier else None,

@@ -75,6 +75,12 @@ class Territoire:
         return self.ville_siege or "Ville siège"
 
     @property
+    def departement(self):
+        """Le département du centre, déduit de son code postal (None sinon)."""
+        from app.services.departements import du_code_postal
+        return du_code_postal(self.code_postal)
+
+    @property
     def libelle_autre_qpv(self) -> str:
         return AUTRE_QPV if self.qpv_suivis else QPV_SANS_DETAIL
 
@@ -347,8 +353,9 @@ TERRITOIRE_HISTORIQUE = {
 
 
 #: Les financeurs que le générateur de budget nommait en dur, à la suite des
-#: lignes « Région », « Département » et « Intercommunalité ». Un autre centre
-#: garde les lignes générales, qu'il complète à l'écran.
+#: lignes « Région », « Département » et « Intercommunalité ». Ailleurs, la
+#: région, le département et la CAF se déduisent du code postal ; sans lui, et
+#: pour l'agglomération, restent les lignes générales, à compléter à l'écran.
 FINANCEURS_HISTORIQUES = {
     "region": "Hauts-de-France",
     "departement": "OISE",
@@ -361,6 +368,9 @@ def financeurs_locaux(territoire: Territoire) -> dict[str, str]:
     """Les noms à inscrire dans le modèle de budget ; vide = pas de ligne."""
     historique = territoire.habite_ville_siege(TERRITOIRE_HISTORIQUE["territoire_ville"])
     noms = FINANCEURS_HISTORIQUES if historique else dict.fromkeys(FINANCEURS_HISTORIQUES, "")
+    ici = territoire.departement
+    if ici and not historique:
+        noms = {**noms, "region": ici.region, "departement": ici.nom.upper(), "caf": f" {ici.nom.upper()}"}
     return {**noms, "commune": (territoire.ville_siege or "").upper()}
 
 

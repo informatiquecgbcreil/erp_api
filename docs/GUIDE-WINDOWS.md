@@ -163,6 +163,23 @@ Le service fonctionne en arrière-plan avant toute ouverture de session. Les
 personnes se connectent dans leur navigateur avec un compte propre. La direction
 crée les comptes et attribue les rôles et les secteurs dans Administration.
 
+### Un nouveau centre : les réglages qui changent tout
+
+L'assistant de premier démarrage demande trois choses propres à votre centre :
+
+- **la ville et le code postal** : ils donnent le nom des lignes de bilan, la
+  carte, les jours fériés locaux (Alsace-Moselle, outre-mer), la zone de vacances
+  proposée, les financeurs du modèle de budget et le département de la veille des
+  financements. Sans code postal, l'application reste neutre ;
+- **les secteurs d'activité** : cochez les vôtres ou écrivez-les. Ils se
+  renomment plus tard sans rien perdre ;
+- **le compte de la direction**.
+
+Ensuite, dans **Administration > Identité app** : le logo, les quartiers
+prioritaires (QPV) à suivre à part, les vacances scolaires. Dans **Veille
+financements > Sources** : la clé gratuite Aides-territoires, et les pages
+« appels à projets » de votre ville, de votre département et de votre région.
+
 **Outils du centre** permet d'ajouter/enlever des modules sans réinstallation et
 sans suppression des données, en partant d'un profil si besoin. La désactivation
 bloque également les adresses directes et les permissions associées, même pour la

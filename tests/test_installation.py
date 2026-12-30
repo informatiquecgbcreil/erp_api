@@ -26,6 +26,7 @@ def test_premier_demarrage_complet(fresh_app, monkeypatch):
             "admin_password": "motdepasse-tests",
             "territoire_ville": "beauvais",
             "territoire_code_postal": "60000",
+            "secteurs": "Animation globale",
         },
     )
     assert r.status_code == 302, "le wizard doit rediriger vers la connexion"

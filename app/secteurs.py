@@ -17,14 +17,23 @@ def _slugify(s: str) -> str:
     return s or "secteur"
 
 
+#: Proposés à cocher par l'assistant de premier démarrage. Seul le premier l'est
+#: d'avance : le secteur répartit les chiffres des bilans, chaque centre choisit
+#: les siens (décision de l'architecte fonctionnelle, décembre 2026).
+SECTEURS_PROPOSES = ("Animation globale", "Petite enfance", "Enfance", "Jeunesse", "Familles", "Seniors", "Numérique",
+                     "Insertion", "Santé")
+
+
 def bootstrap_secteurs_from_config() -> None:
     """
     Initialise la table Secteur depuis config.SECTEURS (non destructif).
-    Ne fait rien si la table est déjà peuplée.
+    Ne fait rien si la table est déjà peuplée, ni avant le premier démarrage :
+    un nouveau centre choisit ses secteurs dans l'assistant. Reste utile aux
+    bases d'avant la table Secteur, dont les fiches portent ces six noms.
     """
     try:
-        from app.models import Secteur
-        if Secteur.query.count() > 0:
+        from app.models import Secteur, User
+        if Secteur.query.count() > 0 or User.query.first() is None:
             return
         secteurs = list(current_app.config.get("SECTEURS", []) or [])
         for label in secteurs:
@@ -126,6 +135,48 @@ def creer_secteur(nom: str, code: str | None = None):
     db.session.add(secteur)
     db.session.commit()
     return secteur
+
+
+def choix_de_depart(formulaire) -> list[str]:
+    """Les secteurs cochés ou écrits dans l'assistant, sans doublon.
+
+    Lève SecteurRefuse si un nom ne convient pas, ou s'il n'y en a aucun :
+    sans secteur, on ne peut ouvrir ni atelier ni projet.
+    """
+    noms: dict[str, str] = {}
+    for brut in [*formulaire.getlist("secteurs"), *(formulaire.get("autres_secteurs") or "").splitlines()]:
+        if brut.strip():
+            nom = _nom_valide(brut)
+            noms.setdefault(_cle(nom), nom)
+    if not noms:
+        raise SecteurRefuse("Choisissez au moins un secteur d'activité.")
+    return list(noms.values())
+
+
+def poser_secteurs_de_depart(noms: list[str]) -> None:
+    """Les secteurs d'une base neuve ; ne valide pas la session.
+
+    Une version précédente avait pu y mettre d'office les six secteurs du
+    centre d'origine : ceux que personne n'a choisis s'en vont.
+    """
+    from app.models import Secteur
+    voulus = {_cle(nom) for nom in noms}
+    for ancien in Secteur.query.all():
+        if _cle(ancien.label) in voulus:
+            voulus.discard(_cle(ancien.label))
+        elif nb_fiches(ancien.label) == 0:
+            db.session.delete(ancien)
+    db.session.flush()
+    pris = {code for (code,) in db.session.query(Secteur.code)}
+    for nom in noms:
+        if _cle(nom) not in voulus:
+            continue
+        base = _slugify(nom)[:LONGUEUR_NOM]
+        code, rang = base, 2
+        while code in pris:
+            code, rang = f"{base[:LONGUEUR_NOM - 5]}_{rang}", rang + 1
+        pris.add(code)
+        db.session.add(Secteur(code=code, label=nom, is_active=True))
 
 
 # ---------------------------------------------------------------------------

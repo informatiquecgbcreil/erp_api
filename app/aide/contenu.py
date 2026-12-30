@@ -995,7 +995,7 @@ AIDE_PAGES: dict[str, dict] = {
         "titre": "La veille financements",
         "resume": "L'application surveille internet pour vous : appels à projets, AMI, appels à candidatures et subventions susceptibles de financer l'association, collectés automatiquement tous les 3 jours.",
         "etapes": [
-            "Les opportunités les plus pertinentes (score le plus haut) sont en haut de la liste : le score compte les mots-clés qui correspondent à l'association (Oise, éducation populaire, CAF, jeunesse…).",
+            "Les opportunités les plus pertinentes (score le plus haut) sont en haut de la liste : le score compte les mots-clés qui correspondent à l'association (votre ville, votre département, éducation populaire, CAF, jeunesse…).",
             "Cliquez sur un titre pour ouvrir l'appel sur le site du financeur.",
             "Changez le statut (« À étudier », « Candidature en cours », « Écarté »…) pour organiser le travail d'équipe : la veille s'en souvient.",
             "Les dates de clôture à moins de 15 jours s'affichent en rouge : ne les laissez pas passer !",
@@ -1008,7 +1008,8 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Chaque source affiche sa dernière lecture : un ✔ vert si tout va bien, un ✖ rouge avec le message d'erreur sinon (adresse à corriger, clé API manquante…).",
             "Pour Aides-territoires : créez un compte gratuit sur aides-territoires.beta.gouv.fr et collez votre clé API dans la fiche.",
-            "Ajoutez vos propres sources : le flux RSS d'une fondation, la page « appels à projets » de votre ville ou de votre agglomération.",
+            "Ajoutez vos propres sources : la page « appels à projets » de votre ville, de votre agglomération, de votre département ou de votre région, le flux RSS d'une fondation.",
+            "Vérifiez que votre département est nommé en haut de la page. Sinon, indiquez le code postal du centre dans les réglages : la veille écartera les aides réservées aux autres régions.",
         ],
         "astuce": "Le type « Page web (extraction de liens) » fonctionne avec n'importe quel site : la veille y repère les liens contenant « appel à projets », « subvention », etc.",
     },

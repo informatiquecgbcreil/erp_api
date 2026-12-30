@@ -198,7 +198,7 @@ def test_l_assistant_de_premier_demarrage_peut_lancer_l_entrainement():
         r = client.post("/setup/", data={
             "app_name": "Centre Test", "organization_name": "Centre Test",
             "admin_name": "Direction", "admin_email": "premiere@exemple.org", "admin_password": MOT_DE_PASSE,
-            "mode_entrainement": "1",
+            "secteurs": "Familles", "mode_entrainement": "1",
         })
         assert r.status_code == 302
         from app.services import mode_entrainement

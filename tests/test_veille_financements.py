@@ -12,35 +12,46 @@ from app.models import VeilleOpportunite, VeilleSource
 from app.services import veille_financements as vf
 
 
+@pytest.fixture(autouse=True)
+def _centre_de_creil(territoire_creil):
+    """La veille suit le territoire réglé (ailleurs : test_autres_centres.py)."""
+
+
+@pytest.fixture()
+def _reglages(app, _centre_de_creil):
+    with app.app_context():
+        yield
+
+
 # ---------------------------------------------------------------------------
 # Unitaires : scoring et détection de type
 # ---------------------------------------------------------------------------
 
-def test_score_profil_association():
+def test_score_profil_association(_reglages):
     score, mots = vf.calculer_score(
         "Appel à projets jeunesse et éducation populaire dans l'Oise (Hauts-de-France)"
     )
-    assert score >= vf.PROFIL_MOTS_CLES["oise"] + vf.PROFIL_MOTS_CLES["education populaire"]
+    assert score >= vf.POIDS_DEPARTEMENT + vf.PROFIL_MOTS_CLES["education populaire"]
     assert "oise" in mots
     assert "education populaire" in mots
     assert "jeunesse" in mots
 
 
-def test_score_insensible_accents_et_casse():
+def test_score_insensible_accents_et_casse(_reglages):
     score, mots = vf.calculer_score("ÉDUCATION POPULAIRE et PARENTALITÉ")
     assert "education populaire" in mots
     assert "parentalite" in mots
     assert score > 0
 
 
-def test_score_tolere_tirets_et_apostrophes():
+def test_score_tolere_tirets_et_apostrophes(_reglages):
     # « Hauts de France » sans tirets doit matcher le mot-clé du profil.
     score, mots = vf.calculer_score("Dispositif régional Hauts de France pour les QPV")
     assert "hauts de france" in mots
     assert "qpv" in mots
 
 
-def test_malus_hors_territoire():
+def test_malus_hors_territoire(_reglages):
     # Une aide bretonne sans lien avec notre territoire : score négatif.
     score, mots = vf.calculer_score("Appel à projets jeunesse de la Région Bretagne")
     assert score < 0
