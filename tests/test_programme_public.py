@@ -66,3 +66,26 @@ def test_service_exclut_rendez_vous_individuels(app):
         groupes = sessions_a_venir(jours=60)
         noms = {s["atelier"] for g in groupes for s in g["sessions"]}
         assert atelier.nom not in noms, "les rendez-vous individuels ne doivent pas être publiés"
+
+
+def test_une_seance_annulee_n_est_plus_annoncee(app, admin_client):
+    """Annulée, une séance garde sa trace dans l'application, pas sur l'affiche publique."""
+    from app.extensions import db
+    from app.models import AtelierActivite, SessionActivite
+    from app.services.programme_public import rendu_html
+
+    nom, tenue, annulee = f"Chorale {uuid.uuid4().hex[:6]}", (date.today() + timedelta(days=4)), "17:43"
+    with app.app_context():
+        atelier = AtelierActivite(nom=nom, secteur="Familles")
+        db.session.add(atelier)
+        db.session.flush()
+        db.session.add_all([
+            SessionActivite(atelier_id=atelier.id, secteur="Familles", date_session=tenue, heure_debut="09:17",
+                            statut="realisee"),
+            SessionActivite(atelier_id=atelier.id, secteur="Familles", date_session=tenue, heure_debut=annulee,
+                            statut="annulee"),
+        ])
+        db.session.commit()
+        en_ligne = rendu_html()  # la même page part sur l'hébergement
+    for page in (admin_client.get("/programme-public.html").get_data(as_text=True), en_ligne):
+        assert page.count(nom) == 1 and "09:17" in page and annulee not in page
