@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block title %}On ne les voit plus{% endblock %}
+{% block body %}
+<div class="ni-page">
+  <header>
+    <a class="ni-lien" href="{{ url_for('nouvelle.seances') }}">Retour aux séances</a>
+    <h1>On ne les voit plus</h1>
+    <p class="ni-sous-titre">Elles venaient régulièrement et ont manqué les trois dernières séances, sans prévenir. Un coup de fil suffit souvent.</p>
+  </header>
+  {% for nom, gens in page.groupes %}
+  <section aria-labelledby="ni-groupe-{{ loop.index }}">
+    <h2 id="ni-groupe-{{ loop.index }}">{{ nom }}</h2>
+    <ul class="ni-liste">
+      {% for g in gens %}<li><div><strong>{{ g.nom }}</strong><br>{{ g.detail }}{% if g.ailleurs %}<br>Toujours au centre : revue le {{ g.revue }} à une autre activité{% endif %}</div>
+        <div class="ni-gestes ni-liste__gestes">
+        {% if not g.ouverte %}<span>Fiche suivie par un autre secteur</span>
+        {% else %}{% if g.appeler %}<a class="ni-bouton" href="tel:{{ g.appeler }}">{{ g.telephone }}<span class="sr-only"> : appeler {{ g.nom }}</span></a>{% endif %}<a class="ni-lien" href="{{ g.fiche }}">Ouvrir la fiche<span class="sr-only"> : {{ g.nom }}</span></a>{% endif %}
+        </div></li>{% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <p>Personne ne manque à l'appel : aucune personne régulière n'a manqué ses trois dernières séances.</p>
+  {% endfor %}
+</div>
+{% endblock %}

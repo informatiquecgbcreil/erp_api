@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% block title %}Écrire au groupe : {{ page.nom }}{% endblock %}
+{% block body %}
+<div class="ni-page">
+  <header>
+    <a class="ni-lien" href="{{ page.retour }}">Retour à l'atelier</a>
+    <h1>Écrire au groupe</h1>
+    <p class="ni-sous-titre">{{ page.nom }}</p>
+  </header>
+  <nav class="ni-periodes" aria-label="À qui écrire"><ul>
+    {% for o in page.onglets %}<li><a href="{{ o.lien }}"{% if o.ici %} aria-current="page"{% endif %}>{{ o.nom }}</a></li>{% endfor %}
+  </ul></nav>
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-adresses">
+      <h2 id="ni-adresses">{{ page.nb or 'Aucune' }} adresse{{ 's' if page.nb > 1 }}</h2>
+      {% if page.nb %}
+      <div class="ni-champs"><label>À coller dans « Copie cachée » (Cci)<textarea id="ni-courriels" rows="6" readonly data-ni-courriels>{{ page.liste }}</textarea></label></div>
+      <div class="ni-gestes">
+        <button class="ni-bouton ni-bouton--fort" type="button" data-ni-copier hidden>Copier les adresses</button>
+        {% if page.lien %}<a class="ni-bouton" href="{{ page.lien }}">Ouvrir mon logiciel de courrier</a>{% endif %}
+      </div>
+      <p role="status" data-ni-copie></p>
+      <p><strong>Toujours en copie cachée :</strong> sinon, chacun reçoit l'adresse de tous les autres.</p>
+      {% else %}<p>Personne dans ce groupe n'a d'adresse que vous puissiez utiliser.</p>{% endif %}
+    </section>
+    {% if page.sans or page.fermees %}
+    <section class="ni-bloc" aria-labelledby="ni-sans">
+      <h2 id="ni-sans">À prévenir autrement</h2>
+      {% if page.sans %}
+      <ul class="ni-liste">
+        {% for p in page.sans %}<li><div><strong>{{ p.nom }}</strong><br>{% if p.a_corriger %}Adresse mal écrite : {{ p.a_corriger }}{% else %}Pas d'adresse{% endif %}{% if not p.appeler %}, pas de téléphone{% endif %}</div>
+          {% if p.appeler %}<a class="ni-lien" href="tel:{{ p.appeler }}">{{ p.telephone }}<span class="sr-only"> : appeler {{ p.nom }}</span></a>{% else %}<a class="ni-lien" href="{{ p.fiche }}">Ouvrir la fiche<span class="sr-only"> : {{ p.nom }}</span></a>{% endif %}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if page.fermees %}<p>{{ page.fermees }} fiche{{ 's' if page.fermees > 1 }} suivie{{ 's' if page.fermees > 1 }} par un autre secteur : les coordonnées ne vous sont pas ouvertes.</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+<script src="{{ url_for('static', filename='nouvelle/coups_de_pouce.js', v='20270120') }}" defer></script>
+{% endblock %}

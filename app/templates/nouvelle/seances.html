@@ -50,6 +50,12 @@
     </section>
   </div>
 
+  <nav class="ni-bloc--trait" aria-label="Autour des séances"><ul class="ni-suites">
+    <li><a class="ni-lien" href="{{ url_for('nouvelle.presents_maintenant') }}">Qui est là maintenant ?</a></li>
+    <li><a class="ni-lien" href="{{ url_for('nouvelle.on_ne_les_voit_plus') }}">On ne les voit plus</a></li>
+    <li><a class="ni-lien" href="{{ url_for('nouvelle.programme_semaine') }}">Affiche de la semaine</a></li>
+  </ul></nav>
+
   <section aria-labelledby="ni-ateliers-titre">
     <h2 id="ni-ateliers-titre">Vos ateliers</h2>
     {% if page.ateliers %}

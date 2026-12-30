@@ -232,6 +232,8 @@ def page(atelier) -> dict:
     if can("activite:restore") or can("activite:delete"):
         liens.append(("Corbeille", url_for(PAGE, atelier_id=atelier.id, corbeille=1)))
     liens.append(("Écran complet", url_for(PAGE, atelier_id=atelier.id, vue="complete")))
+    if can("participants:view") and can("emargement:view"):
+        liens.append(("Écrire un courriel au groupe", url_for("nouvelle.atelier_courriels", atelier_id=atelier.id)))
     ici = {"atelier_id": atelier.id}
     return {
         "id": atelier.id, "nom": atelier.nom, "individuel": individuel, "modifier": modifier,

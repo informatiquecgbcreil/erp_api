@@ -379,6 +379,8 @@ AIDE_PAGES: dict[str, dict] = {
             "Le bloc jaune montre la prochaine séance : « Faire l'appel » ouvre directement la feuille de présence.",
             "« À finir » liste les appels oubliés, les rappels proches et les fiches incomplètes.",
             "Les chiffres comptent les séances déjà tenues de votre secteur, ou de tout le centre si votre compte y a accès.",
+            "« Laisser un mot à l'équipe » affiche une phrase sur l'accueil de tout le monde, signée de votre nom. Chacun peut la remplacer ou l'effacer. N'y mettez pas le nom d'un habitant.",
+            "« Anniversaires de la semaine » : aujourd'hui et les six jours suivants, parmi les personnes venues depuis un an. Le 1er janvier n'y figure pas : c'est souvent la date écrite quand on ne connaît pas le vrai jour.",
         ],
         "astuce": "Le bouton « Ancienne interface », en bas du menu, vous ramène à la présentation habituelle à tout moment.",
     },
@@ -400,10 +402,72 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Les personnes inscrites sont en haut ; en dessous, celles qui sont venues récemment sans inscription.",
             "« Autre cas » : en retard, excusé, faire signer, ou retirer de l'appel. C'est aussi là que se lisent l'inscription et le règlement.",
+            "Le numéro de téléphone s'affiche sous les personnes qui ne sont pas encore notées, si leur fiche vous est ouverte : touchez-le pour appeler.",
+            "« Pas de photo » : la personne a refusé d'apparaître sur les photos. « Sans réponse » ne veut pas dire oui : demandez avant.",
             "« Quelqu'un en plus » cherche une personne dans tout le centre, ou crée sa fiche : elle est aussitôt notée présente.",
             "« Terminer l'appel » vous ramène à votre journée. Rien d'autre à valider.",
         ],
         "astuce": "Une présence signée ou précisée par un motif ne s'efface pas d'un simple appui : il faut passer par « Autre cas ». Matériel, modules et bilan sont dans la feuille complète, en bas de page.",
+    },
+    "nouvelle.appel_papier": {
+        "titre": "La feuille d'appel à remplir au stylo",
+        "resume": "La liste du jour à imprimer, avec des cases à cocher et des lignes vides : pour une sortie, ou quand le Wi-Fi ne marche pas.",
+        "etapes": [
+            "« Imprimer », puis cochez et faites signer sur le papier.",
+            "Au retour, ouvrez l'appel de cette séance et notez les présents : le papier seul ne compte pas dans les chiffres.",
+            "Pour une sortie, « Ajouter les téléphones » imprime aussi les numéros des personnes dont la fiche vous est ouverte.",
+        ],
+        "astuce": "Avec les numéros, cette feuille est un document personnel : gardez-la sur vous, et détruisez-la au retour.",
+    },
+    "nouvelle.atelier_courriels": {
+        "titre": "Écrire un courriel au groupe",
+        "resume": "Les adresses des personnes d'un atelier, prêtes à coller dans votre logiciel de courrier. L'application n'envoie rien elle-même.",
+        "etapes": [
+            "Choisissez « Inscriptions en cours » ou « Venues récentes » (les cinq dernières séances).",
+            "« Copier les adresses », puis collez-les dans la case « Copie cachée » ou « Cci » de votre message, jamais dans « À ».",
+            "« À prévenir autrement » liste les personnes sans adresse, ou dont l'adresse est mal écrite, avec leur téléphone.",
+        ],
+        "astuce": "La copie cachée est une obligation, pas une politesse : sans elle, vous donnez l'adresse de chacun à tout le groupe.",
+    },
+    "nouvelle.on_ne_les_voit_plus": {
+        "titre": "On ne les voit plus",
+        "resume": "Les personnes qui venaient régulièrement à un atelier et ont manqué ses trois dernières séances sans être excusées.",
+        "etapes": [
+            "Une personne régulière est venue au moins trois fois à l'atelier depuis un an. Seuls comptent les jours où elle vient d'habitude : quelqu'un du lundi n'a pas manqué le jeudi.",
+            "« Toujours au centre » : elle a changé d'activité, elle n'a pas disparu.",
+            "La liste se vide d'elle-même : dès que la personne revient, qu'elle est notée excusée, ou six mois après sa dernière venue.",
+        ],
+        "astuce": "Seules les séances dont l'appel est fait comptent. Si quelqu'un apparaît ici alors qu'il est venu, c'est sans doute qu'on a oublié de le noter.",
+    },
+    "nouvelle.presents_maintenant": {
+        "titre": "Qui est là maintenant ?",
+        "resume": "Les personnes notées présentes aux séances en cours, salle par salle. Utile pour une alarme, ou pour répondre à « elle est chez vous ? ».",
+        "etapes": [
+            "« Actualiser » relit les appels. Une séance s'affiche un quart d'heure avant son début et jusqu'à un quart d'heure après sa fin.",
+            "« Appel pas encore fait » : on ne sait pas qui est dans la salle. Le nombre d'inscrits donne une idée.",
+            "Pour un autre secteur que le vôtre, vous voyez combien de personnes sont là et où, sans leurs noms.",
+        ],
+        "astuce": "L'équipe, les visiteurs, les enfants qui accompagnent et les locataires n'y figurent pas. Lors d'une évacuation, cette liste aide à compter ; elle ne remplace ni le tour des salles ni votre registre.",
+    },
+    "nouvelle.programme_semaine": {
+        "titre": "L'affiche de la semaine",
+        "resume": "Les ateliers collectifs de la semaine sur une feuille à imprimer : jour, heure, salle. Aucun nom de personne.",
+        "etapes": [
+            "À partir du vendredi, la page propose la semaine suivante. « Semaine d'avant » et « Semaine d'après » changent de semaine.",
+            "« Choisir les ateliers affichés » retire ceux qui ne sont pas ouverts à tous.",
+            "« Imprimer l'affiche » : dans la fenêtre d'impression, choisissez le format A4 en hauteur.",
+        ],
+        "astuce": "Tous les secteurs y figurent. Les séances annulées et les rendez-vous individuels n'y sont jamais. Si une séance change après coup, réimprimez.",
+    },
+    "nouvelle.affiche_wifi": {
+        "titre": "L'affiche du Wi-Fi",
+        "resume": "Une feuille avec un code à scanner : le téléphone se connecte au Wi-Fi du public sans rien taper.",
+        "etapes": [
+            "Recopiez le nom du réseau et son mot de passe, exactement comme ils sont écrits.",
+            "Essayez le code avec votre propre téléphone avant d'accrocher l'affiche.",
+            "Le mot de passe change ? Refaites l'affiche et jetez l'ancienne.",
+        ],
+        "astuce": "L'application ne garde ni le nom du réseau ni le mot de passe. N'affichez que le Wi-Fi du public, jamais celui des bureaux.",
     },
     "nouvelle.appel_chercher": {
         "titre": "Quelqu'un en plus",

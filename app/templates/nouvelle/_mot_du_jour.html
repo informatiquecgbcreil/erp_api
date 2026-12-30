@@ -1,0 +1,25 @@
+{#- Le mot du jour, sur l'accueil des deux interfaces : les noms commencent par
+    « mdj_ » pour ne rien écraser dans la page qui l'inclut. -#}
+{% set mdj = mot_du_jour() %}
+<section class="{{ 'ni-mot' if NI else 'card' }} no-print" aria-label="Le mot du jour"{% if not NI %} style="margin:0 0 14px"{% endif %}>
+  {% if mdj %}<p class="{{ 'ni-mot__texte' if NI }}"{% if not NI %} style="margin:0 0 6px;font-size:1.15rem;font-weight:700;overflow-wrap:anywhere"{% endif %}>{{ mdj.texte }}</p>
+  <p class="{{ 'ni-mot__qui' if NI else 'muted' }}">{% if mdj.auteur %}{{ mdj.auteur }}, {% endif %}{{ mdj.jusqu_a }}</p>{% endif %}
+  <details class="ni-creer">
+    <summary>{{ 'Changer le mot du jour' if mdj else "Laisser un mot à l'équipe" }}</summary>
+    <form method="post" action="{{ url_for('nouvelle.mot_du_jour_noter') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ni-champs"{% if not NI %} style="display:flex;flex-wrap:wrap;gap:10px 16px;margin:8px 0"{% endif %}>
+        <label{% if not NI %} style="flex:1 1 320px"{% endif %}>Votre phrase, visible par toute l'équipe<input type="text" name="mot" maxlength="200" autocomplete="off"{% if not NI %} style="width:100%;box-sizing:border-box"{% endif %} required></label>
+        <label>Combien de temps<select name="duree">{% for mdj_v, mdj_n in MOT_DU_JOUR_DUREES %}<option value="{{ mdj_v }}">{{ mdj_n }}</option>{% endfor %}</select></label>
+      </div>
+      <p{% if not NI %} class="muted"{% endif %}>N'y mettez pas le nom d'un habitant : tout le monde le lit.{% if mdj %} Votre phrase remplacera celle d'au-dessus.{% endif %}</p>
+      <button class="{{ 'ni-bouton ni-bouton--fort' if NI else 'btn primary' }}" type="submit">Afficher ce mot</button>
+    </form>
+    {% if mdj %}
+    <form method="post" action="{{ url_for('nouvelle.mot_du_jour_noter') }}" style="margin-top:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="{{ 'ni-lien' if NI else 'btn' }}" type="submit" name="geste" value="effacer">Effacer le mot du jour</button>
+    </form>
+    {% endif %}
+  </details>
+</section>

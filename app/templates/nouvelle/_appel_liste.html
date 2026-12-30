@@ -8,10 +8,12 @@
     <input type="hidden" name="participant_id" value="{{ g.id }}">
     <button class="ni-gens__bouton" id="b-{{ g.id }}" type="submit" name="etat" value="{{ 'retirer' if g.la and not g.a_confirmer else 'present' }}" aria-pressed="{{ 'true' if g.la and not g.a_confirmer else 'false' }}">
       <span class="ni-gens__case" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span>
-      <span class="ni-gens__nom"><strong>{{ g.nom }}</strong><span>{{ g.info }}{% if g.signee %}, signature faite{% endif %}</span></span>
+      <span class="ni-gens__nom"><strong>{{ g.nom }}</strong><span>{{ g.info }}{% if g.signee %}, signature faite{% endif %}</span>{% if g.sans_photo %}<span class="ni-sans-photo">Pas de photo</span>{% endif %}</span>
       <span class="ni-gens__etat">{{ g.mot }}</span>
     </button>
   </form>
+  {#- Qui est attendu et pas encore noté : c'est cette personne qu'on appelle. Sinon, son numéro est dans « Autre cas ». -#}
+  {% if g.appeler and g.mot == 'À noter' %}<a class="ni-lien ni-gens__tel" href="tel:{{ g.appeler }}"><span class="sr-only">Appeler {{ g.nom }} : </span>{{ g.telephone }}</a>{% endif %}
   <details class="ni-gens__autre" id="d-{{ g.id }}">
     <summary>Autre cas<span class="sr-only"> pour {{ g.nom }}</span></summary>
     <div>
@@ -22,6 +24,7 @@
         <button class="ni-bouton" type="submit" name="etat" value="absent_excuse"{% if g.etat == 'absent_excuse' %} aria-pressed="true"{% endif %}>Excusé</button>
         <button class="ni-bouton" type="button" data-ni-signer="{{ g.id }}" data-nom="{{ g.nom }}" hidden>{{ 'Signer à nouveau' if g.signee else 'Faire signer' }}</button>
       </form>
+      {% if g.appeler and g.mot != 'À noter' %}<p>Téléphone : <a class="ni-lien" href="tel:{{ g.appeler }}">{{ g.telephone }}</a></p>{% endif %}
       <p>{{ g.inscription }}. {% if g.annee %}{{ 'Bulletin' if g.bulletin else 'Pas de bulletin' }} {{ g.annee }}.{% endif %}{% if g.reglement %} Règlement : {{ g.reglement | lower }}.{% endif %}{% if g.motif %} Motif : {{ g.motif }}.{% endif %}</p>
       {% if g.etat %}
       <form method="post" action="{{ url_for('nouvelle.appel_noter', session_id=seance.id) }}" data-ni-appel>
@@ -36,7 +39,7 @@
   {% else %}
   <div class="ni-gens__bouton">
     <span class="ni-gens__case" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span>
-    <span class="ni-gens__nom"><strong>{{ g.nom }}</strong><span>{{ g.info }}{% if g.signee %}, signature faite{% endif %}</span></span>
+    <span class="ni-gens__nom"><strong>{{ g.nom }}</strong><span>{{ g.info }}{% if g.signee %}, signature faite{% endif %}</span>{% if g.sans_photo %}<span class="ni-sans-photo">Pas de photo</span>{% endif %}</span>
     <span class="ni-gens__etat">{{ g.mot }}</span>
   </div>
   {% endif %}
@@ -54,6 +57,7 @@
 {% if feuille.gens %}
 <section aria-label="Personnes attendues ou présentes">
   <ul class="ni-gens">{% for g in feuille.gens %}{{ personne(g) }}{% endfor %}</ul>
+  {% if feuille.photos %}<p class="ni-gens__photos">{{ feuille.photos }}</p>{% endif %}
   {% if seance.peut_noter and (feuille.reste or feuille.a_confirmer) %}
   <form class="ni-gestes" method="post" action="{{ url_for('nouvelle.appel_tous', session_id=seance.id) }}" data-ni-appel>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

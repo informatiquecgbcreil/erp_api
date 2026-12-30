@@ -276,6 +276,12 @@ class InstanceSettings(db.Model):
     # non : l'attestation peut arriver le jour de la remise des clés.
     location_assurance_exigee = db.Column(db.Boolean, nullable=True)
 
+    # Mot du jour (app/nouvelle_interface/coups_de_pouce.py) : une phrase sur
+    # l'accueil de toute l'équipe, avec son dernier jour et qui l'a écrite.
+    mot_du_jour = db.Column(db.String(200), nullable=True)
+    mot_du_jour_fin = db.Column(db.Date, nullable=True)
+    mot_du_jour_auteur = db.Column(db.String(120), nullable=True)
+
     # Territoire du centre (app/services/territoire.py) : ville siège, QPV
     # suivis à part dans les bilans et quartiers distingués à l'intérieur de
     # leur QPV (une valeur par ligne), point où centrer la carte.

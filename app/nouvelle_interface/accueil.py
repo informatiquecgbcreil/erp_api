@@ -391,6 +391,8 @@ def chiffres(aujourd_hui: date) -> dict | None:
 # ------------------------------------------------------------------- la page
 
 def construire(aujourd_hui: date | None = None, maintenant: int | None = None) -> dict:
+    from app.nouvelle_interface.coups_de_pouce import anniversaires
+
     instant = datetime.now()
     aujourd_hui = aujourd_hui or instant.date()
     maintenant = instant.hour * 60 + instant.minute if maintenant is None else maintenant
@@ -406,4 +408,5 @@ def construire(aujourd_hui: date | None = None, maintenant: int | None = None) -
         "titre": _majuscule(jour_en_toutes_lettres(aujourd_hui)), "journee": seances, "raccourcis": raccourcis,
         "a_finir": a_finir(aujourd_hui), "chiffres": _sans_casser(lambda: chiffres(aujourd_hui), None),
         "sans_secteur": not can("scope:all_secteurs") and not own_sector(),
+        "anniversaires": _sans_casser(lambda: anniversaires(aujourd_hui), None),
     }

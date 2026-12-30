@@ -713,6 +713,11 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   l'année de naissance, la ville et le secteur, jamais les coordonnées.
 - **« À compléter » ne remplit que les cases vides** (`personnes.completer`) :
   une information déjà notée se change par « Modifier ».
+- **Les coups de pouce** (`coups_de_pouce.py`) n'élargissent aucun droit :
+  téléphone et courriel suivent la portée de la fiche (`contacts`), un autre
+  secteur ne montre que des nombres (`dans_les_murs`), l'affiche de la semaine
+  ne porte aucun nom ni rendez-vous individuel, l'affiche du Wi-Fi n'enregistre
+  rien, et le texte du mot du jour n'entre jamais dans le journal.
 - **Une venue** se compte comme dans les statistiques
   (`presences_comptees.py`) : ni excusé, ni séance annulée. L'ancienne synthèse
   affiche encore toutes les présences, excusés compris.

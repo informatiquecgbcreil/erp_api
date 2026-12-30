@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block title %}Feuille d'appel : {{ page.nom }}{% endblock %}
+{% macro ligne(n, g=None) %}
+<tr><td>{{ n }}</td><td class="ni-stylo__nom">{% if g %}<strong>{{ g.nom }}</strong>{% if g.sans_photo %} <span class="ni-sans-photo">Pas de photo</span>{% endif %}{% endif %}</td>
+  {% if page.telephones %}<td class="ni-stylo__tel">{{ g.telephone if g }}</td>{% endif %}
+  <td class="ni-stylo__case">{% if g and g.la %}<span aria-label="déjà noté présent">&#10003;</span>{% elif g and g.etat == 'absent_excuse' %}Excusé{% else %}<span class="ni-stylo__vide" aria-hidden="true"></span>{% endif %}</td><td></td></tr>
+{% endmacro %}
+{% block body %}
+<div class="ni-page ni-stylo">
+  <div class="ni-bloc no-print">
+    <a class="ni-lien" href="{{ page.retour }}">Retour à l'appel</a>
+    <p>Pour une sortie, ou quand le Wi-Fi lâche. Au retour, notez les présents sur l'appel de cette séance.</p>
+    <div class="ni-gestes">
+      <button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer</button>
+      {% if page.telephones %}<a class="ni-bouton" href="{{ url_for('nouvelle.appel_papier', session_id=page.id) }}">Retirer les téléphones</a>
+      {% elif page.peut_telephoner %}<a class="ni-bouton" href="{{ url_for('nouvelle.appel_papier', session_id=page.id, telephones=1) }}">Ajouter les téléphones, pour une sortie</a>{% endif %}
+    </div>
+    {% if page.telephones %}<p><strong>Cette feuille porte des numéros personnels :</strong> gardez-la sur vous, et détruisez-la au retour.</p>{% endif %}
+  </div>
+  <div class="ni-affiche">
+    <h1>{{ page.nom }}</h1>
+    <p>{{ page.quand }}</p>
+    <div class="ni-stylo__cadre"><table>
+      <thead><tr><th scope="col">N°</th><th scope="col">Nom</th>{% if page.telephones %}<th scope="col">Téléphone</th>{% endif %}<th scope="col">Présent</th><th scope="col">Signature</th></tr></thead>
+      <tbody>{% for g in page.gens %}{{ ligne(loop.index, g) }}{% endfor %}{% for i in range(page.vides) %}{{ ligne(page.gens | length + i + 1) }}{% endfor %}</tbody>
+    </table></div>
+    {% if page.refus %}<p>« Pas de photo » : la personne a refusé d'apparaître sur les photos et les vidéos.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
