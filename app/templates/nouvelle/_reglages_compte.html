@@ -32,7 +32,7 @@
   {% with p = c.partie %}{% include "nouvelle/_reglages_metier.html" %}{% endwith %}
   <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button>{% if page.voir_droits and c.partie.role %}<a class="ni-lien" href="{{ url_for('admin.droits', metier=c.partie.role) }}">Voir le détail de ses droits</a>{% endif %}</div>
 </form>
-<div class="ni-bloc ni-bloc--trait">{% if c.moi %}<p>C'est votre accès. <a href="{{ url_for('admin.edit_user', user_id=c.id) }}">Changer mon mot de passe</a></p>
+<div class="ni-bloc ni-bloc--trait">{% if c.moi %}<p>C'est votre accès. <a href="{{ url_for('auth.choisir_mot_de_passe') }}">Changer mon mot de passe</a></p>
 {% else %}<div class="ni-gestes"><form method="post" action="{{ url_for('nouvelle.reglages_compte_mot_de_passe', user_id=c.id) }}" data-ni-une-fois>{{ cache('csrf_token', csrf_token()) }}<button class="ni-bouton" type="submit">Nouveau mot de passe</button></form>
   <a class="ni-bouton" href="{{ url_for('admin.users', i=c.id, depart=1) }}">Cette personne s'en va</a></div>
   <p class="ni-discret">Un nouveau mot de passe remplace l'ancien tout de suite.</p>{% endif %}</div>

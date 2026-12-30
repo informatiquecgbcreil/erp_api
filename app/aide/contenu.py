@@ -499,13 +499,13 @@ AIDE_PAGES: dict[str, dict] = {
     },
     "auth.choisir_mot_de_passe": {
         "titre": "Choisir son mot de passe",
-        "resume": "On vous a remis un mot de passe provisoire : choisissez maintenant le vôtre.",
+        "resume": "Remplacer le mot de passe provisoire qu'on vous a remis, ou changer le vôtre quand vous voulez.",
         "etapes": [
-            "Pensez à trois ou quatre mots qui n'ont rien à voir ensemble.",
-            "Tapez-les deux fois de la même façon.",
-            "« C'est mon mot de passe » : l'application s'ouvre.",
+            "Si on vous le demande, tapez d'abord votre mot de passe actuel.",
+            "Pensez à trois ou quatre mots qui n'ont rien à voir ensemble, et tapez-les deux fois de la même façon.",
+            "Validez : la session reste ouverte ici. Sur vos autres appareils, il faudra vous reconnecter.",
         ],
-        "astuce": "Personne ne peut lire votre mot de passe, pas même la direction. Ne le collez pas sur l'écran : si vous l'oubliez, on vous en redonnera un provisoire.",
+        "astuce": "Changez-le si quelqu'un a pu le voir. Personne ne peut le lire, pas même la direction. Ne le collez pas sur l'écran : si vous l'oubliez, on vous en redonnera un provisoire.",
     },
     "nouvelle.reglages_vue": {
         "titre": "Les réglages",

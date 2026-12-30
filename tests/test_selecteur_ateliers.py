@@ -70,7 +70,8 @@ def _noms(app, args, inclure_inactifs=False, email=None):
 def _client_role(app, role, secteur):
     from app.extensions import db
     from app.models import Role, User
-    email = f"{role}-selecteur-{uuid.uuid4().hex[:6]}@example.invalid"
+    # Des centaines de comptes par suite : six caractères ont fini par tomber deux fois sur le même.
+    email = f"{role}-selecteur-{uuid.uuid4().hex}@example.invalid"
     with app.app_context():
         u = User(email=email, nom="Rôle test", secteur_assigne=secteur)
         u.set_password("test-selecteur-ateliers")

@@ -48,6 +48,7 @@
       {% else %}
         <p><strong>{{ current_user.nom }}</strong></p>
       {% endif %}
+      <a href="{{ url_for('auth.choisir_mot_de_passe') }}">Mon mot de passe</a>
       <form method="post" action="{{ url_for('auth.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">Se déconnecter</button>

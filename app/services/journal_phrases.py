@@ -27,6 +27,7 @@ PHRASES: dict[str, tuple[str, str]] = {
     "user.disable": (ACCES, "a fermé l'accès de {compte}"),
     "user.enable": (ACCES, "a rouvert l'accès de {compte}"),
     "user.role": (ACCES, "a changé le métier de {compte}"),
+    "user.password_self": (ACCES, "a changé son propre mot de passe"),
     "user.password": (ACCES, "a donné un nouveau mot de passe provisoire à {compte}"),
     "role.create": (ACCES, "a créé le métier « {metier} »"),
     "role.delete": (ACCES, "a supprimé le métier « {metier} »"),
