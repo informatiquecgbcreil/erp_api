@@ -264,4 +264,6 @@ def qpv_utilises() -> list[str]:
         for ligne in db.session.query(Quartier.qpv).filter(Quartier.qpv.isnot(None)).distinct()
     }
     noms.discard("")
-    return sorted(noms | set(QPV_CONNUS))
+    # Ceux des réglages aussi : « Hauts de Creil » était proposé partout, même à Marseille.
+    from app.services.territoire import territoire
+    return sorted(noms | set(territoire().qpv_suivis))

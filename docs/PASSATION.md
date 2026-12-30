@@ -911,6 +911,18 @@ page est passée de 17 Mo à 0,1 Mo et de 6 s à moins d'1 s.
 `tests/test_analyse_detaillee_rapide.py` échoue si le nombre de requêtes se
 remet à suivre le nombre de séances.
 
+### 7.14 Rien de propre à un centre : tout part du territoire réglé
+
+L'application est installée dans d'autres départements. Ville, QPV et code
+postal se lisent dans `app/services/territoire.py` ; le département, la région et
+la zone de vacances s'en déduisent dans `app/services/departements.py`. Sans code
+postal, on reste neutre : jamais de département supposé.
+S'appuient dessus : jours fériés locaux, veille des financements (périmètre,
+bonus, malus, sources locales), modèle de budget. Les secteurs d'un nouveau
+centre se choisissent dans l'assistant (`SECTEURS_PROPOSES`), jamais au
+démarrage du service. Gardé par `tests/test_autres_centres.py` et
+`tests/test_rien_de_creil.py`.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

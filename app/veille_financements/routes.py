@@ -17,6 +17,7 @@ from flask_login import login_required
 from app.extensions import db
 from app.models import VeilleOpportunite, VeilleSource
 from app.rbac import require_perm
+from app.services.territoire import territoire
 from app.services.veille_financements import (
     INTERVALLE_JOURS,
     TYPES_SOURCE_LABELS,
@@ -173,6 +174,7 @@ def sources():
     liste = VeilleSource.query.order_by(VeilleSource.nom).all()
     return render_template(
         "veille/sources.html",
+        departement=territoire().departement,
         sources=liste,
         types_source=TYPES_SOURCE_LABELS,
     )

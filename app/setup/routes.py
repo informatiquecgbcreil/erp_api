@@ -14,6 +14,13 @@ def wizard():
     if User.query.first():
         return redirect(url_for("auth.login"))
 
+    from app.secteurs import SECTEURS_PROPOSES, SecteurRefuse, choix_de_depart, poser_secteurs_de_depart
+
+    def page():
+        # Une erreur ne doit pas faire tout retaper (sauf les mots de passe).
+        return render_template("setup/wizard.html", saisie=request.form, secteurs_proposes=SECTEURS_PROPOSES,
+                               secteurs_coches=request.form.getlist("secteurs") if request.form else SECTEURS_PROPOSES[:1])
+
     if request.method == "POST":
         app_name = (request.form.get("app_name") or "").strip()
         org_name = (request.form.get("organization_name") or "").strip()
@@ -32,20 +39,27 @@ def wizard():
 
         if not admin_email or "@" not in admin_email:
             flash("Veuillez saisir un email admin valide.", "danger")
-            return render_template("setup/wizard.html")
+            return page()
 
         if len(admin_password) < MIN_PASSWORD_LENGTH:
             flash(PASSWORD_REQUIREMENT, "danger")
-            return render_template("setup/wizard.html")
+            return page()
 
         if smtp_host and (not smtp_port or smtp_port <= 0):
             flash("Port SMTP invalide. Exemple: 587.", "danger")
-            return render_template("setup/wizard.html")
+            return page()
         if smtp_host and not smtp_sender:
             flash("Veuillez indiquer une adresse expéditeur SMTP.", "danger")
-            return render_template("setup/wizard.html")
+            return page()
+
+        try:
+            secteurs = choix_de_depart(request.form)
+        except SecteurRefuse as exc:
+            flash(str(exc), "danger")
+            return page()
 
         bootstrap_rbac()
+        poser_secteurs_de_depart(secteurs)
 
         settings = InstanceSettings.query.first() or InstanceSettings()
         if not settings.id:
@@ -103,4 +117,4 @@ def wizard():
             flash(avertissement_carte, "warning")
         return redirect(url_for("auth.login"))
 
-    return render_template("setup/wizard.html")
+    return page()

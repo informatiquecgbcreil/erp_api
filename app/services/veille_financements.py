@@ -4,8 +4,8 @@ Objectif : automatiser ~90 % de la veille « financements » d'une association
 loi 1901 (agréments CAF et Jeunesse & Éducation Populaire) — appels à
 projets (AAP), appels à manifestation d'intérêt (AMI), appels à
 candidatures, subventions, prix — publiés par les fondations privées et les
-pouvoirs publics (villes, agglos, département de l'Oise, région
-Hauts-de-France, FEDER/FSE, État...).
+pouvoirs publics (villes, agglos, départements, régions, FEDER/FSE,
+État...).
 
 Trois collecteurs, AUCUNE dépendance externe (urllib/xml/html de la stdlib,
 même principe que le géocodage) :
@@ -19,7 +19,8 @@ même principe que le géocodage) :
   liens dont le libellé ressemble à un appel (« appel à projets »...).
 
 Chaque trouvaille est scorée contre le profil de l'association
-(mots-clés pondérés : éducation populaire, CAF, jeunesse, Oise, HDF...)
+(mots-clés pondérés : éducation populaire, CAF, jeunesse… et son
+territoire, lu dans les réglages : ville, département, région, QPV)
 puis dédoublonnée par empreinte d'URL : les statuts de suivi posés par
 l'équipe (« à étudier », « déposé »...) survivent aux rafraîchissements.
 
@@ -48,6 +49,7 @@ try:  # Analyse XML durcie (entités, bombes XML) quand defusedxml est présent.
     from defusedxml.ElementTree import fromstring as _xml_fromstring
 except ImportError:  # pragma: no cover - dépendance déclarée, repli prudent
     _xml_fromstring = ET.fromstring
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -56,6 +58,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.models import VeilleOpportunite, VeilleSource
+from app.services.territoire import territoire
 from app.utils.dates import utcnow
 
 # ---------------------------------------------------------------------------
@@ -64,7 +67,7 @@ from app.utils.dates import utcnow
 
 INTERVALLE_JOURS = 3  # cadence de rafraîchissement automatique
 DELAI_HTTP = 25  # secondes par requête
-# User-Agent de navigateur : plusieurs sites publics (oise.fr...) renvoient
+# User-Agent de navigateur : plusieurs sites publics renvoient
 # 403 aux clients qui s'annoncent comme des scripts, alors que la page est
 # librement consultable. On lit des pages publiques, à petite cadence.
 USER_AGENT = (
@@ -74,25 +77,14 @@ USER_AGENT = (
 MAX_PAGES_AIDES_TERRITOIRES = 3  # 3 pages de 50 = les ~150 aides les plus récentes
 
 AIDES_TERRITOIRES_BASE = "https://aides-territoires.beta.gouv.fr"
-# Territoire de recherche sur Aides-territoires : filtre les aides à celles
-# qui COUVRENT ce périmètre (donc Oise + Hauts-de-France + national +
-# Europe), au lieu du flux national brut qui remonte les dispositifs des
-# autres régions.
-TERRITOIRE_PERIMETRE = "Oise"
 
 # Profil de pertinence de l'association : mots-clés pondérés.
 # Le score d'une opportunité est la somme des poids des mots-clés retrouvés
 # dans son titre + sa description (comparaison sans accents, apostrophes ni
 # tirets). Plus le score est haut, plus l'appel « ressemble » à
-# l'association (centre social loi 1901, agréments CAF et JEP, QPV des
-# Hauts de Creil, Oise, HDF).
+# l'association (centre social loi 1901, agréments CAF et JEP). Le
+# territoire, le plus discriminant, s'y ajoute : voir ``profil_du_centre``.
 PROFIL_MOTS_CLES: dict[str, int] = {
-    # Territoire (le plus discriminant)
-    "oise": 5,
-    "creil": 5,
-    "hauts de creil": 6,
-    "hauts de france": 4,
-    "picardie": 3,
     # Politique de la ville / QPV
     "qpv": 5,
     "quartier prioritaire": 5,
@@ -129,35 +121,21 @@ PROFIL_MOTS_CLES: dict[str, int] = {
     "erasmus": 2,
 }
 
-# Mots-clés du profil qui prouvent que l'aide concerne NOTRE territoire.
-MOTS_TERRITOIRE = {"oise", "creil", "hauts de creil", "hauts de france", "picardie"}
+# Poids du territoire : QPV suivi, ville siège, département, région, région
+# d'avant 2016 (encore nommée par bien des financeurs).
+POIDS_QPV, POIDS_VILLE, POIDS_DEPARTEMENT, POIDS_REGION, POIDS_ANCIENNE_REGION = 6, 5, 5, 4, 3
 
 # Autres régions (et outre-mer) : quand une aide les mentionne SANS
 # mentionner notre territoire, c'est presque toujours un dispositif
 # régional qui ne nous concerne pas → malus par région citée. Les aides
 # nationales (qui ne citent aucune région) ne sont pas touchées.
 MALUS_HORS_TERRITOIRE = -6
-REGIONS_HORS_TERRITOIRE = [
-    "auvergne rhone alpes",
-    "bourgogne franche comte",
-    "bretagne",
-    "centre val de loire",
-    "corse",
-    "grand est",
-    "ile de france",
-    "normandie",
-    "nouvelle aquitaine",
-    "occitanie",
-    "pays de la loire",
-    "provence alpes cote d azur",
-    "guadeloupe",
-    "martinique",
-    "guyane",
-    "la reunion",
-    "mayotte",
-    "nouvelle caledonie",
-    "polynesie",
-]
+AUTRES_TERRITOIRES = ("Nouvelle-Calédonie", "Polynésie")
+
+# Départements dont le nom est aussi un mot courant : « la somme de 500 € »,
+# « cher partenaire », « un lot ». Comptés seulement avec leur majuscule et
+# leur article (« la Somme », « du Cher »).
+NOMS_COURANTS = {"Aube", "Cher", "Creuse", "Landes", "Lot", "Manche", "Nord", "Somme"}
 
 # Détection du type de dispositif à partir du texte (formes normalisées :
 # minuscules, sans accents, apostrophes et tirets remplacés par des espaces).
@@ -238,6 +216,21 @@ SOURCES_PAR_DEFAUT: list[tuple[str, str, str, str]] = [
     ),
 ]
 
+# Sources qui n'ont de sens que chez elles : proposées aux centres du
+# département (ou de la commune) concerné, retirées ailleurs. Un autre centre
+# ajoute à l'écran la page de sa ville, de son département ou de sa région.
+_HAUTS_DE_FRANCE = {"02", "59", "60", "62", "80"}
+SOURCES_LOCALES: dict[str, set[str]] = {
+    "oise_departement": {"60"},
+    "region_hdf_guide_aides": _HAUTS_DE_FRANCE,
+    "europe_hdf": _HAUTS_DE_FRANCE,
+}
+SOURCES_COMMUNALES: dict[str, set[str]] = {
+    "acc_creil": {
+        "Cramoisy", "Creil", "Maysel", "Montataire", "Nogent-sur-Oise", "Rousseloy", "Saint-Leu-d'Esserent",
+        "Saint-Maximin", "Saint-Vaast-lès-Mello", "Thiverny", "Villers-Saint-Paul"},
+}
+
 # Anciennes adresses des sources par défaut : quand une ligne porte encore
 # l'ancienne URL (donc jamais personnalisée par l'utilisateur), le seed la
 # met à jour vers la nouvelle. Une URL modifiée à la main n'est jamais touchée.
@@ -258,14 +251,18 @@ DEFAUTS_RETIRES: dict[str, list[str]] = {
 # Petits utilitaires texte
 # ---------------------------------------------------------------------------
 
-def _sans_accents(texte: str) -> str:
-    """Forme canonique pour la comparaison de mots-clés : minuscules, sans
-    accents, apostrophes/tirets/slashs remplacés par des espaces (pour que
-    « Hauts-de-France », « Hauts de France » et « d'intérêt » matchent)."""
+def _casse_gardee(texte: str) -> str:
+    """Sans accents, apostrophes/tirets/slashs remplacés par des espaces,
+    mais avec les majuscules d'origine."""
     texte = unicodedata.normalize("NFKD", texte or "")
-    texte = "".join(c for c in texte if not unicodedata.combining(c)).lower()
-    texte = re.sub(r"[-'’/_.]", " ", texte)
-    return re.sub(r"\s+", " ", texte)
+    texte = "".join(c for c in texte if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", re.sub(r"[-'’/_.]", " ", texte))
+
+
+def _sans_accents(texte: str) -> str:
+    """Forme canonique pour la comparaison de mots-clés : en minuscules, pour
+    que « Hauts-de-France », « Hauts de France » et « d'intérêt » matchent."""
+    return _casse_gardee(texte).lower()
 
 
 def _nettoyer_html(fragment: str) -> str:
@@ -274,22 +271,86 @@ def _nettoyer_html(fragment: str) -> str:
     return re.sub(r"\s+", " ", html_lib.unescape(sans_balises)).strip()
 
 
-def calculer_score(texte: str) -> tuple[int, list[str]]:
+def _motif(nom: str) -> re.Pattern:
+    """Reconnaît un nom de lieu, et lui seul.
+
+    En mot entier : « Oise » n'est pas dans « framboise », ni « Ain » dans
+    « certain ». Un nom d'un seul mot garde sa majuscule (la ville de Sens
+    n'est pas « le sens de l'action »), et un nom qui est aussi un mot courant
+    doit être précédé de son article.
+    """
+    propre = _casse_gardee(nom).strip()
+    if nom == "La Réunion":  # et non « la réunion du conseil »
+        return re.compile(r"\b(?:[Ll]a Reunion|LA REUNION)\b")
+    if " " in propre and nom != "Grand Est":  # ni « le plus grand est… »
+        return re.compile(rf"\b{re.escape(propre)}\b", re.IGNORECASE)
+    formes = f"{re.escape(propre)}|{re.escape(propre.upper())}"
+    if nom in NOMS_COURANTS:
+        return re.compile(rf"\b(?:[Ll]a|[Ll]e|[Dd]u|LA|LE|DU) (?:{formes})\b|\((?:{formes})\b")
+    if len(propre) >= 5:  # « le bassin creillois » parle bien de Creil
+        formes += rf"|(?i:{re.escape(propre)}[lnt]?(?:ois|ais|ien|ain)(?:n?es?|s)?)"
+    return re.compile(rf"\b(?:{formes})\b")
+
+
+@dataclass(frozen=True)
+class Profil:
+    """Ce qui rend une aide intéressante pour CE centre."""
+
+    lieux: tuple = ()  # (mot-clé affiché, motif, poids)
+    voisins: re.Pattern | None = None  # « Val-d'Oise » ne parle pas de l'Oise
+    ailleurs: tuple = ()  # (région, motif)
+
+
+def profil_du_centre(terr=None) -> Profil:
+    """Le profil territorial, lu dans les réglages. Sans code postal reconnu,
+    ni bonus de département ni malus : la veille reste nationale."""
+    from app.services.departements import DEPARTEMENTS, REGIONS
+    from app.services.territoire import territoire
+
+    terr = terr or territoire()
+    ici = terr.departement
+    poids: dict[str, int] = {}
+    noms = [(qpv, POIDS_QPV) for qpv in terr.qpv_suivis] + [(terr.ville_siege, POIDS_VILLE)]
+    if ici:
+        noms += [(ici.nom, POIDS_DEPARTEMENT), (ici.region, POIDS_REGION), (ici.ancienne_region, POIDS_ANCIENNE_REGION)]
+    for nom, valeur in noms:
+        if nom:
+            poids[nom] = max(valeur, poids.get(nom, 0))
+    connus = {d.nom for d in DEPARTEMENTS.values()} | set(REGIONS)
+    # Noms plus longs qui contiennent l'un des nôtres : ils désignent un voisin.
+    voisins = sorted({_sans_accents(c) for c in connus - set(poids)
+                      if any(re.search(rf"\b{re.escape(_sans_accents(n))}\b", _sans_accents(c)) for n in poids)},
+                     key=len, reverse=True)
+    return Profil(
+        lieux=tuple((_sans_accents(nom), _motif(nom), valeur) for nom, valeur in poids.items()),
+        voisins=re.compile(r"\b(?:" + "|".join(map(re.escape, voisins)) + r")\b", re.IGNORECASE) if voisins else None,
+        ailleurs=tuple((_sans_accents(r), _motif(r)) for r in (*REGIONS, *AUTRES_TERRITOIRES) if r != ici.region) if ici else (),
+    )
+
+
+def calculer_score(texte: str, profil: Profil | None = None) -> tuple[int, list[str]]:
     """Score de pertinence + liste des mots-clés du profil retrouvés.
 
     Une aide qui cite une autre région sans citer notre territoire reçoit un
     malus (score négatif possible) : la veille la masque par défaut.
     """
-    corpus = _sans_accents(texte)
+    profil = profil or profil_du_centre()
+    corpus, original = _sans_accents(texte), _casse_gardee(texte)
+    chez_nous = profil.voisins.sub(" ", original) if profil.voisins else original
     score = 0
     trouves: list[str] = []
+    for mot, motif, poids in profil.lieux:
+        if motif.search(chez_nous):
+            score += poids
+            trouves.append(mot)
+    local = bool(trouves)
     for mot, poids in PROFIL_MOTS_CLES.items():
         if mot in corpus:
             score += poids
             trouves.append(mot)
-    if not any(mot in MOTS_TERRITOIRE for mot in trouves):
-        for region in REGIONS_HORS_TERRITOIRE:
-            if region in corpus:
+    if not local:
+        for region, motif in profil.ailleurs:
+            if motif.search(original):
                 score += MALUS_HORS_TERRITOIRE
                 trouves.append("hors territoire : " + region)
     return score, trouves
@@ -468,7 +529,7 @@ def _telecharger(url: str, en_tetes: dict | None = None, timeout: int = DELAI_HT
 # ---------------------------------------------------------------------------
 
 def _resoudre_perimetre(entetes: dict, nom: str) -> str | None:
-    """Retrouve l'identifiant Aides-territoires du périmètre (ex : « Oise »).
+    """Retrouve l'identifiant Aides-territoires du périmètre (ex : « Haut-Rhin »).
 
     Meilleur effort : en cas d'échec (API indisponible, format inattendu),
     on renvoie None et la collecte continue sans filtre territorial — le
@@ -524,12 +585,13 @@ def _collecter_aides_territoires(source: VeilleSource) -> list[dict]:
     entetes = {"Authorization": "Bearer " + jeton, "Accept": "application/json"}
     url = source.url
     # Filtre territorial : sans lui, l'API renvoie le flux national brut,
-    # y compris les dispositifs propres aux autres régions. Le périmètre
-    # « Oise » restreint aux aides qui couvrent le département (donc aussi
-    # les aides régionales HDF, nationales et européennes). Si l'URL de la
-    # source contient déjà un perimeter=..., on respecte ce choix manuel.
-    if "perimeter=" not in url:
-        perimetre_id = _resoudre_perimetre(entetes, TERRITOIRE_PERIMETRE)
+    # y compris les dispositifs propres aux autres régions. Le département du
+    # centre restreint aux aides qui le couvrent (donc aussi les aides de sa
+    # région, nationales et européennes). Si l'URL de la source contient déjà
+    # un perimeter=..., on respecte ce choix manuel.
+    departement = territoire().departement
+    if "perimeter=" not in url and departement:
+        perimetre_id = _resoudre_perimetre(entetes, departement.nom)
         if perimetre_id:
             url += ("&" if "?" in url else "?") + "perimeter=" + urllib.parse.quote(str(perimetre_id))
     items: list[dict] = []
@@ -699,11 +761,12 @@ def enregistrer_items(source: VeilleSource, items: list[dict]) -> int:
     seule l'information factuelle (dates, description) est rafraîchie.
     """
     nouveaux = 0
+    profil = profil_du_centre()
     for item in items:
         empreinte = _hash_url(item["url"])
         existante = VeilleOpportunite.query.filter_by(url_hash=empreinte).first()
         texte_complet = (item.get("titre") or "") + " " + (item.get("description") or "")
-        score, mots = calculer_score(texte_complet)
+        score, mots = calculer_score(texte_complet, profil)
         if existante is None:
             db.session.add(
                 VeilleOpportunite(
@@ -736,13 +799,27 @@ def enregistrer_items(source: VeilleSource, items: list[dict]) -> int:
 # Catalogue par défaut
 # ---------------------------------------------------------------------------
 
+def _concerne_le_centre(code: str, terr) -> bool | None:
+    """Cette source par défaut est-elle d'ici ? None : territoire non réglé."""
+    if code in SOURCES_LOCALES:
+        return terr.departement.code in SOURCES_LOCALES[code] if terr.departement else None
+    if code in SOURCES_COMMUNALES:
+        return any(terr.habite_ville_siege(v) for v in SOURCES_COMMUNALES[code]) if terr.ville_siege else None
+    return True
+
+
 def seed_sources_par_defaut() -> int:
     """Ajoute les sources du catalogue absentes de la base (idempotent).
 
     Une source par défaut supprimée ou modifiée par l'utilisateur n'est pas
     recréée tant que sa ligne existe ; supprimée, elle réapparaîtra au
     prochain appel — c'est le comportement voulu du bouton « réinitialiser ».
+
+    Les sources locales ne sont proposées que chez elles. Un centre d'ailleurs
+    qui les avait reçues les perd, sauf s'il en a changé l'adresse ; un centre
+    qui n'a pas réglé son territoire garde celles qu'il a.
     """
+    terr = territoire()
     lignes = {
         s.code_defaut: s for s in VeilleSource.query.filter(VeilleSource.code_defaut.isnot(None))
     }
@@ -750,6 +827,13 @@ def seed_sources_par_defaut() -> int:
     ajouts = 0
     for code, nom, type_source, url in SOURCES_PAR_DEFAUT:
         ligne = lignes.get(code)
+        ici = _concerne_le_centre(code, terr)
+        if not ici:
+            if ici is False and ligne is not None and ligne.url in (url, *ANCIENNES_URLS_DEFAUT.get(code, [])):
+                VeilleOpportunite.query.filter_by(source_id=ligne.id).update({"source_id": None})
+                db.session.delete(ligne)
+                changements += 1
+            continue
         if ligne is None:
             db.session.add(VeilleSource(nom=nom, type_source=type_source, url=url, code_defaut=code))
             ajouts += 1
@@ -782,9 +866,10 @@ def rescorer_toutes_les_opportunites() -> None:
     mots-clés (nouveaux termes, malus hors territoire...) s'applique aussi
     aux trouvailles déjà en base, pas seulement aux prochaines.
     """
+    profil = profil_du_centre()
     for opp in VeilleOpportunite.query.all():
         texte = (opp.titre or "") + " " + (opp.description or "")
-        score, mots = calculer_score(texte)
+        score, mots = calculer_score(texte, profil)
         opp.score = score
         opp.mots_cles = ", ".join(mots)[:300] or None
         opp.type_dispositif = detecter_type(texte)

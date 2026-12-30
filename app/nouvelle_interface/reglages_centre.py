@@ -20,6 +20,7 @@ from app.nouvelle_interface.accueil import jour_mois
 from app.nouvelle_interface.reglages import la_ligne, onglets
 from app.rbac import can
 from app.services import vacances
+from app.services.departements import du_centre
 from app.services.vacances_officielles import AIDE_ZONES, ZONES, annee_scolaire
 
 PAGE = "admin.instance_settings"
@@ -59,10 +60,13 @@ def _vacances(annee: int, zone: str = "", proposees=None, probleme: str = "", sa
         if main and proposees is None:
             lignes += [{"nom": "", "du": "", "au": "", "garder": True, "dit": ""} for _ in range(LIGNES_DE_PLUS)]
     ici = annee_scolaire()
+    # Personne ne connaît sa zone par cœur : celle du département est cochée d'avance.
+    departement = du_centre()
+    retenue = zone or (ligne.vacances_zone if ligne else "") or (departement.zone_vacances if departement else "")
     return {
         "annee": annee, "nom_annee": f"{annee}-{annee + 1}", "notees": [{"nom": p.nom, "dit": dire_periode(p)} for p in notees],
         "annees": [{"nom": f"{a}-{a + 1}", "ici": a == annee, "lien": url_for(PAGE, annee=a, _anchor="vacances")} for a in (ici, ici + 1)],
-        "zones": [{"nom": z, "aide": AIDE_ZONES.get(z, ""), "ici": z == (zone or (ligne.vacances_zone if ligne else ""))} for z in ZONES],
+        "zones": [{"nom": z, "aide": AIDE_ZONES.get(z, ""), "ici": z == retenue} for z in ZONES],
         "lignes": lignes, "officielles": proposees is not None, "probleme": probleme, "zone": zone,
         "main": url_for(PAGE, annee=annee, vacances="main", _anchor="vacances"),
     }

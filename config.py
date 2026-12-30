@@ -116,6 +116,8 @@ class Config:
     SQLALCHEMY_DATABASE_URI = _db_url
 
     # --- Domaines / constantes ----------------------------------------------
+    # Secteurs du centre d'origine, pour les bases d'avant la table Secteur.
+    # Un nouveau centre choisit les siens au premier démarrage (app/secteurs.py).
     SECTEURS = [
         "Numérique",
         "Familles",

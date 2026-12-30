@@ -62,12 +62,19 @@ def _paques(annee: int) -> date:
     return date(annee, mois, jour + 1)
 
 
-def jours_feries(annee: int) -> dict[date, str]:
-    """Les onze jours fériés français d'une année, avec leur nom.
+#: Bas-Rhin, Haut-Rhin, Moselle : droit local, deux jours de plus.
+ALSACE_MOSELLE = {"57", "67", "68"}
+#: Commémoration de l'abolition de l'esclavage, fériée outre-mer (jour, mois).
+ABOLITION = {"971": (27, 5), "972": (22, 5), "973": (10, 6), "974": (20, 12), "976": (27, 4)}
 
-    Alsace-Moselle (Vendredi saint, 26 décembre) n'est pas couverte : le
-    centre est dans l'Oise.
-    """
+
+def jours_feries(annee: int, departement: str | None = None) -> dict[date, str]:
+    """Les onze jours fériés français d'une année, avec leur nom, plus ceux
+    du département du centre (``departement`` : son code, sinon celui réglé)."""
+    if departement is None:
+        from app.services.departements import du_centre
+        ici = du_centre()
+        departement = ici.code if ici else ""
     paques = _paques(annee)
     feries = {
         date(annee, 1, 1): "Jour de l'an",
@@ -82,6 +89,13 @@ def jours_feries(annee: int) -> dict[date, str]:
         date(annee, 11, 11): "Armistice 1918",
         date(annee, 12, 25): "Noël",
     }
+    if departement in ALSACE_MOSELLE:
+        feries[paques - timedelta(days=2)] = "Vendredi saint"
+        feries[date(annee, 12, 26)] = "Saint-Étienne"
+    if departement in ABOLITION:
+        jour, mois = ABOLITION[departement]
+        # Le 27 mai peut aussi être l'Ascension ou la Pentecôte : la fête nationale garde son nom.
+        feries.setdefault(date(annee, mois, jour), "Abolition de l'esclavage")
     return feries
 
 

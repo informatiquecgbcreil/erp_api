@@ -12,35 +12,51 @@
     <div class="row">
       <div>
         <label for="setup_app_name">Nom de l’application</label>
-        <input id="setup_app_name" class="in" name="app_name" placeholder="Ex: Gestion Association" required>
+        <input id="setup_app_name" class="in" name="app_name" placeholder="Ex: Gestion Association" required value="{{ saisie.app_name or '' }}">
       </div>
       <div>
         <label for="setup_organization_name">Nom de votre structure</label>
-        <input id="setup_organization_name" class="in" name="organization_name" placeholder="Ex: Association Exemple" required>
+        <input id="setup_organization_name" class="in" name="organization_name" placeholder="Ex: Association Exemple" required value="{{ saisie.organization_name or '' }}">
       </div>
     </div>
 
     <div class="row">
       <div>
         <label for="setup_territoire_ville">Ville siège du centre</label>
-        <input id="setup_territoire_ville" class="in" name="territoire_ville" placeholder="Ex: Beauvais">
+        <input id="setup_territoire_ville" class="in" name="territoire_ville" placeholder="Ex: Beauvais" value="{{ saisie.territoire_ville or '' }}">
       </div>
       <div>
         <label for="setup_territoire_code_postal">Code postal</label>
-        <input id="setup_territoire_code_postal" class="in" name="territoire_code_postal" placeholder="Ex: 60000" inputmode="numeric" maxlength="10">
+        <input id="setup_territoire_code_postal" class="in" name="territoire_code_postal" placeholder="Ex: 60000" inputmode="numeric" maxlength="10" value="{{ saisie.territoire_code_postal or '' }}">
       </div>
     </div>
-    <p class="muted" style="margin-top:0;">Sert aux bilans (« Habitants de … ») et à centrer la carte. Les quartiers prioritaires (QPV) se règlent ensuite dans <strong>Administration &gt; Identité app</strong>.</p>
+    <p class="muted" style="margin-top:0;">Servent aux bilans (« Habitants de … »), à la carte, aux jours fériés et à la recherche de financements. Les quartiers prioritaires (QPV) se règlent ensuite dans <strong>Administration &gt; Identité app</strong>.</p>
 
-    <h3 style="margin-bottom:0;">2) Compte administrateur</h3>
+    <h3 id="setup-secteurs" style="margin-bottom:0;">2) Vos secteurs d’activité</h3>
+    <p class="muted" style="margin-top:0;">Chaque atelier, chaque projet et chaque dépense a son secteur : c’est lui qui répartit les chiffres dans vos bilans. Cochez ceux de votre centre.</p>
+    <div role="group" aria-labelledby="setup-secteurs" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px;">
+      {% for nom in secteurs_proposes %}
+      <label style="display:flex; gap:8px; align-items:center;">
+        <input type="checkbox" name="secteurs" value="{{ nom }}"{% if nom in secteurs_coches %} checked{% endif %}>
+        <span>{{ nom }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <div>
+      <label for="setup_autres_secteurs">Autres secteurs (un par ligne)</label>
+      <textarea id="setup_autres_secteurs" class="in" name="autres_secteurs" rows="3">{{ saisie.autres_secteurs or '' }}</textarea>
+    </div>
+    <p class="muted" style="margin-top:0;">Vous pourrez en ajouter ou les renommer plus tard, sans rien perdre.</p>
+
+    <h3 style="margin-bottom:0;">3) Compte administrateur</h3>
     <div class="row">
       <div>
         <label for="setup_admin_name">Nom de l’administrateur</label>
-        <input id="setup_admin_name" class="in" name="admin_name" placeholder="Ex: Madame Dupont" required>
+        <input id="setup_admin_name" class="in" name="admin_name" placeholder="Ex: Madame Dupont" required value="{{ saisie.admin_name or '' }}">
       </div>
       <div>
         <label for="setup_admin_email">Email administrateur</label>
-        <input id="setup_admin_email" class="in" type="email" name="admin_email" placeholder="admin@association.fr" required>
+        <input id="setup_admin_email" class="in" type="email" name="admin_email" placeholder="admin@association.fr" required value="{{ saisie.admin_email or '' }}">
       </div>
     </div>
 
@@ -49,29 +65,29 @@
       <input id="setup_admin_password" class="in" type="password" name="admin_password" minlength="12" autocomplete="new-password" required>
     </div>
 
-    <h3 style="margin-bottom:0;">3) URL publique de l'application</h3>
+    <h3 style="margin-bottom:0;">4) URL publique de l'application</h3>
     <p class="muted" style="margin-top:0;">Utilisée dans les emails (réinitialisation mot de passe). Exemple: <code>http://192.168.1.42:8000</code>.</p>
     <div>
       <label for="setup_public_base_url">URL publique (optionnel, recommandé en réseau local)</label>
-      <input id="setup_public_base_url" class="in" name="public_base_url" placeholder="http://192.168.1.42:8000">
+      <input id="setup_public_base_url" class="in" name="public_base_url" placeholder="http://192.168.1.42:8000" value="{{ saisie.public_base_url or '' }}">
     </div>
 
-    <h3 style="margin-bottom:0;">4) Email SMTP (optionnel mais recommandé)</h3>
+    <h3 style="margin-bottom:0;">5) Email SMTP (optionnel mais recommandé)</h3>
     <p class="muted" style="margin-top:0;">Permet d’envoyer les emails de récupération de mot de passe.</p>
     <div class="row">
       <div>
         <label for="setup_smtp_host">Serveur SMTP</label>
-        <input id="setup_smtp_host" class="in" name="smtp_host" placeholder="smtp.votre-domaine.fr">
+        <input id="setup_smtp_host" class="in" name="smtp_host" placeholder="smtp.votre-domaine.fr" value="{{ saisie.smtp_host or '' }}">
       </div>
       <div>
         <label for="setup_smtp_port">Port SMTP</label>
-        <input id="setup_smtp_port" class="in" type="number" name="smtp_port" placeholder="587" min="1" max="65535">
+        <input id="setup_smtp_port" class="in" type="number" name="smtp_port" placeholder="587" min="1" max="65535" value="{{ saisie.smtp_port or '' }}">
       </div>
     </div>
     <div class="row">
       <div>
         <label for="setup_smtp_username">Utilisateur SMTP (optionnel)</label>
-        <input id="setup_smtp_username" class="in" name="smtp_username" placeholder="no-reply@association.fr">
+        <input id="setup_smtp_username" class="in" name="smtp_username" placeholder="no-reply@association.fr" value="{{ saisie.smtp_username or '' }}">
       </div>
       <div>
         <label for="setup_smtp_password">Mot de passe SMTP (optionnel)</label>
@@ -81,7 +97,7 @@
     <div class="row">
       <div>
         <label for="setup_smtp_sender">Adresse expéditeur</label>
-        <input id="setup_smtp_sender" class="in" type="email" name="smtp_sender" placeholder="no-reply@association.fr">
+        <input id="setup_smtp_sender" class="in" type="email" name="smtp_sender" placeholder="no-reply@association.fr" value="{{ saisie.smtp_sender or '' }}">
       </div>
       <div style="display:flex; align-items:flex-end;">
         <label style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
@@ -91,7 +107,7 @@
       </div>
     </div>
 
-    <h3 style="margin-bottom:0;">5) Pour commencer sans stress (facultatif)</h3>
+    <h3 style="margin-bottom:0;">6) Pour commencer sans stress (facultatif)</h3>
     <label style="display:flex; gap:8px; align-items:flex-start;">
       <input type="checkbox" name="mode_entrainement" value="1">
       <span>Démarrer en <strong>mode entraînement</strong> : l'application est remplie de fausses données (habitants, activités, présences, adhésions) pour découvrir et former l'équipe. Un clic suffit ensuite pour tout effacer et passer en mode réel.</span>

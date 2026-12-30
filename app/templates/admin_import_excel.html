@@ -9,7 +9,7 @@
         <p class="muted">Outil réservé aux utilisateurs à l'aise avec l'application. Il permet d'importer un fichier Excel pour créer ateliers, séances et présences.</p>
       </div>
     </div>
-    <div class="hero-actions"><a class="btn" href="{{ url_for('admin.historical_import') }}">Migration historique · prévisualiser un classeur complet</a></div>
+    {% if reprise_historique %}<div class="hero-actions"><a class="btn" href="{{ url_for('admin.historical_import') }}">Migration historique · prévisualiser un classeur complet</a></div>{% endif %}
   </section>
 
   <section class="section-card">
