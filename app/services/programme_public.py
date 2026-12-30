@@ -11,6 +11,7 @@ from datetime import date, timedelta
 
 from app.extensions import db
 from app.models import AtelierActivite, SessionActivite
+from app.services.presences_comptees import seance_non_annulee
 
 _JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 _MOIS = [
@@ -28,13 +29,14 @@ def sessions_a_venir(jours: int = 60) -> list[dict]:
 
     Retourne une liste de ``{"label": "lundi 1 juin 2026", "sessions": [...]}``,
     triée par date croissante. Les rendez-vous individuels sont volontairement
-    exclus (ils ne relèvent pas d'un programme public).
+    exclus (ils ne relèvent pas d'un programme public), comme les séances
+    annulées : elles enverraient le public devant une porte close.
     """
     today = date.today()
     limite = today + timedelta(days=jours)
     sessions = (
         SessionActivite.query.filter_by(session_type="COLLECTIF")
-        .filter(SessionActivite.is_deleted.is_(False))
+        .filter(SessionActivite.is_deleted.is_(False), seance_non_annulee())
         .filter(SessionActivite.date_session >= today)
         .filter(SessionActivite.date_session <= limite)
         .order_by(SessionActivite.date_session.asc(), SessionActivite.heure_debut.asc())
