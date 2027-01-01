@@ -234,13 +234,21 @@
             <td><strong>Donné</strong> — gratuités et rabais consentis
               <br><span class="muted" style="font-size:.8rem;">
                 Valeur au barème des mises à disposition gratuites, plus les écarts
-                consentis sur les locations payantes</span></td>
+                consentis sur les locations payantes. Chaque date compte dans sa période</span></td>
             <td style="text-align:right; font-weight:800; font-variant-numeric:tabular-nums;
                        white-space:nowrap;">{{ '%.2f'|format(valorisation.donne or 0) }} €</td>
           </tr>
           <tr>
-            <td><strong>Encaissé</strong> — mises à disposition payantes
-              <br><span class="muted" style="font-size:.8rem;">Recette réelle sur la période</span></td>
+            <td><strong>Convenu</strong> — mises à disposition payantes
+              <br><span class="muted" style="font-size:.8rem;">Prix fixé pour les dates de la période,
+                que ce soit déjà payé ou non</span></td>
+            <td style="text-align:right; font-weight:800; font-variant-numeric:tabular-nums;
+                       white-space:nowrap;">{{ '%.2f'|format(valorisation.convenu or 0) }} €</td>
+          </tr>
+          <tr>
+            <td><strong>Encaissé</strong> — argent reçu pendant la période
+              <br><span class="muted" style="font-size:.8rem;">À la date du paiement, annulations de paiement
+                déduites, même si la salle est utilisée un autre mois</span></td>
             <td style="text-align:right; font-weight:800; font-variant-numeric:tabular-nums;
                        white-space:nowrap;">{{ '%.2f'|format(valorisation.encaisse or 0) }} €</td>
           </tr>

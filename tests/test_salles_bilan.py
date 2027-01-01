@@ -269,8 +269,97 @@ def test_un_rabais_consenti_compte_aussi_comme_contribution(app, centre):
         db.session.commit()
 
         valeurs = valorisation(centre["site"], LUNDI, DIMANCHE)
-        assert valeurs["encaisse"] == 10.0
+        assert valeurs["convenu"] == 10.0
+        assert valeurs["encaisse"] == 0.0, "personne n'a encore payé"
         assert valeurs["donne"] == 20.0, "30 € au barème, 10 € demandés"
+
+
+def _reserver(centre, dates, **champs):
+    r = Reservation(
+        reference=reference_unique(dates[0]), preneur_id=centre["preneur"],
+        espace_id=centre["grande"], categorie_id=centre["categorie"],
+        titre="Plusieurs mois", statut=champs.pop("statut", "confirmee"), **champs,
+    )
+    db.session.add(r)
+    db.session.flush()
+    appliquer_dates(r, dates, "09:00", "13:00")
+    db.session.flush()
+    db.session.refresh(r)
+    recalculer(r)
+    db.session.commit()
+    return r
+
+
+SEPTEMBRE = (date(2026, 9, 1), date(2026, 9, 30))
+OCTOBRE = (date(2026, 10, 1), date(2026, 10, 31))
+NOVEMBRE = (date(2026, 11, 1), date(2026, 11, 30))
+
+
+@pytest.mark.parametrize("champs, cle, total", [
+    ({"gratuite": True, "motif_gratuite": "Partenariat"}, "donne", 90.0),
+    ({}, "convenu", 90.0),
+    ({"montant_manuel": 40.0, "motif_montant_manuel": "Négocié"}, "convenu", 40.0),
+    ({"montant_manuel": 40.0, "motif_montant_manuel": "Négocié"}, "donne", 50.0),
+])
+def test_chaque_date_compte_dans_son_mois(app, centre, champs, cle, total):
+    """Une date en septembre, deux en octobre : un tiers, deux tiers, et pas
+    deux fois le total. Les mois additionnés redonnent le montant exact."""
+    with app.app_context():
+        _reserver(centre, [date(2026, 9, 28), date(2026, 10, 5), date(2026, 10, 12)], **champs)
+        mois = [valorisation(centre["site"], *m)[cle] for m in (SEPTEMBRE, OCTOBRE, NOVEMBRE)]
+        assert mois == [round(total / 3, 2), round(total - round(total / 3, 2), 2), 0.0]
+        assert round(sum(mois), 2) == total == valorisation(centre["site"], SEPTEMBRE[0], NOVEMBRE[1])[cle]
+
+
+def test_un_mois_enjambe_nest_pas_un_mois_occupe(app, centre):
+    """Septembre et novembre : personne n'est accueilli en octobre."""
+    with app.app_context():
+        _reserver(centre, [date(2026, 9, 28), date(2026, 11, 2)], gratuite=True, motif_gratuite="X")
+        valeurs = valorisation(centre["site"], *OCTOBRE)
+        assert (valeurs["structures_accueillies"], valeurs["donne"], valeurs["heures_gratuites"]) == (0, 0.0, 0.0)
+
+
+def test_encaisse_suit_la_date_du_paiement(app, centre):
+    from app.services.encaissements import contre_passer, enregistrer
+
+    with app.app_context():
+        r = _reserver(centre, [date(2026, 10, 5)])
+        enregistrer(12.0, "cheque", date_encaissement=date(2026, 9, 15), reservation=r)
+        solde = enregistrer(18.0, "especes", date_encaissement=date(2026, 11, 3), reservation=r)
+        db.session.commit()
+        lire = lambda m: (valorisation(centre["site"], *m)["convenu"], valorisation(centre["site"], *m)["encaisse"])  # noqa: E731
+        assert [lire(m) for m in (SEPTEMBRE, OCTOBRE, NOVEMBRE)] == [(0.0, 12.0), (30.0, 0.0), (0.0, 18.0)]
+
+        inverse = contre_passer(solde, "Erreur de saisie")
+        inverse.date_encaissement = date(2026, 11, 4)
+        db.session.commit()
+        assert lire(NOVEMBRE) == (0.0, 0.0), "un paiement annulé n'est plus de l'argent reçu"
+
+
+def test_un_acompte_garde_apres_annulation_reste_recu(app, centre):
+    from app.services.encaissements import enregistrer
+
+    with app.app_context():
+        r = _reserver(centre, [date(2026, 10, 5)], statut="annulee")
+        enregistrer(10.0, "cheque", date_encaissement=date(2026, 9, 15), reservation=r)
+        db.session.commit()
+        assert valorisation(centre["site"], *SEPTEMBRE)["encaisse"] == 10.0
+        assert valorisation(centre["site"], *OCTOBRE)["convenu"] == 0.0
+
+
+def test_lecran_et_lexport_separent_convenu_et_encaisse(admin_client, app, centre):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    with app.app_context():
+        _reserver(centre, [date(2026, 10, 5)])
+    periode = f"site_id={centre['site']}&debut=2026-10-01&fin=2026-10-31"
+    page = admin_client.get(f"/salles/bilan?{periode}").get_data(as_text=True)
+    assert "<strong>Convenu</strong>" in page and "argent reçu pendant la période" in page
+    feuille = load_workbook(BytesIO(admin_client.get(f"/salles/bilan/export.xlsx?{periode}").data))["Valorisation"]
+    lignes = {str(ligne[0]).split(" — ")[0]: ligne[1] for ligne in feuille.iter_rows(values_only=True) if ligne[0]}
+    assert (lignes["Convenu"], lignes["Encaissé"]) == (30, 0)
 
 
 def test_une_reservation_annulee_nest_pas_valorisee(app, centre):

@@ -1246,7 +1246,8 @@ def bilan_export():
     bilan_feuille.append(["Reçu — locaux mis à disposition (prorata période)",
                           valeurs.get("recu_periode", 0)])
     bilan_feuille.append(["Donné — gratuités et rabais consentis", valeurs.get("donne", 0)])
-    bilan_feuille.append(["Encaissé — mises à disposition payantes", valeurs.get("encaisse", 0)])
+    bilan_feuille.append(["Convenu — prix des mises à disposition payantes de la période", valeurs.get("convenu", 0)])
+    bilan_feuille.append(["Encaissé — argent reçu pendant la période", valeurs.get("encaisse", 0)])
     bilan_feuille.append([])
     bilan_feuille.append(["Structures accueillies", valeurs.get("structures_accueillies", 0)])
     bilan_feuille.append(["Heures mises à disposition gratuitement",

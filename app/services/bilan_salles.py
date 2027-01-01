@@ -26,6 +26,7 @@ from datetime import timedelta
 from app.extensions import db
 from app.models import (
     ORIGINES_OCCUPATION_LABELS,
+    Encaissement,
     Espace,
     Occupation,
     Reservation,
@@ -172,6 +173,41 @@ def occupation_par_salle(site_id: int, debut: Date, fin: Date,
     return lignes
 
 
+def _part_de_periode(montant: float, minutes_par_jour: dict[Date, int], debut: Date, fin: Date) -> float:
+    """La part d'un montant qui revient aux dates de la période.
+
+    Chaque date compte dans son mois, au prorata de sa durée : à parts égales
+    quand les créneaux sont identiques (règle validée le 1er janvier 2027).
+    Compter le tout dès qu'UNE date tombait dans la période annonçait deux
+    fois la même somme, en septembre puis en octobre.
+
+    Calculé par différence de cumuls : mois par mois, les parts arrondies
+    redonnent le total au centime près."""
+    total = sum(minutes_par_jour.values())
+    poids = minutes_par_jour if total else dict.fromkeys(minutes_par_jour, 1)
+
+    def jusqu_a(jour: Date) -> float:
+        return round(montant * sum(m for j, m in poids.items() if j <= jour) / sum(poids.values()), 2)
+
+    return jusqu_a(fin) - jusqu_a(debut - timedelta(days=1))
+
+
+def argent_recu(site_id: int, debut: Date, fin: Date) -> float:
+    """Ce qui est réellement entré pendant la période, à la date du paiement.
+
+    Contre-passations déduites. Quel que soit l'état de la location : un
+    acompte gardé après une annulation a bien été reçu."""
+    total = (
+        db.session.query(db.func.sum(Encaissement.montant))
+        .join(Reservation, Reservation.id == Encaissement.reservation_id)
+        .join(Espace, Espace.id == Reservation.espace_id)
+        .filter(Espace.site_id == site_id)
+        .filter(Encaissement.date_encaissement >= debut, Encaissement.date_encaissement <= fin)
+        .scalar()
+    )
+    return round(float(total or 0.0), 2)
+
+
 def valorisation(site_id: int, debut: Date, fin: Date) -> dict:
     """Ce que la structure reçoit, et ce qu'elle donne.
 
@@ -179,6 +215,9 @@ def valorisation(site_id: int, debut: Date, fin: Date) -> dict:
     la période. Donné : les gratuités consenties, chiffrées au barème —
     c'est exactement ce que la structure apporte au territoire, et ça ne
     se voit nulle part si personne ne le calcule.
+
+    ``convenu`` et ``encaisse`` ne se confondent pas : le prix des dates de la
+    période, et l'argent reçu pendant cette période.
     """
     site = db.session.get(Site, site_id)
     if site is None:
@@ -205,31 +244,32 @@ def valorisation(site_id: int, debut: Date, fin: Date) -> dict:
         .all()
     )
 
-    donne, encaisse, heures_gratuites, preneurs = 0.0, 0.0, 0.0, set()
+    donne, convenu, heures_gratuites, preneurs = 0.0, 0.0, 0.0, set()
     for r in reservations:
-        dates = [o.date_jour for o in r.occupations or [] if o.statut != "annule"]
-        if not dates or max(dates) < debut or min(dates) > fin:
+        par_jour: dict[Date, int] = defaultdict(int)
+        for o in r.occupations or []:
+            if o.statut != "annule":
+                par_jour[o.date_jour] += o.duree_minutes
+        if not any(debut <= jour <= fin for jour in par_jour):
             continue
         preneurs.add(r.preneur_id)
-        heures = sum(
-            o.duree_minutes for o in r.occupations
-            if o.statut != "annule" and debut <= o.date_jour <= fin
-        ) / 60.0
         if r.gratuite:
-            donne += float(r.montant_calcule or 0.0)
-            heures_gratuites += heures
+            donne += _part_de_periode(float(r.montant_calcule or 0.0), par_jour, debut, fin)
+            heures_gratuites += sum(m for jour, m in par_jour.items() if debut <= jour <= fin) / 60.0
         else:
-            encaisse += r.montant_du
+            convenu += _part_de_periode(r.montant_du, par_jour, debut, fin)
             ecart = r.ecart_au_bareme
             if ecart and ecart < 0:
-                donne += abs(ecart)  # un rabais consenti est aussi une contribution
+                # Un rabais consenti est aussi une contribution.
+                donne += _part_de_periode(abs(ecart), par_jour, debut, fin)
 
     return {
         "jours": jours,
         "recu_annuel": round(recu_annuel, 2),
         "recu_periode": round(recu_annuel * prorata, 2),
         "donne": round(donne, 2),
-        "encaisse": round(encaisse, 2),
+        "convenu": round(convenu, 2),
+        "encaisse": argent_recu(site_id, debut, fin),
         "heures_gratuites": round(heures_gratuites, 1),
         "structures_accueillies": len(preneurs),
         "source_valeur": "espaces" if valeur_espaces else ("site" if valeur_site else None),
