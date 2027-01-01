@@ -9,6 +9,7 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 
 - ``menu`` : les entrées selon le métier, et toutes les pages par thème ;
 - ``accueil`` : ce que montre « Aujourd'hui » ;
+- ``guide`` : « commencez par ici », pour un centre neuf ou une personne qui arrive ;
 - ``seances`` : aujourd'hui, à venir, appels oubliés ;
 - ``appel`` : la feuille d'appel d'une séance ;
 - ``personnes`` : la recherche, la fiche et l'ajout d'une personne ;
@@ -57,8 +58,12 @@ def active() -> bool:
         return False
 
 
-def pour_un_nouveau_compte(user) -> None:
+def pour_un_nouveau_compte(user, reglages=None) -> None:
     """À appeler quand on crée un compte, et seulement là. Ne valide rien.
+
+    ``reglages`` : la ligne de réglages, pour le tout premier compte d'un centre
+    neuf. Le centre reçoit le guide de démarrage ; les comptes suivants, eux,
+    ont leurs premiers gestes (``guide``).
 
     La préférence est écrite sur le compte, au lieu de changer le sens d'une
     préférence vide : vide reste « l'habituelle ». Sinon, la mise à jour
@@ -67,7 +72,12 @@ def pour_un_nouveau_compte(user) -> None:
     from app.models import UserDashboardPreference
     from app.services.dashboard_customization import DEFAULT_UI_MODE
 
-    user.dashboard_pref = UserDashboardPreference(interface=NOUVELLE, ui_mode=DEFAULT_UI_MODE)
+    from app.nouvelle_interface.guide import OUVERT
+
+    user.dashboard_pref = UserDashboardPreference(interface=NOUVELLE, ui_mode=DEFAULT_UI_MODE,
+                                                  guide=None if reglages is not None else OUVERT)
+    if reglages is not None:
+        reglages.guide_depart = OUVERT
 
 
 def choisir(user, nouvelle: bool) -> None:

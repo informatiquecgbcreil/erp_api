@@ -101,6 +101,8 @@
       if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) { ev.target.close(); }
     }
   });
+  // « Régler mon confort » (premiers gestes) recharge la page : la fenêtre s'ouvre à l'arrivée, une fois.
+  if (location.hash === '#ni-confort') { history.replaceState(null, '', location.pathname + location.search); ouvrir('ni-confort'); }
   // Avant l'écouteur commun, qui voudrait placer le curseur dans une fenêtre fermée.
   document.addEventListener('keydown', function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && (ev.key || '').toLowerCase() === 'k' && parId('ni-chercher')) { ev.preventDefault(); ouvrir('ni-chercher'); }

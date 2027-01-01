@@ -32,8 +32,14 @@ def bootstrap_secteurs_from_config() -> None:
     bases d'avant la table Secteur, dont les fiches portent ces six noms.
     """
     try:
-        from app.models import Secteur, User
+        from app.models import InstanceSettings, Secteur, User
         if Secteur.query.count() > 0 or User.query.first() is None:
+            return
+        # Centre neuf installé sans l'assistant (installateur Windows) : lui
+        # aussi choisit ses secteurs, dans le guide de démarrage. Les lui poser
+        # d'office lui donnait ceux d'un autre centre.
+        reglages = InstanceSettings.query.first()
+        if reglages is not None and reglages.guide_depart:
             return
         secteurs = list(current_app.config.get("SECTEURS", []) or [])
         for label in secteurs:
@@ -164,6 +170,7 @@ def poser_secteurs_de_depart(noms: list[str]) -> None:
     for ancien in Secteur.query.all():
         if _cle(ancien.label) in voulus:
             voulus.discard(_cle(ancien.label))
+            ancien.is_active = True
         elif nb_fiches(ancien.label) == 0:
             db.session.delete(ancien)
     db.session.flush()

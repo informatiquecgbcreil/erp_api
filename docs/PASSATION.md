@@ -691,6 +691,11 @@ ancien garde la sienne. Chaque personne change pour elle seule
 compte appelle `nouvelle_interface.pour_un_nouveau_compte` : ne jamais changer
 le sens de « vide », ce serait changer l'écran de toutes les équipes en place.
 
+- **Guide de démarrage** (`guide.py`) : il prend la place d'« Aujourd'hui »
+  dans un centre neuf (`InstanceSettings.guide_depart`) et pour une personne
+  qui arrive (`UserDashboardPreference.guide`). Vide = pas concerné : ne jamais
+  le remplir pour un centre ou un compte déjà en route. Tant que `guide_depart`
+  n'est pas vide, aucun secteur n'est posé d'office : le centre choisit.
 - **Isolée** : tout vit dans `app/nouvelle_interface/`,
   `app/templates/nouvelle/` et `app/static/nouvelle/`. Le CSS part toujours de
   `html[data-interface="nouvelle"]` et n'est chargé que pour qui l'a choisie.
