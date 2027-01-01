@@ -556,7 +556,8 @@ def test_reunir_deux_fiches_ne_perd_ni_numero_ni_allergie(app, jeu, admin_client
     r = admin_client.post("/participants/merge", data={"keep_id": jeu["sami"], "merge_ids": [jeu["inaya"]]})
     assert r.status_code == 302
     d, proches = en_base(app, jeu)
-    assert d["depart"] == "seul" and d["accord_le"] == AUJ and d["consigne"] == CONSIGNE
+    assert d["depart"] == "cherche", "réponses contraires : on vient le chercher, par prudence"
+    assert d["accord_le"] == AUJ and d["consigne"] == CONSIGNE
     assert [(nom, tel) for nom, tel, _ in proches] == [("Sonia M.", "+33 6 55 50 10 21"), ("Odile Petit", "06 55 50 10 23")]
     assert en_base(app, jeu, annee=ANNEE - 1)[0]["depart"] == "cherche"
 

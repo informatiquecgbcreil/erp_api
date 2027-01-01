@@ -214,7 +214,8 @@ def reunir(garde_id: int, absorbes: list[int]) -> None:
         if mien is None:
             d.participant_id, gardes[d.annee_scolaire] = garde_id, d
             continue
-        mien.depart = mien.depart or d.depart
+        # Deux réponses contraires : on ne laisse pas partir seul un enfant sur un doute.
+        mien.depart = CHERCHE if CHERCHE in (mien.depart, d.depart) else mien.depart or d.depart
         mien.papier_revenu_le = mien.papier_revenu_le or d.papier_revenu_le
         if not mien.accord_le and d.accord_le:
             for champ in ("accord_le", "accord_par", "accord_sur", "accord_activites", "accord_sortie", "accord_photos",
