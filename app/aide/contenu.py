@@ -850,6 +850,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Cliquez sur une personne pour ouvrir sa fiche complète.",
             "La liste s'affiche par pages de 100 : « Page suivante » pour continuer, ou choisissez 300 ou 1000 personnes par page. Le nombre annoncé est toujours le total.",
             "Les cases cochées ne concernent que la page affichée.",
+            "La colonne « Venues » donne le même nombre que la fiche : ni les absences excusées, ni les séances annulées ou à venir. Si vous ne voyez qu'un secteur, seules ses venues comptent.",
             "« Nouveau participant » crée une fiche : vérifiez d'abord que la personne n'existe pas déjà !",
         ],
         "astuce": "Une fiche en double fausse toutes les statistiques. En cas de doute, cherchez d'abord, créez ensuite. La page « Doublons » aide à fusionner les fiches créées en double.",
