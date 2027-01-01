@@ -83,6 +83,7 @@ PHRASES: dict[str, tuple[str, str]] = {
     "inscription_annuelle.export": (FICHES, "a exporté les inscriptions {cible}"),
     "inscription_annuelle.participant": (FICHES, "a relié une {cible}"),
     "inscription_annuelle.regularisation": (FICHES, "a régularisé une {cible}"),
+    "inscription_annuelle.remise_en_attente": (FICHES, "a remis en attente une {cible}"),
     "participant.anonymize": (FICHES, "a rendu anonyme {fiche}"),
     "participant.create": (FICHES, "a créé {fiche}"),
     "participant.delete": (FICHES, "a supprimé {fiche}"),
