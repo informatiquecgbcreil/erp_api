@@ -565,7 +565,7 @@ class Projet(db.Model):
 class ChargeProjet(db.Model):
     __tablename__ = "charge_projet"
     id = db.Column(db.Integer, primary_key=True)
-    projet_id = db.Column(db.Integer, db.ForeignKey("projet.id"), nullable=False)
+    projet_id = db.Column(db.Integer, db.ForeignKey("projet.id"), nullable=False, index=True)
 
     # bloc = directe / indirecte (comme le tableau AAP)
     bloc = db.Column(db.String(20), nullable=False, default="directe")  # directe | indirecte
@@ -1018,7 +1018,7 @@ class SubventionVersement(db.Model):
 
 class LigneBudget(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    subvention_id = db.Column(db.Integer, db.ForeignKey("subvention.id"), nullable=False)
+    subvention_id = db.Column(db.Integer, db.ForeignKey("subvention.id"), nullable=False, index=True)
 
     # nature = charge (compte 6*) ou produit (compte 7*)
     nature = db.Column(db.String(10), nullable=False, default="charge")  # charge | produit
@@ -1064,9 +1064,9 @@ class LigneBudget(db.Model):
 
 class Depense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    ligne_budget_id = db.Column(db.Integer, db.ForeignKey("ligne_budget.id"), nullable=True)
+    ligne_budget_id = db.Column(db.Integer, db.ForeignKey("ligne_budget.id"), nullable=True, index=True)
     # Nouveau (AAP/Projets) : rattachement direct à une charge projet
-    charge_projet_id = db.Column(db.Integer, db.ForeignKey("charge_projet.id", ondelete="SET NULL"), nullable=True)
+    charge_projet_id = db.Column(db.Integer, db.ForeignKey("charge_projet.id", ondelete="SET NULL"), nullable=True, index=True)
 
     # Provenance facture / inventaire
     facture_ligne_id = db.Column(db.Integer, db.ForeignKey("facture_ligne.id", ondelete="SET NULL"), nullable=True)
@@ -1150,7 +1150,7 @@ class DepenseAffectation(db.Model):
 
 class DepenseDocument(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    depense_id = db.Column(db.Integer, db.ForeignKey("depense.id"), nullable=False)
+    depense_id = db.Column(db.Integer, db.ForeignKey("depense.id"), nullable=False, index=True)
 
     filename = db.Column(db.String(255), nullable=False)
     original_name = db.Column(db.String(255), nullable=False)
@@ -1187,7 +1187,7 @@ class FactureLigne(db.Model):
     __tablename__ = "facture_ligne"
 
     id = db.Column(db.Integer, primary_key=True)
-    facture_id = db.Column(db.Integer, db.ForeignKey("facture_achat.id"), nullable=False)
+    facture_id = db.Column(db.Integer, db.ForeignKey("facture_achat.id"), nullable=False, index=True)
     secteur = db.Column(db.String(80), nullable=False)
 
     financement_type = db.Column(db.String(30), nullable=False, default="subvention")  # subvention / fonds_propres / don / autre
@@ -1481,7 +1481,7 @@ class QuestionnaireResponseGroup(db.Model):
     __tablename__ = "questionnaire_response_group"
     id = db.Column(db.Integer, primary_key=True)
     questionnaire_id = db.Column(db.Integer, db.ForeignKey("questionnaire.id", ondelete="CASCADE"), nullable=False)
-    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"), nullable=True)
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"), nullable=True, index=True)
     session_id = db.Column(db.Integer, db.ForeignKey("session_activite.id"), nullable=True)
     atelier_id = db.Column(db.Integer, db.ForeignKey("atelier_activite.id"), nullable=True)
     secteur = db.Column(db.String(80), nullable=True)
@@ -1500,6 +1500,7 @@ class QuestionResponse(db.Model):
         db.Integer,
         db.ForeignKey("questionnaire_response_group.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
     question_id = db.Column(db.Integer, db.ForeignKey("question.id", ondelete="CASCADE"), nullable=False)
     value_text = db.Column(db.Text, nullable=True)
@@ -1953,7 +1954,7 @@ class AtelierTypePublic(db.Model):
 class SessionActivite(db.Model):
     __tablename__ = "session_activite"
     id = db.Column(db.Integer, primary_key=True)
-    atelier_id = db.Column(db.Integer, db.ForeignKey("atelier_activite.id"), nullable=False)
+    atelier_id = db.Column(db.Integer, db.ForeignKey("atelier_activite.id"), nullable=False, index=True)
     #: Secteur d'IMPUTATION de la séance : c'est lui qui décide dans quelles
     #: statistiques la séance et ses présences sont comptées. Il vaut par
     #: défaut le secteur de l'atelier, mais peut être changé séance par séance
@@ -2176,7 +2177,7 @@ class PresenceActivite(db.Model):
     __tablename__ = "presence_activite"
     id = db.Column(db.Integer, primary_key=True)
     session_id = db.Column(db.Integer, db.ForeignKey("session_activite.id"), nullable=False)
-    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"), nullable=False)
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id"), nullable=False, index=True)
     participant = db.relationship("Participant")
     consommations_materiel = db.relationship(
         "PresenceMaterielConsommation",

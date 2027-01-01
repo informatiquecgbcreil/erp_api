@@ -23,11 +23,15 @@ def _mask_db_url(url: str) -> str:
     try:
         parsed = urlparse(url)
         if parsed.password:
-            netloc = parsed.netloc.replace(parsed.password, "***", 1)
-            return parsed._replace(netloc=netloc).geturl()
+            # Tout ce qui suit « utilisateur: ». Chercher le mot de passe dans
+            # le texte masquait le NOM quand les deux sont identiques
+            # (« erp:erp »), et laissait le mot de passe lisible.
+            identite, _, serveur = parsed.netloc.rpartition("@")
+            return parsed._replace(netloc=f"{identite.partition(':')[0]}:***@{serveur}").geturl()
         return url
     except Exception:
-        return url
+        # Dans le doute, ne rien montrer : ce diagnostic se copie dans un courriel.
+        return "(adresse illisible, masquée)"
 
 
 def main() -> int:

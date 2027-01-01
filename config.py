@@ -78,7 +78,11 @@ class Config:
     # - Priorité aux variables d'environnement (Postgres ou autre)
     # - Fallback SQLite local si rien n'est défini
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True}
+    # pool_pre_ping : vérifier une connexion gardée en réserve avant de s'en
+    # servir. Quand PostgreSQL redémarre (mise à jour Windows, restauration),
+    # les anciennes sont mortes, et chaque poste voyait une page d'erreur avant
+    # que l'application s'en aperçoive.
+    SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True, "pool_pre_ping": True}
 
     INSTANCE_DIR = os.environ.get("MCS_INSTANCE_DIR", os.path.join(BASE_DIR, "instance"))
     os.makedirs(INSTANCE_DIR, exist_ok=True)
