@@ -11,7 +11,7 @@ from sqlalchemy import and_, func
 from app.extensions import db
 from app.models import AtelierActivite, PresenceActivite, SessionActivite, PeriodeFinancement, Participant
 from app.services.presences_comptees import est_seance_tenue, seance_tenue, venue_reelle
-from app.services.recherche_texte import normaliser_saisie
+from app.services.recherche_texte import normaliser_saisie, filtre_mots
 from app.services.territoire import territoire
 
 
@@ -1322,13 +1322,7 @@ def compute_magatomatique(
     part_q = _apply_common_filters(part_q, flt)
 
     if participant_q:
-        pq = participant_q.strip()
-        if pq:
-            like = f"%{pq.lower()}%"
-            part_q = part_q.filter(
-                func.lower(func.coalesce(Participant.nom, "")).like(like)
-                | func.lower(func.coalesce(Participant.prenom, "")).like(like)
-            )
+        part_q = filtre_mots(part_q, participant_q, [Participant.nom, Participant.prenom])
 
     part_q = part_q.distinct().order_by(Participant.nom.asc(), Participant.prenom.asc())
     if max_participants and max_participants > 0:

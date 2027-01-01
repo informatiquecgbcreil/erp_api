@@ -16,6 +16,7 @@ from flask import request, url_for
 from sqlalchemy import func, true
 
 from app.extensions import db
+from app.services.recherche_texte import objets_du_meme_nom
 from app.models import AtelierActivite, InscriptionActivite, Participant, PresenceActivite, Quartier, SessionActivite
 from app.nouvelle_interface import active
 from app.nouvelle_interface.accueil import _fiche_seance, _salles, _sans_casser, _seances, jour_en_toutes_lettres, jour_mois
@@ -345,9 +346,7 @@ def _famille(p) -> list[dict]:
 
 def _quartiers(ville: str | None) -> list[Quartier]:
     q = Quartier.query.order_by(Quartier.ville, Quartier.nom)
-    if ville:
-        q = q.filter(func.lower(func.trim(Quartier.ville)) == ville.strip().lower())
-    return q.all()
+    return objets_du_meme_nom(q, (Quartier.ville, ville)) if ville else q.all()
 
 
 def a_completer(p) -> dict:

@@ -8,6 +8,7 @@ from flask import render_template, request, redirect, url_for, flash, Response, 
 from flask_login import login_required, current_user
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import (
     Questionnaire,
     QUESTIONNAIRE_TYPES,
@@ -143,8 +144,7 @@ def index():
     q = (request.args.get("q") or "").strip()
     questionnaires = Questionnaire.query
     if q:
-        like = f"%{q.lower()}%"
-        questionnaires = questionnaires.filter(db.func.lower(Questionnaire.nom).like(like))
+        questionnaires = filtre_mots(questionnaires, q, [Questionnaire.nom], max_mots=8)
     questionnaires = questionnaires.order_by(Questionnaire.nom.asc()).all()
     ateliers = AtelierActivite.query.filter_by(is_deleted=False).all()
     if not can("scope:all_secteurs"):

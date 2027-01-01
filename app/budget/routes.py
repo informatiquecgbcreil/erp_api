@@ -5,10 +5,11 @@ from app.utils.dates import utcnow
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
-from sqlalchemy import or_, func
+from sqlalchemy import func
 from sqlalchemy.orm import contains_eager
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import Subvention, LigneBudget, Depense, DepenseDocument, DepenseAffectation
 from app.rbac import require_perm, can_access_secteur
 from app.services.storage import ensure_upload_subdir, media_relpath, send_media_file
@@ -935,6 +936,11 @@ def depenses_list():
     page = max(page, 1)
 
     dep_q = Depense.query.join(LigneBudget).join(Subvention)
+    # La liste et son total se cherchent dans les mêmes colonnes.
+    colonnes_cherchees = [
+        Depense.libelle, Depense.fournisseur, Depense.reference_piece, Depense.type_depense,
+        Subvention.nom, LigneBudget.libelle, LigneBudget.compte,
+    ]
 
     if not current_user.has_perm("scope:all_secteurs"):
         dep_q = dep_q.filter(Subvention.secteur == current_user.secteur_assigne)
@@ -949,16 +955,7 @@ def depenses_list():
         dep_q = dep_q.filter(Depense.ligne_budget_id == ligne_id)
 
     if q:
-        like = f"%{q}%"
-        dep_q = dep_q.filter(or_(
-            Depense.libelle.ilike(like),
-            Depense.fournisseur.ilike(like),
-            Depense.reference_piece.ilike(like),
-            Depense.type_depense.ilike(like),
-            Subvention.nom.ilike(like),
-            LigneBudget.libelle.ilike(like),
-            LigneBudget.compte.ilike(like),
-        ))
+        dep_q = filtre_mots(dep_q, q, colonnes_cherchees, max_mots=8)
 
     total_count = dep_q.count()
     total_amount = db.session.query(func.coalesce(func.sum(Depense.montant), 0.0)).select_from(Depense).join(LigneBudget).join(Subvention)
@@ -972,16 +969,7 @@ def depenses_list():
     if ligne_id:
         total_amount = total_amount.filter(Depense.ligne_budget_id == ligne_id)
     if q:
-        like = f"%{q}%"
-        total_amount = total_amount.filter(or_(
-            Depense.libelle.ilike(like),
-            Depense.fournisseur.ilike(like),
-            Depense.reference_piece.ilike(like),
-            Depense.type_depense.ilike(like),
-            Subvention.nom.ilike(like),
-            LigneBudget.libelle.ilike(like),
-            LigneBudget.compte.ilike(like),
-        ))
+        total_amount = filtre_mots(total_amount, q, colonnes_cherchees, max_mots=8)
 
     total_amount = float(total_amount.scalar() or 0.0)
 

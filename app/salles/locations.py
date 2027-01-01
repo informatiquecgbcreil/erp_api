@@ -12,6 +12,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.nouvelle_interface import locations as simple
 from app.rbac import can
 from app.models import (
@@ -369,8 +370,7 @@ def preneurs():
     recherche = (request.args.get("q") or "").strip()
     q = Preneur.query
     if recherche:
-        motif = f"%{recherche}%"
-        q = q.filter(db.or_(Preneur.nom.ilike(motif), Preneur.contact_nom.ilike(motif)))
+        q = filtre_mots(q, recherche, [Preneur.nom, Preneur.contact_nom])
     return render_template(
         "salles/preneurs.html",
         preneurs=q.order_by(Preneur.actif.desc(), Preneur.nom).limit(200).all(),

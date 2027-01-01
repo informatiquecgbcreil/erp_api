@@ -11,6 +11,7 @@ from flask import (
 from flask_login import login_required, current_user
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.services.salles import (
     avertissement_occupation,
     avertissement_ouverture,
@@ -551,8 +552,7 @@ def session_skills(session_id: int):
         cq = Competence.query
         if referentiel_id:
             cq = cq.filter(Competence.referentiel_id == referentiel_id)
-        like = f"%{q}%"
-        cq = cq.filter((Competence.code.ilike(like)) | (Competence.nom.ilike(like)) | (Competence.description.ilike(like)))
+        cq = filtre_mots(cq, q, [Competence.code, Competence.nom, Competence.description], max_mots=8)
         results = cq.order_by(Competence.code.asc(), Competence.nom.asc()).limit(80).all()
 
     return render_template(

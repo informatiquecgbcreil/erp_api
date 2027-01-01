@@ -5,6 +5,7 @@ from datetime import date
 from flask_login import current_user
 
 from app.extensions import db
+from app.services.recherche_texte import objet_du_meme_nom
 from app.models import (
     InsertionDiplomeRef,
     InsertionTitreSejourTypeRef,
@@ -74,7 +75,7 @@ def get_or_create_reference(model, label: str | None):
     cleaned = _clean_label(label)
     if not cleaned:
         return None
-    row = model.query.filter(db.func.lower(model.label) == cleaned.lower()).first()
+    row = objet_du_meme_nom(model.query.order_by(model.id), (model.label, cleaned))
     if row:
         return row
     row = model(label=cleaned, is_active=True)

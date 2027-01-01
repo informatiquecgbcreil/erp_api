@@ -10,6 +10,7 @@ from flask_login import login_required, current_user
 from ..rbac import require_perm, can
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots, objet_du_meme_nom
 from app.models import (
     AtelierActivite,
     Evaluation,
@@ -538,7 +539,6 @@ def list_participants():
     if q:
         # Même filtre que le kiosque : accents, apostrophes, « nom prénom »
         # dans n'importe quel ordre (audit 5.6).
-        from app.services.recherche_texte import filtre_mots
         participants_q = filtre_mots(participants_q, q, [Participant.nom, Participant.prenom,
                                                          Participant.email, Participant.telephone])
 
@@ -884,7 +884,6 @@ def search_participants():
     if not q or len(q) < 2:
         return {"items": []}
 
-    from app.services.recherche_texte import filtre_mots
     participants_q = filtre_mots(Participant.query, q, [Participant.nom, Participant.prenom,
                                                         Participant.email, Participant.telephone])
 
@@ -2178,8 +2177,7 @@ def duplicates():
 
     recherche = (request.args.get("q") or "").strip()[:80]
     if recherche:
-        motif = f"%{recherche}%"
-        q = q.filter(db.or_(Participant.nom.ilike(motif), Participant.prenom.ilike(motif)))
+        q = filtre_mots(q, recherche, [Participant.nom, Participant.prenom])
     total = q.count()
     items = q.order_by(Participant.id.desc()).limit(limit).all()
 
@@ -2440,10 +2438,7 @@ def _import_resoudre_quartier_id(ville, nom, qpv=False, journal=None):
     nom = (nom or "").strip()
     if not (ville and nom) or nom.lower() == ville.lower():
         return None
-    q = Quartier.query.filter(
-        db.func.lower(Quartier.ville) == ville.lower(),
-        db.func.lower(Quartier.nom) == nom.lower(),
-    ).first()
+    q = objet_du_meme_nom(Quartier.query.order_by(Quartier.id), (Quartier.ville, ville), (Quartier.nom, nom))
     if q is None:
         q = Quartier(ville=ville, nom=nom, is_qpv=bool(qpv))
         db.session.add(q)

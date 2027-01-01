@@ -248,12 +248,55 @@ def filtre_mots(query, texte, colonnes, *, moteur=None, max_mots: int = 4):
     colonnes_normalisees = [colonne(c) for c in colonnes]
     for mot in (texte or "").split()[:max_mots]:
         mot = normaliser_saisie(mot, sans_accents)
-        mot = mot.replace("%", "").replace("_", "").replace("\\", "")
-        if not mot:
+        # « % » ne cherche rien. « _ » est cherché tel quel : il s'en trouve dans
+        # les adresses et les références, et le retirer les rendait introuvables.
+        mot = mot.replace("%", "").replace("\\", "")
+        if not mot.strip("_"):
             continue
-        motif = f"%{mot}%"
-        query = query.filter(db.or_(*[c.like(motif) for c in colonnes_normalisees]))
+        query = query.filter(db.or_(*[c.contains(mot, autoescape=True) for c in colonnes_normalisees]))
     return query
+
+
+# ---------------------------------------------------------------------------
+# Retrouver un nom déjà enregistré
+# ---------------------------------------------------------------------------
+
+def _meme_ecriture(valeur) -> str:
+    """Le nom sans ses majuscules ni ses espaces autour ; les accents comptent."""
+    texte = unicodedata.normalize("NFC", str(valeur or "")).strip().lower()
+    for apostrophe in _APOSTROPHES:
+        texte = texte.replace(apostrophe, "'")
+    return texte
+
+
+#: Lettres que toutes les bases mettent en minuscules de la même façon.
+_LETTRES_SURES = set("bdfghjklmpqrtvwxz0123456789 ")
+
+
+def objets_du_meme_nom(query, *noms) -> list:
+    """Les objets qui portent déjà ces noms, aux majuscules près.
+
+    ``noms`` : des couples (colonne du modèle, texte). « ÉCOLE » et « école »
+    sont le même nom, « École » et « Ecole » deux écritures qu'on ne confond pas
+    d'office.
+
+    ``lower(colonne) == texte.lower()`` ne suffit pas : SQLite et les bases
+    PostgreSQL de l'installateur laissent « É » en majuscule, et le même nom
+    était créé une deuxième fois. La base écarte donc ce qui ne peut pas
+    correspondre, et c'est Python qui tranche.
+    """
+    from app.extensions import db
+    voulus = [(colonne, _meme_ecriture(texte)) for colonne, texte in noms]
+    for colonne, texte in voulus:
+        morceaux = "".join(c if c in _LETTRES_SURES else "%" for c in texte)
+        query = query.filter(db.func.lower(colonne).like(f"%{morceaux}%"))
+    return [objet for objet in query
+            if all(_meme_ecriture(getattr(objet, colonne.key)) == texte for colonne, texte in voulus)]
+
+
+def objet_du_meme_nom(query, *noms):
+    """Le premier de ``objets_du_meme_nom``, ou rien."""
+    return next(iter(objets_du_meme_nom(query, *noms)), None)
 
 
 _NUMERO = re.compile(r"[\d\s.+()/-]+")
@@ -286,7 +329,7 @@ def filtre_personnes(query, texte, *, email: bool = False, modele=None):
             numero = db.func.replace(numero, signe, "")
         return query.filter(numero.like(f"%{chiffres}%"))
     if email and "@" in (texte or ""):
-        # Tel quel : filtre_mots retire les « _ » du mot cherché, pas de l'adresse.
+        # L'adresse d'un bloc, accents compris.
         return query.filter(db.func.lower(modele.email).contains(texte.strip().lower(), autoescape=True))
     colonnes = [modele.nom, modele.prenom, modele.telephone]
     return filtre_mots(query, texte, colonnes + [modele.email] if email else colonnes)
