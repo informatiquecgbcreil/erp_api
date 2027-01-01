@@ -2230,20 +2230,30 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Les personnes qui participent aux activités cette année sans bulletin d'inscription.",
         "etapes": [
             "La liste commence par celles qui viennent le plus souvent : ce sont les premières à régulariser.",
-            "Ouvrez un bulletin pour une personne, ou cochez-en plusieurs pour les créer d'un coup.",
+            "Ouvrez un bulletin pour une personne, ou cochez-en plusieurs pour les créer d'un coup. Un enfant déjà inscrit avec sa famille n'apparaît pas ici.",
             "Complétez ensuite chaque bulletin avec la personne.",
         ],
         "astuce": "La création groupée n'invente ni règlement ni adhésion : elle prépare le bulletin, l'argent se saisit quand il arrive vraiment.",
+    },
+    "inscriptions_annuelles.a_verifier_liste": {
+        "titre": "Les inscriptions à vérifier",
+        "resume": "D'anciens défauts de l'application ont pu laisser des erreurs dans les inscriptions. Elles sont listées ici, jamais corrigées toutes seules.",
+        "etapes": [
+            "« Inscrites deux fois » : gardez la bonne inscription, le plus souvent celle de la famille, et annulez l'autre. Vérifiez ensuite le montant dû sur celle que vous gardez.",
+            "« Un membre n'est pas facturé » : ouvrez l'inscription en modification et enregistrez. Sa fiche et sa participation se créent.",
+            "« Déjà venues, sans aucune venue » : pointez la personne si elle est vraiment venue. Sinon, cliquez sur « Remettre en attente ».",
+        ],
+        "astuce": "Le lien vers cette liste n'apparaît que s'il y a quelque chose à vérifier. Quand il disparaît, c'est terminé.",
     },
     "inscriptions_annuelles.modifier": {
         "titre": "Modifier un bulletin d'inscription",
         "resume": "Compléter ou corriger un bulletin déjà saisi : foyer, activités souhaitées, bénévolat.",
         "etapes": [
             "Corrigez les informations de la famille.",
-            "Ajoutez les membres du foyer qui manquent. Une personne déjà rattachée ne se retire pas d'ici : passez par sa fiche.",
+            "Ajoutez les membres du foyer qui manquent : leur fiche et leur participation se créent dès que vous enregistrez, et le reste à payer augmente. Une personne déjà rattachée ne se retire pas d'ici : passez par sa fiche.",
             "Cochez les ateliers souhaités et, le cas échéant, l'envie de donner un coup de main.",
         ],
-        "astuce": "Ce formulaire ne touche pas à l'argent : les règlements se suivent depuis l'inscription en détail.",
+        "astuce": "Une inscription individuelle qui devient familiale garde une seule adhésion : ce qui est déjà payé reste payé, seul l'écart s'ajoute. Les règlements se suivent depuis l'inscription en détail.",
     },
     "participants.cotisation_recu": {
         "titre": "Le reçu d'un règlement",
@@ -2983,12 +2993,14 @@ NOTICE: list[dict] = [
             ("De l'inscription à la fiche participant", [
                 "Depuis la fiche de l'inscription, « Créer la fiche participant » enregistre la personne dans l'annuaire avec un statut spécial : « en attente de 1re participation ». Elle est inscrite dans la foulée aux ateliers cochés.",
                 "Si des fiches ressemblantes existent déjà (ancien inscrit, homonyme), l'application les propose : rattachez le bulletin à la bonne fiche plutôt que de créer un doublon.",
-                "Le statut d'attente tombe TOUT SEUL dès que la personne est pointée présente une première fois, quelle que soit la manière d'émarger. Vous n'avez rien à faire.",
+                "Le statut d'attente tombe TOUT SEUL dès que la personne est pointée présente une première fois, quelle que soit la manière d'émarger. Une absence excusée, une séance annulée ou à venir ne comptent pas.",
+                "Vous vous êtes trompé de personne en pointant ? Corrigez la présence : si elle n'est finalement jamais venue, son inscription repasse en attente.",
             ]),
             ("La famille", [
                 "Une inscription familiale déclare les autres membres du foyer : une ligne par personne, autant qu'il en faut. Le nom se reprend de l'inscription s'il est laissé vide, et le lien de filiation reste facultatif.",
                 "À la création de la fiche participant, chaque membre reçoit la sienne et tout le monde est regroupé dans une même famille — exactement la famille que vous composeriez à la main depuis une fiche.",
                 "Un enfant déjà connu de l'application (mêmes nom, prénom et date de naissance) rejoint sa fiche au lieu d'être créé une seconde fois.",
+                "Un membre ajouté plus tard, par « Modifier », reçoit sa fiche et sa participation dès l'enregistrement.",
             ]),
             ("Ce que ça coûte", [
                 "Deux étages : l'adhésion, une fois (au tarif individuel ou familial), et la participation, une fois PAR PERSONNE du foyer.",

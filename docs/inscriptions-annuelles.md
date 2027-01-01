@@ -100,9 +100,24 @@ n'a lieu que sur ce signal fort : un homonyme sans date de naissance reste une
 personne différente — mieux vaut une fiche à fusionner ensuite (l'application
 sait le faire) qu'un enfant rattaché à la mauvaise famille.
 
+**Un membre ajouté ensuite** (« Modifier ») reçoit sa fiche et sa participation
+dès l'enregistrement (`completer_famille`, janvier 2027). Si l'inscription était
+individuelle, l'adhésion existante devient celle du foyer, versements compris :
+jamais deux adhésions pour la même inscription. Un montant fixé à la main n'est
+pas recalculé, il est signalé.
+
+**Qui est déjà inscrit ?** `BulletinsDeLAnnee` répond pour tous les écrans
+(« À régulariser », « Inscrire » depuis une fiche, émargement) : titulaire **ou**
+membre de la famille, par la fiche puis par le nom (`cle_nom`, sans accents).
+
 ### 3. Première participation : la bascule automatique
 
-Dès qu'une présence est pointée pour la personne, le statut d'attente tombe :
+Seule une **venue** compte (`presences_comptees` : présent ou en retard, séance
+ni annulée, ni à la corbeille, ni à venir). Si une correction la fait
+disparaître, bulletin et fiche **repassent en attente** ; une séance pointée à
+l'avance compte une fois son jour venu (`premieres_venues.py`).
+
+Dès qu'une venue est pointée pour la personne, le statut d'attente tombe :
 le participant repasse `actif` et le bulletin passe `active` avec la date de
 la séance.
 
@@ -110,8 +125,8 @@ C'est **automatique et sans point d'oubli** : les présences se créent depuis
 cinq endroits (émargement, saisie en grille, kiosque, import Excel, pointage
 des inscrits). Plutôt que de répéter l'appel dans chacun — et d'en oublier un
 au prochain module — le module écoute la **session SQLAlchemy**
-(`before_flush` sur les `PresenceActivite` nouvellement créées, voir
-`app/services/inscriptions_annuelles.py`). Aucune porte d'entrée ne peut
+(présences créées, corrigées ou retirées, séances annulées, voir
+`app/services/premieres_venues.py`). Aucune porte d'entrée ne peut
 passer à travers.
 
 Un **filet de sécurité** (`rafraichir_statuts`) tourne à l'ouverture de la

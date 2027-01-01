@@ -125,7 +125,7 @@ def situations(session, participant_ids) -> dict[int, dict]:
     Trois requêtes au total, quel que soit le nombre de présents : afficher
     l'état de vingt personnes ne doit pas coûter soixante allers-retours.
     """
-    from app.models import InscriptionActivite, InscriptionAnnuelle, Participant
+    from app.models import InscriptionActivite, Participant
     from app.services.cotisations import (
         annee_scolaire_de,
         annee_scolaire_courante,
@@ -156,21 +156,11 @@ def situations(session, participant_ids) -> dict[int, dict]:
             continue
         par_atelier[ligne.participant_id] = ligne.statut
 
-    # 2. Bulletin de l'année. Rattachement par identifiant (certain), puis
-    #    par nom complet : un bulletin saisi avant que la fiche existe n'a
-    #    pas encore d'identifiant.
-    fiches = Participant.query.filter(Participant.id.in_(ids)).all()
-    avec_bulletin: set[int] = set()
-    noms = {}
-    for fiche in fiches:
-        noms[((fiche.nom or "").strip().lower(), (fiche.prenom or "").strip().lower())] = fiche.id
-    for ins in InscriptionAnnuelle.query.filter_by(annee_scolaire=annee).all():
-        if ins.participant_id in ids:
-            avec_bulletin.add(ins.participant_id)
-            continue
-        cle = ((ins.nom or "").strip().lower(), (ins.prenom or "").strip().lower())
-        if cle in noms:
-            avec_bulletin.add(noms[cle])
+    # 2. Bulletin de l'année, le sien ou celui de sa famille.
+    from app.services.inscriptions_annuelles import BulletinsDeLAnnee
+
+    bulletins = BulletinsDeLAnnee(annee)
+    avec_bulletin = {fiche.id for fiche in Participant.query.filter(Participant.id.in_(ids)) if bulletins.de(fiche)}
 
     # 3. Règlement, en un seul aller-retour (fonction déjà prévue pour ça).
     reglements = etats_reglement_par_participant(ids, annee_scolaire=annee)

@@ -13,10 +13,10 @@ jusqu'à sa première participation :
    liste d'attente).
 3. **Règlement** : confirmé ou non à l'accueil au moment du paiement, avec
    création facultative de l'adhésion dans le module Adhésions.
-4. **Première participation** : dès qu'une présence est pointée (émargement,
+4. **Première participation** : dès qu'une venue est pointée (émargement,
    kiosque, import, saisie en grille — peu importe la porte), le statut
-   d'attente tombe automatiquement. Le garde-fou est posé sur la session
-   SQLAlchemy pour n'oublier aucun point d'entrée.
+   d'attente tombe automatiquement ; il revient si le pointage est corrigé et
+   que la personne n'est finalement jamais venue (``premieres_venues``).
 
 Convention d'année : celle des cotisations — l'année scolaire court de
 septembre à août et porte le nom de son année de rentrée (2026 -> « 2026-2027 »).
@@ -25,9 +25,6 @@ from __future__ import annotations
 
 from datetime import date
 from io import BytesIO
-
-from sqlalchemy import event
-from sqlalchemy.orm import Session as SASession
 
 from app.extensions import db
 from app.models import (
@@ -58,6 +55,9 @@ from app.services.cotisations import (
     regrouper_en_foyer,
     tarif_en_vigueur,
 )
+from app.services.premieres_venues import installer_garde_fou, premieres_venues, recaler
+from app.services.presences_comptees import date_seance, seance_tenue, venue_reelle
+from app.services.recherche_texte import sans_accent
 
 
 class InscriptionAnnuelleErreur(ValueError):
@@ -293,36 +293,86 @@ def _libelle_genre(code, naissance=None) -> str:
     return libelle(code, age)
 
 
+def cle_nom(nom, prenom) -> tuple[str, str] | None:
+    """De quoi reconnaître une personne par son nom : ni accents, ni majuscules, ni tirets.
+
+    Comparé ici et non dans la base, dont le ``lower()`` laisse « É » intact
+    selon son réglage : le bulletin d'une Élodie lui échappait."""
+    cle = tuple("".join(c for c in sans_accent(x or "") if c.isalnum()) for x in (nom, prenom))
+    return cle if all(cle) else None
+
+
+class BulletinsDeLAnnee:
+    """Qui est déjà sur un bulletin de l'année, inscrit·e en titre ou en famille.
+
+    Ne regarder que le titulaire faisait passer un enfant inscrit avec sa mère
+    pour « sans bulletin » : la régularisation lui en créait un second, et sa
+    participation était additionnée deux fois dans la campagne."""
+
+    def __init__(self, annee: int):
+        self._par_fiche: dict[int, int] = {}
+        self._par_nom: dict[tuple[str, str], int] = {}
+        self._membres_par_nom: dict[tuple[str, str], list[tuple[int, date | None]]] = {}
+
+        titulaires = (
+            db.session.query(InscriptionAnnuelle.id, InscriptionAnnuelle.participant_id, InscriptionAnnuelle.nom,
+                             InscriptionAnnuelle.prenom, InscriptionAnnuelle.statut)
+            .filter(InscriptionAnnuelle.annee_scolaire == annee).order_by(InscriptionAnnuelle.id).all()
+        )
+        membres = (
+            db.session.query(InscriptionAnnuelleMembre, InscriptionAnnuelle.nom)
+            .join(InscriptionAnnuelle, InscriptionAnnuelle.id == InscriptionAnnuelleMembre.inscription_id)
+            .filter(InscriptionAnnuelle.annee_scolaire == annee, InscriptionAnnuelle.statut != "annulee")
+            .order_by(InscriptionAnnuelleMembre.id).all()
+        )
+        # Du moins sûr au plus sûr, le dernier écrit gagne : un bulletin annulé
+        # ne cache pas celui de la famille, qui s'efface devant le sien propre.
+        for annules in (True, False):
+            for i in titulaires:
+                if (i.statut == "annulee") == annules:
+                    self._noter(i.id, i.participant_id, i.nom, i.prenom)
+            if annules:
+                for m, nom_titulaire in membres:
+                    if m.participant_id:
+                        self._par_fiche[m.participant_id] = m.inscription_id
+                    elif cle := cle_nom((m.nom or "").strip() or nom_titulaire, m.prenom):
+                        self._membres_par_nom.setdefault(cle, []).append((m.inscription_id, m.date_naissance))
+
+    def _noter(self, numero, participant_id, nom, prenom) -> None:
+        if participant_id:
+            self._par_fiche[participant_id] = numero
+        if cle := cle_nom(nom, prenom):
+            self._par_nom[cle] = numero
+
+    def ajouter(self, inscription: InscriptionAnnuelle) -> None:
+        self._noter(inscription.id, inscription.participant_id, inscription.nom, inscription.prenom)
+
+    def du_nom(self, nom, prenom, naissance: date | None = None) -> int | None:
+        """Par le nom. Un membre de la famille né un autre jour est quelqu'un d'autre."""
+        cle = cle_nom(nom, prenom)
+        if cle is None:
+            return None
+        if cle in self._par_nom:
+            return self._par_nom[cle]
+        return next((numero for numero, ne in self._membres_par_nom.get(cle, ())
+                     if not (ne and naissance and ne != naissance)), None)
+
+    def de(self, participant: Participant) -> int | None:
+        """Le rattachement à la fiche est certain ; le nom rattrape les bulletins sans fiche."""
+        return self._par_fiche.get(participant.id) or self.du_nom(
+            participant.nom, participant.prenom, participant.date_naissance)
+
+
 def bulletin_existant(participant: Participant, annee: int) -> InscriptionAnnuelle | None:
-    """Le bulletin de cette personne pour cette année scolaire, s'il existe.
+    """Le bulletin de cette personne pour cette année scolaire, s'il existe :
+    le sien, ou celui de sa famille.
 
     L'accueil a la personne devant lui et ne sait pas si elle est déjà passée
     en septembre. Plutôt que de resaisir puis découvrir le doublon, on regarde
-    d'abord le rattachement à la fiche (certain), puis le nom complet — un
-    bulletin saisi avant la fiche n'a pas encore de ``participant_id``.
+    d'abord.
     """
-    deja = (
-        InscriptionAnnuelle.query
-        .filter(InscriptionAnnuelle.annee_scolaire == annee)
-        .filter(InscriptionAnnuelle.participant_id == participant.id)
-        .order_by(InscriptionAnnuelle.id.desc())
-        .first()
-    )
-    if deja is not None:
-        return deja
-
-    nom = (participant.nom or "").strip()
-    prenom = (participant.prenom or "").strip()
-    if not nom or not prenom:
-        return None
-    return (
-        InscriptionAnnuelle.query
-        .filter(InscriptionAnnuelle.annee_scolaire == annee)
-        .filter(db.func.lower(InscriptionAnnuelle.nom) == nom.lower())
-        .filter(db.func.lower(InscriptionAnnuelle.prenom) == prenom.lower())
-        .order_by(InscriptionAnnuelle.id.desc())
-        .first()
-    )
+    numero = BulletinsDeLAnnee(annee).de(participant)
+    return db.session.get(InscriptionAnnuelle, numero) if numero else None
 
 
 def bornes_annee_scolaire(annee: int) -> tuple[date, date]:
@@ -347,7 +397,7 @@ def participants_sans_bulletin(
     Chaque entrée : ``{participant, presences, derniere, secteurs}``.
     """
     debut, fin = bornes_annee_scolaire(annee)
-    jour = db.func.coalesce(SessionActivite.date_session, SessionActivite.rdv_date)
+    jour = date_seance()
 
     requete = (
         db.session.query(
@@ -357,7 +407,7 @@ def participants_sans_bulletin(
         )
         .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
         .filter(SessionActivite.is_deleted.is_(False))
-        .filter(db.func.lower(db.func.coalesce(SessionActivite.statut, "")) != "annulee")
+        .filter(venue_reelle(), seance_tenue())
         .filter(jour.isnot(None))
         .filter(jour >= debut, jour <= fin)
         .group_by(PresenceActivite.participant_id)
@@ -373,27 +423,12 @@ def participants_sans_bulletin(
     if not comptes:
         return []
 
-    # Un seul aller-retour pour savoir qui a déjà un bulletin. Le
-    # rattachement par ``participant_id`` est certain ; le rapprochement par
-    # nom complet rattrape les bulletins saisis AVANT que la fiche existe,
-    # qui n'ont pas encore d'identifiant.
-    deja: set[int] = set()
-    noms_avec_bulletin: set[tuple[str, str]] = set()
-    for ins in InscriptionAnnuelle.query.filter_by(annee_scolaire=annee).all():
-        if ins.participant_id:
-            deja.add(ins.participant_id)
-        noms_avec_bulletin.add(
-            ((ins.nom or "").strip().lower(), (ins.prenom or "").strip().lower())
-        )
-
+    bulletins = BulletinsDeLAnnee(annee)
     fiches = Participant.query.filter(Participant.id.in_(list(comptes))).all()
 
     lignes = []
     for fiche in fiches:
-        if fiche.id in deja:
-            continue
-        cle = ((fiche.nom or "").strip().lower(), (fiche.prenom or "").strip().lower())
-        if cle in noms_avec_bulletin:
+        if bulletins.de(fiche):
             continue
         lignes.append({
             "participant": fiche,
@@ -429,11 +464,17 @@ def regulariser_depuis_les_fiches(
     """
     crees: list[InscriptionAnnuelle] = []
     avertissements: list[str] = []
+    bulletins = BulletinsDeLAnnee(annee)
 
     for participant in participants:
-        if bulletin_existant(participant, annee) is not None:
+        deja = bulletins.de(participant)
+        if deja:
+            bulletin = db.session.get(InscriptionAnnuelle, deja)
+            en_famille = any(m.participant_id == participant.id for m in bulletin.membres)
             avertissements.append(
-                f"{participant.prenom} {participant.nom} avait déjà un bulletin : ignoré."
+                f"{participant.prenom} {participant.nom} "
+                + (f"est déjà sur l'inscription familiale de {bulletin.nom_complet} : ignoré."
+                   if en_famille else "avait déjà un bulletin : ignoré.")
             )
             continue
 
@@ -471,6 +512,7 @@ def regulariser_depuis_les_fiches(
             )
         except InscriptionAnnuelleErreur as exc:
             avertissements.append(str(exc))
+        bulletins.ajouter(inscription)
         crees.append(inscription)
 
     db.session.commit()
@@ -593,6 +635,27 @@ def _creer_fiches_membres(
         db.session.flush()
         membre.participant_id = fiche.id
     return avertissements
+
+
+def completer_famille(inscription: InscriptionAnnuelle, *, user_id: int | None = None) -> list[str]:
+    """Membres ajoutés à un bulletin déjà relié à une fiche : leur fiche et leur participation.
+
+    Comme à la première inscription (règle validée le 1er janvier 2027). Avant,
+    la personne ajoutée comptait dans la famille mais n'était jamais facturée,
+    et le bulletin s'affichait « réglé » sans sa participation."""
+    if (not inscription.est_familiale or not inscription.participant_id or inscription.statut == "annulee"
+            or all(m.participant_id for m in inscription.membres)):
+        return []
+    titulaire = inscription.participant
+    avertissements = _creer_fiches_membres(
+        inscription, user_id=user_id,
+        secteur=(inscription.secteur_orienteur or titulaire.created_secteur),
+        quartier_id=titulaire.quartier_id,
+    )
+    avertissements += _constituer_foyer(inscription)
+    db.session.commit()
+    _, messages = generer_cotisations(inscription, user_id=user_id)
+    return avertissements + messages
 
 
 def _constituer_foyer(inscription: InscriptionAnnuelle) -> list[str]:
@@ -719,16 +782,12 @@ def rattacher_participant(
         )
 
     _copier_coordonnees(inscription, participant, ecraser=False)
-    deja_venu = (
-        db.session.query(PresenceActivite.id)
-        .filter(PresenceActivite.participant_id == participant.id)
-        .first()
-        is not None
-    )
-    if deja_venu:
+    venues = premieres_venues([participant.id])
+    if participant.id in venues:
         participant.statut_inscription = STATUT_PARTICIPANT_ACTIF
         inscription.statut = "active"
-        inscription.premiere_participation_le = inscription.premiere_participation_le or date.today()
+        inscription.premiere_participation_le = (
+            inscription.premiere_participation_le or venues[participant.id] or date.today())
     else:
         participant.statut_inscription = STATUT_PARTICIPANT_ATTENTE
         inscription.statut = "en_attente"
@@ -913,6 +972,36 @@ def _rattraper_montant_placeholder(cotisation: Cotisation, nouveau_montant: floa
     return True
 
 
+def _adhesion_devenue_familiale(
+    inscription: InscriptionAnnuelle, montant_famille: float, a_la_date: date
+) -> tuple[Cotisation | None, str]:
+    """Une inscription individuelle devenue familiale garde UNE adhésion, pas deux.
+
+    Celle de la personne devient celle du foyer : ce qui a déjà été versé reste
+    dessus, seul l'écart de tarif reste à payer. Un montant fixé à la main
+    (tarif réduit) n'est jamais recalculé : on le signale."""
+    adhesion = cotisation_existante(
+        annee_scolaire=inscription.annee_scolaire,
+        type_cotisation="adhesion_individuelle",
+        participant_id=inscription.participant_id,
+    )
+    if adhesion is None:
+        return None, ""
+    ligne = tarif_en_vigueur(inscription.annee_scolaire, "adhesion_individuelle", adhesion.date_reference or a_la_date)
+    au_tarif = ligne is not None and abs(float(ligne.montant) - float(adhesion.montant_du or 0)) < 0.01
+    # Par les numéros, pas par la relation : retirer une cotisation de la liste
+    # d'une personne l'EFFACERAIT, versements compris (« delete-orphan »).
+    adhesion.type_cotisation, adhesion.foyer_id, adhesion.participant_id = "adhesion_familiale", inscription.foyer_id, None
+    db.session.flush()
+    db.session.expire(adhesion, ["participant", "foyer"])
+    db.session.expire(inscription.participant, ["cotisations"])
+    if montant_famille > 0.009 and (au_tarif or not (adhesion.montant_du or adhesion.paiements)):
+        adhesion.montant_du = montant_famille
+        return adhesion, ""
+    return adhesion, (f"L'adhésion devient familiale, son montant reste à {adhesion.montant_du:.2f} € : "
+                      "vérifiez-le avec la famille.")
+
+
 def generer_cotisations(
     inscription: InscriptionAnnuelle,
     *,
@@ -958,6 +1047,9 @@ def generer_cotisations(
             type_cotisation="adhesion_familiale",
             foyer_id=inscription.foyer_id,
         )
+        if adhesion is None:
+            adhesion, message = _adhesion_devenue_familiale(inscription, cout["montant_adhesion"], a_la_date)
+            avertissements += [message] if message else []
         if adhesion is None:
             adhesion = Cotisation(
                 annee_scolaire=inscription.annee_scolaire,
@@ -1031,6 +1123,11 @@ def generer_cotisations(
         creees.append(participation)
 
     db.session.flush()
+
+    sans_fiche = [m.nom_complet for m in inscription.membres if not m.participant_id] if inscription.est_familiale else []
+    if sans_fiche:
+        avertissements.append(f"Participation non créée, faute de fiche : {', '.join(sans_fiche)}. "
+                              "Ouvrez « Modifier » puis enregistrez : la fiche et la participation se créeront.")
 
     if corrigees:
         avertissements.append("Montant(s) rattrapé(s) depuis le barème : " + " ; ".join(corrigees) + ".")
@@ -1141,62 +1238,31 @@ def annuler_reglement(inscription: InscriptionAnnuelle, motif: str = "", *, user
 # Première participation : bascule automatique du statut d'attente
 # ---------------------------------------------------------------------------
 
-def constater_premiere_participation(participant_id: int, jour: date | None = None) -> bool:
-    """Fait tomber le statut d'attente d'une fiche (et de son bulletin).
-
-    Retourne True si quelque chose a changé. Ne commit pas : l'appelant
-    reste maître de sa transaction."""
-    participant = db.session.get(Participant, participant_id)
-    if participant is None:
-        return False
-
-    change = False
-    if (participant.statut_inscription or STATUT_PARTICIPANT_ACTIF) == STATUT_PARTICIPANT_ATTENTE:
-        participant.statut_inscription = STATUT_PARTICIPANT_ACTIF
-        change = True
-
-    inscriptions = (
-        InscriptionAnnuelle.query
-        .filter(
-            InscriptionAnnuelle.participant_id == participant_id,
-            InscriptionAnnuelle.statut == "en_attente",
-        )
-        .all()
-    )
-    for inscription in inscriptions:
-        inscription.statut = "active"
-        inscription.premiere_participation_le = jour or date.today()
-        change = True
-    return change
-
-
 def rafraichir_statuts(annee_scolaire: int | None = None) -> int:
     """Filet de sécurité : recale les bulletins dont la personne est déjà venue.
 
     Le garde-fou sur la session couvre les présences créées par
     l'application ; ce balayage rattrape les autres cas (reprise de données,
-    import massif, correction en base). Retourne le nombre de bulletins
-    recalés."""
-    q = InscriptionAnnuelle.query.filter(
+    import massif, correction en base) et les séances pointées à l'avance,
+    une fois leur jour venu. Il ne remet personne en attente : ce sens-là
+    suit une correction de pointage, jamais l'ouverture d'un écran.
+
+    Retourne le nombre de personnes recalées."""
+    titulaires = db.session.query(InscriptionAnnuelle.participant_id).filter(
         InscriptionAnnuelle.statut == "en_attente",
         InscriptionAnnuelle.participant_id.isnot(None),
     )
+    membres = (
+        db.session.query(InscriptionAnnuelleMembre.participant_id)
+        .join(InscriptionAnnuelle, InscriptionAnnuelle.id == InscriptionAnnuelleMembre.inscription_id)
+        .join(Participant, Participant.id == InscriptionAnnuelleMembre.participant_id)
+        .filter(Participant.statut_inscription == STATUT_PARTICIPANT_ATTENTE)
+    )
     if annee_scolaire is not None:
-        q = q.filter(InscriptionAnnuelle.annee_scolaire == annee_scolaire)
+        titulaires = titulaires.filter(InscriptionAnnuelle.annee_scolaire == annee_scolaire)
+        membres = membres.filter(InscriptionAnnuelle.annee_scolaire == annee_scolaire)
 
-    recales = 0
-    for inscription in q.all():
-        premiere = (
-            db.session.query(SessionActivite.date_session)
-            .join(PresenceActivite, PresenceActivite.session_id == SessionActivite.id)
-            .filter(PresenceActivite.participant_id == inscription.participant_id)
-            .order_by(SessionActivite.date_session.asc())
-            .first()
-        )
-        if premiere is None:
-            continue
-        if constater_premiere_participation(inscription.participant_id, premiere[0] or date.today()):
-            recales += 1
+    recales = recaler({pid for (pid,) in [*titulaires, *membres]}, remettre_en_attente=False)
     if recales:
         db.session.commit()
     return recales
@@ -1223,59 +1289,7 @@ def rafraichir_reglements(annee_scolaire: int | None = None) -> int:
     return recales
 
 
-_GARDE_FOU_POSE = False
-
-
-def _installer_garde_fou_presences() -> None:
-    """Pose l'écoute qui fait tomber le statut d'attente à la 1re présence.
-
-    Les présences se créent depuis cinq endroits (émargement, saisie en
-    grille, kiosque, import Excel, pointage des inscrits). Plutôt que de
-    répéter — et d'oublier — l'appel dans chacun, on écoute la session
-    SQLAlchemy : aucune porte d'entrée ne peut passer à travers."""
-    global _GARDE_FOU_POSE
-    if _GARDE_FOU_POSE:
-        return
-
-    @event.listens_for(SASession, "before_flush")
-    def _bascule_statut_attente(session, flush_context, instances):  # noqa: ANN001
-        nouvelles = [obj for obj in session.new if isinstance(obj, PresenceActivite)]
-        if not nouvelles:
-            return
-        for presence in nouvelles:
-            participant_id = getattr(presence, "participant_id", None)
-            if not participant_id:
-                continue
-            try:
-                participant = session.get(Participant, participant_id)
-                if participant is None:
-                    continue
-                if (participant.statut_inscription or STATUT_PARTICIPANT_ACTIF) != STATUT_PARTICIPANT_ATTENTE:
-                    continue
-                jour = None
-                seance = getattr(presence, "session", None)
-                if seance is None and getattr(presence, "session_id", None):
-                    seance = session.get(SessionActivite, presence.session_id)
-                if seance is not None:
-                    jour = seance.date_session or seance.rdv_date
-                participant.statut_inscription = STATUT_PARTICIPANT_ACTIF
-                for inscription in (
-                    session.query(InscriptionAnnuelle)
-                    .filter(
-                        InscriptionAnnuelle.participant_id == participant_id,
-                        InscriptionAnnuelle.statut == "en_attente",
-                    )
-                    .all()
-                ):
-                    inscription.statut = "active"
-                    inscription.premiere_participation_le = jour or date.today()
-            except Exception:  # noqa: BLE001 — un émargement ne doit jamais échouer pour ça
-                continue
-
-    _GARDE_FOU_POSE = True
-
-
-_installer_garde_fou_presences()
+installer_garde_fou()
 
 
 # ---------------------------------------------------------------------------

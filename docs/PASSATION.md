@@ -731,6 +731,10 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   comme dans l'analyse détaillée (qui supposait 12 places jusqu'en décembre 2026).
 - **Ateliers arrêtés** : le moteur les écarte, y compris du passé. L'écran les
   nomme et propose de les compter.
+- **Inscriptions à vérifier** (`services/inscriptions_a_verifier.py`) : traces
+  laissées par les défauts corrigés en janvier 2027 (personne sur deux
+  bulletins, membre jamais facturé, active sans venue). L'écran montre,
+  l'équipe décide : aucune migration ne corrige ces données.
 - **Inscriptions, paiements, caisse** : mêmes adresses et mêmes règles
   (`services/inscriptions_annuelles.py`, `encaissements.py`, `caisse.py`),
   écran habituel avec `?vue=complete`. Trois différences voulues : au guichet,

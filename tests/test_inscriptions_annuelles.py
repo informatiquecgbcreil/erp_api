@@ -353,9 +353,10 @@ def test_premiere_presence_fait_tomber_le_statut_dattente(admin_client, app, ate
         i = db.session.get(InscriptionAnnuelle, inscription_id)
         participant_id = i.participant_id
 
+        # Une date passée : pointer quelqu'un à une séance à venir n'est pas une venue.
         seance = SessionActivite(
             atelier_id=atelier["id"], secteur="Adultes", session_type="COLLECTIF",
-            date_session=date(ANNEE, 10, 3), heure_debut="14:00", heure_fin="16:00",
+            date_session=date(2012, 10, 3), heure_debut="14:00", heure_fin="16:00",
             statut="realisee",
         )
         db.session.add(seance)
@@ -368,7 +369,7 @@ def test_premiere_presence_fait_tomber_le_statut_dattente(admin_client, app, ate
 
         i = db.session.get(InscriptionAnnuelle, inscription_id)
         assert i.statut == "active"
-        assert i.premiere_participation_le == date(ANNEE, 10, 3)
+        assert i.premiere_participation_le == date(2012, 10, 3)
         assert i.participant.statut_inscription == STATUT_PARTICIPANT_ACTIF
         assert i.participant.attend_premiere_participation is False
 
@@ -392,7 +393,7 @@ def test_rafraichir_statuts_rattrape_les_presences_hors_application(app, atelier
         p = Participant(nom=f"Reprise{suf}", prenom="Alex", statut_inscription=STATUT_PARTICIPANT_ATTENTE)
         seance = SessionActivite(
             atelier_id=atelier["id"], secteur="Adultes", session_type="COLLECTIF",
-            date_session=date(ANNEE, 11, 7), statut="realisee",
+            date_session=date(2012, 11, 7), statut="realisee",
         )
         db.session.add_all([p, seance])
         db.session.flush()
@@ -415,7 +416,7 @@ def test_rafraichir_statuts_rattrape_les_presences_hors_application(app, atelier
 
         i = db.session.get(InscriptionAnnuelle, inscription_id)
         assert i.statut == "active"
-        assert i.premiere_participation_le == date(ANNEE, 11, 7)
+        assert i.premiere_participation_le == date(2012, 11, 7)
         assert db.session.get(Participant, participant_id).statut_inscription == STATUT_PARTICIPANT_ACTIF
 
 

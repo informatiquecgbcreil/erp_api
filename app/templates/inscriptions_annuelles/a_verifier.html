@@ -1,0 +1,100 @@
+{% extends "layout.html" %}
+{% import "_ux_macros.html" as ui %}
+{% block title %}Inscriptions à vérifier · {{ libelle_annee }}{% endblock %}
+{% macro bulletin(i, texte) -%}
+<a href="{{ url_for('inscriptions_annuelles.detail', inscription_id=i.id) }}">{{ texte or ('inscription de ' ~ i.nom_complet) }}</a>{% if i.est_familiale %} (famille, {{ i.nb_personnes }} personnes){% endif %}
+{%- endmacro %}
+{% block body %}
+<div class="stack">
+  <div class="card">
+    <div class="inline" style="justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+      <div>
+        <h1 style="margin:0;">Inscriptions à vérifier · {{ libelle_annee }}</h1>
+        <p class="muted" style="margin:6px 0 0; max-width:65ch;">
+          D'anciens défauts de l'application, corrigés depuis, ont pu laisser ces erreurs.
+          Rien n'est modifié tout seul&nbsp;: regardez chaque ligne et décidez.
+        </p>
+      </div>
+      <form method="get" class="inline" style="gap:8px; align-items:center;">
+        <label class="muted" for="annee">Année scolaire</label>
+        <select class="in" id="annee" name="annee" onchange="this.form.submit()">
+          {% for a in annees %}<option value="{{ a }}" {% if a == annee %}selected{% endif %}>{{ a }}-{{ a + 1 }}</option>{% endfor %}
+        </select>
+        <a class="btn" href="{{ url_for('inscriptions_annuelles.index', annee=annee) }}">← Les inscriptions</a>
+      </form>
+    </div>
+  </div>
+
+  {% if not listes.nb %}
+  <div class="card">
+    {{ ui.empty_state("Rien à vérifier", "Aucune erreur de ce genre en " ~ libelle_annee ~ ".",
+                      url_for('inscriptions_annuelles.index', annee=annee), "Voir les inscriptions", "✅") }}
+  </div>
+  {% endif %}
+
+  {% if listes.deux_fois %}
+  <section class="card" aria-labelledby="av-doubles">
+    <h2 id="av-doubles" style="margin-top:0; font-size:1.05rem;">Inscrites deux fois ({{ listes.deux_fois | length }})</h2>
+    <p class="muted" style="max-width:70ch;">
+      Ces personnes sont comptées deux fois dans le total de l'année, et leur participation aussi.
+      Gardez la bonne inscription (le plus souvent celle de la famille), ouvrez l'autre et annulez-la.
+      L'argent déjà affecté à la participation de la personne y reste&nbsp;: vérifiez ensuite le montant dû sur l'inscription gardée.
+    </p>
+    <ul>
+      {% for l in listes.deux_fois %}
+      <li style="margin:6px 0;">
+        <strong>{{ l.nom }}</strong>{% if not l.sur %} <span class="muted">(même nom&nbsp;: peut-être la même personne)</span>{% endif %}&nbsp;:
+        {% for b in l.bulletins %}{{ bulletin(b) }}{% if not loop.last %} et {% endif %}{% endfor %}
+        {%- if l.ailleurs %} et une inscription suivie par un autre secteur&nbsp;: voyez avec l'accueil{% endif %}
+        {%- if l.meme_bulletin %}, où son nom apparaît deux fois{% endif %}.
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if listes.non_factures %}
+  <section class="card" aria-labelledby="av-factures">
+    <h2 id="av-factures" style="margin-top:0; font-size:1.05rem;">Familles dont un membre n'est pas facturé ({{ listes.non_factures | length }})</h2>
+    <p class="muted" style="max-width:70ch;">
+      Ces membres ont été ajoutés après coup. Il manque leur fiche, ou leur participation&nbsp;:
+      l'inscription peut s'afficher «&nbsp;réglée&nbsp;» alors qu'il reste à payer.
+    </p>
+    <ul>
+      {% for l in listes.non_factures %}
+      <li style="margin:6px 0;">
+        {{ bulletin(l.bulletin) }}&nbsp;:
+        {% if l.sans_fiche %}<strong>{{ l.sans_fiche | join(', ') }}</strong>, sans fiche ni participation.
+          {% if peut_editer %}<a href="{{ url_for('inscriptions_annuelles.modifier', inscription_id=l.bulletin.id) }}">Modifiez l'inscription</a> et enregistrez&nbsp;: tout se crée.{% endif %}{% endif %}
+        {% if l.sans_participation %}<strong>{{ l.sans_participation | join(', ') }}</strong>, sans participation.
+          Ouvrez l'inscription et cliquez sur «&nbsp;Mettre les cotisations à jour&nbsp;».{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if listes.jamais_venues %}
+  <section class="card" aria-labelledby="av-venues">
+    <h2 id="av-venues" style="margin-top:0; font-size:1.05rem;">Notées «&nbsp;déjà venues&nbsp;», sans aucune venue ({{ listes.jamais_venues | length }})</h2>
+    <p class="muted" style="max-width:70ch;">
+      Une absence excusée ou une séance annulée avait suffi à les activer.
+      Si la personne est vraiment venue, pointez-la dans la séance. Sinon, remettez-la en attente.
+    </p>
+    <ul>
+      {% for i in listes.jamais_venues %}
+      <li style="margin:6px 0;">
+        {{ bulletin(i, i.nom_complet) }}
+        {% if peut_editer %}
+        <form method="post" action="{{ url_for('inscriptions_annuelles.remettre_en_attente', inscription_id=i.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">Remettre en attente</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
