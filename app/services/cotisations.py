@@ -211,6 +211,7 @@ def cout_inscription(
     familiale: bool,
     nb_personnes: int,
     a_la_date: date | None = None,
+    bareme: dict[str, list[TarifBareme]] | None = None,
 ) -> dict:
     """Ce que coûte une inscription pour l'année scolaire.
 
@@ -231,13 +232,21 @@ def cout_inscription(
 
     Un tarif absent du barème ne bloque rien : le montant vaut 0 € et le type
     concerné est signalé dans ``manquants``, à l'appelant de le dire.
+
+    ``bareme`` (voir ``bareme_annee``) : à fournir quand on calcule toute une
+    campagne, pour ne pas relire les tarifs à chaque bulletin.
     """
     a_la_date = a_la_date or date.today()
     nb_personnes = max(1, int(nb_personnes or 1))
     type_adhesion = "adhesion_familiale" if familiale else "adhesion_individuelle"
 
-    tarif_adhesion = tarif_en_vigueur(annee_scolaire, type_adhesion, a_la_date)
-    tarif_participation = tarif_en_vigueur(annee_scolaire, "participation", a_la_date)
+    def tarif(type_tarif: str) -> TarifBareme | None:
+        if bareme is None:
+            return tarif_en_vigueur(annee_scolaire, type_tarif, a_la_date)
+        # Lignes déjà triées, la plus récente d'abord.
+        return next((ligne for ligne in bareme.get(type_tarif, ()) if ligne.date_debut <= a_la_date), None)
+
+    tarif_adhesion, tarif_participation = tarif(type_adhesion), tarif("participation")
 
     montant_adhesion = round(float(tarif_adhesion.montant), 2) if tarif_adhesion else 0.0
     montant_participation = round(float(tarif_participation.montant), 2) if tarif_participation else 0.0

@@ -47,6 +47,7 @@ from app.services.inscriptions_annuelles import (
     appliquer_disponibilites,
     appliquer_membres,
     ateliers_proposables,
+    avec_details,
     bulletin_existant,
     calculer_cout,
     completer_famille,
@@ -354,7 +355,7 @@ def index():
         )
 
     q = _restreindre_a_mon_secteur(
-        InscriptionAnnuelle.query.filter(InscriptionAnnuelle.annee_scolaire == annee)
+        avec_details(InscriptionAnnuelle.query).filter(InscriptionAnnuelle.annee_scolaire == annee)
     )
 
     statut = (request.args.get("statut") or "").strip()
@@ -394,7 +395,7 @@ def index():
     # Les compteurs portent sur la campagne entière (périmètre visible),
     # pas sur le filtre en cours : on veut savoir où en est la rentrée.
     toutes = _restreindre_a_mon_secteur(
-        InscriptionAnnuelle.query.filter(InscriptionAnnuelle.annee_scolaire == annee)
+        avec_details(InscriptionAnnuelle.query).filter(InscriptionAnnuelle.annee_scolaire == annee)
     ).all()
 
     return render_template(
@@ -1063,7 +1064,7 @@ def export():
         return redirect(url_for("inscriptions_annuelles.index", annee=annee))
 
     inscriptions = _restreindre_a_mon_secteur(
-        InscriptionAnnuelle.query.filter(InscriptionAnnuelle.annee_scolaire == annee)
+        avec_details(InscriptionAnnuelle.query).filter(InscriptionAnnuelle.annee_scolaire == annee)
     ).order_by(
         InscriptionAnnuelle.nom.asc(), InscriptionAnnuelle.prenom.asc(), InscriptionAnnuelle.id.asc()
     ).all()
