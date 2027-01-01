@@ -8,6 +8,7 @@ from openpyxl import load_workbook
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
+from app.services.recherche_texte import objet_du_meme_nom, objets_du_meme_nom
 from app.models import AtelierActivite, SessionActivite, PresenceActivite, Participant, Quartier
 
 
@@ -231,7 +232,7 @@ def _quartier_connu_sans_ville(nom_quartier: str) -> Optional[Quartier]:
     nom = _norm(nom_quartier)
     if not nom:
         return None
-    candidats = Quartier.query.filter(db.func.lower(Quartier.nom) == nom.lower()).limit(2).all()
+    candidats = objets_du_meme_nom(Quartier.query, (Quartier.nom, nom))
     return candidats[0] if len(candidats) == 1 else None
 
 
@@ -258,11 +259,11 @@ def _find_participant(
     if y and 1900 <= y <= 2030:
         ddn = date(y, 1, 1)
 
-    q = Participant.query.filter(Participant.nom.ilike(n), Participant.prenom.ilike(p))
+    q = Participant.query.order_by(Participant.id)
     if ddn:
         q = q.filter(Participant.date_naissance == ddn)
 
-    existing = q.first()
+    existing = objet_du_meme_nom(q, (Participant.nom, n), (Participant.prenom, p))
 
     nv = normalize_ville(ville) if ville else None
     ng = normalize_genre(sexe)
@@ -513,10 +514,8 @@ def import_presences_from_xlsx(
                             quartiers_ignores += 1
 
                 # déterminer si "nouveau" (compteur)
-                before = Participant.query.filter(
-                    Participant.nom.ilike(_norm(nom)),
-                    Participant.prenom.ilike(_norm(prenom)),
-                ).first()
+                before = objet_du_meme_nom(
+                    Participant.query, (Participant.nom, _norm(nom)), (Participant.prenom, _norm(prenom)))
 
                 part = _find_participant(
                     _norm(nom),

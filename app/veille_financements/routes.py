@@ -15,6 +15,7 @@ from flask import flash, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import VeilleOpportunite, VeilleSource
 from app.rbac import require_perm
 from app.services.territoire import territoire
@@ -52,15 +53,10 @@ def index():
 
     requete = VeilleOpportunite.query
     if q:
-        motif = f"%{q}%"
-        requete = requete.filter(
-            db.or_(
-                VeilleOpportunite.titre.ilike(motif),
-                VeilleOpportunite.financeur.ilike(motif),
-                VeilleOpportunite.description.ilike(motif),
-                VeilleOpportunite.mots_cles.ilike(motif),
-            )
-        )
+        requete = filtre_mots(requete, q, [
+            VeilleOpportunite.titre, VeilleOpportunite.financeur,
+            VeilleOpportunite.description, VeilleOpportunite.mots_cles,
+        ], max_mots=8)
     if statut:
         requete = requete.filter(VeilleOpportunite.statut == statut)
     elif not afficher_tout:

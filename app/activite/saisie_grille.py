@@ -32,6 +32,7 @@ from app.activite.helpers import (
     _user_secteur,
 )
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import (
     AtelierActivite,
     Participant,
@@ -236,10 +237,8 @@ def saisie_grille():
     resultats_ajout = []
     if atelier and q_personne:
         deja = {p.id for p in participants}
-        motif = f"%{q_personne}%"
         trouves = (
-            Participant.query
-            .filter(db.or_(Participant.nom.ilike(motif), Participant.prenom.ilike(motif)))
+            filtre_mots(Participant.query, q_personne, [Participant.nom, Participant.prenom])
             .order_by(Participant.nom.asc(), Participant.prenom.asc())
             .limit(30)
             .all()

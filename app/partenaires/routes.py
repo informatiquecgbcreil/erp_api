@@ -17,6 +17,7 @@ from app.models import Partenaire, PartenaireSecteur, PartenaireIntervention, Or
 from app.rbac import require_perm, can
 from app.secteurs import get_secteur_labels, get_secteurs_filtre
 from app.services.cartographie import centre_par_defaut
+from app.services.recherche_texte import filtre_mots
 
 from . import bp
 
@@ -234,31 +235,25 @@ def _orientation_filtered_query(year: int):
     if partenaire_id:
         q = q.filter(OrientationAccesDroit.partenaire_id == partenaire_id)
 
-    ville = (request.values.get("ville") or "").strip().lower()
+    ville = (request.values.get("ville") or "").strip()
     if ville:
-        q = q.filter(db.func.lower(db.func.coalesce(OrientationAccesDroit.ville, "")).like(f"%{ville}%"))
+        q = filtre_mots(q, ville, [OrientationAccesDroit.ville])
 
     quartier_id = _parse_int(request.values.get("quartier_id"))
     if quartier_id:
         q = q.filter(OrientationAccesDroit.quartier_id == quartier_id)
 
-    qtext = (request.values.get("q") or "").strip().lower()
+    qtext = (request.values.get("q") or "").strip()
     if qtext:
-        like = f"%{qtext}%"
-        q = (
+        q = filtre_mots(
             q.outerjoin(Participant, OrientationAccesDroit.participant_id == Participant.id)
             .outerjoin(Partenaire, OrientationAccesDroit.partenaire_id == Partenaire.id)
-            .outerjoin(Quartier, OrientationAccesDroit.quartier_id == Quartier.id)
-            .filter(db.or_(
-                db.func.lower(OrientationAccesDroit.demande).like(like),
-                db.func.lower(db.func.coalesce(OrientationAccesDroit.ville, "")).like(like),
-                db.func.lower(db.func.coalesce(OrientationAccesDroit.note, "")).like(like),
-                db.func.lower(db.func.coalesce(OrientationAccesDroit.demandeur_libre, "")).like(like),
-                db.func.lower(db.func.coalesce(Participant.nom, "")).like(like),
-                db.func.lower(db.func.coalesce(Participant.prenom, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.nom, "")).like(like),
-                db.func.lower(db.func.coalesce(Quartier.nom, "")).like(like),
-            ))
+            .outerjoin(Quartier, OrientationAccesDroit.quartier_id == Quartier.id),
+            qtext,
+            [OrientationAccesDroit.demande, OrientationAccesDroit.ville, OrientationAccesDroit.note,
+             OrientationAccesDroit.demandeur_libre, Participant.nom, Participant.prenom,
+             Partenaire.nom, Quartier.nom],
+            max_mots=8,
         )
 
     return q
@@ -346,20 +341,11 @@ def index():
 
     base = Partenaire.query
     if q:
-        like = f"%{q.lower()}%"
-        base = base.filter(
-            db.or_(
-                db.func.lower(Partenaire.nom).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.contact_nom, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.contact_prenom, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.email_contact, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.email_general, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.tel_contact, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.tel_general, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.competences_orientation_json, "")).like(like),
-                db.func.lower(db.func.coalesce(Partenaire.territoire_couvert, "")).like(like),
-            )
-        )
+        base = filtre_mots(base, q, [
+            Partenaire.nom, Partenaire.contact_nom, Partenaire.contact_prenom,
+            Partenaire.email_contact, Partenaire.email_general, Partenaire.tel_contact, Partenaire.tel_general,
+            Partenaire.competences_orientation_json, Partenaire.territoire_couvert,
+        ], max_mots=8)
 
     if competence:
         base = base.filter(db.func.coalesce(Partenaire.competences_orientation_json, "").like(f"%{competence}%"))

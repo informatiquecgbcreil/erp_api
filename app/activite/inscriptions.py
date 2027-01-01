@@ -15,6 +15,7 @@ from flask import Response, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import AtelierActivite, InscriptionActivite, Participant, SessionActivite
 from app.rbac import require_perm
 from app.services.inscriptions import (
@@ -43,10 +44,8 @@ def _recherche_participants(q: str, exclure_ids: set[int]) -> list[Participant]:
     q = (q or "").strip()
     if len(q) < 2:
         return []
-    motif = f"%{q}%"
     trouves = (
-        Participant.query
-        .filter(db.or_(Participant.nom.ilike(motif), Participant.prenom.ilike(motif)))
+        filtre_mots(Participant.query, q, [Participant.nom, Participant.prenom])
         .order_by(Participant.nom.asc(), Participant.prenom.asc())
         .limit(20)
         .all()

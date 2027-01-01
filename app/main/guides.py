@@ -7,6 +7,7 @@ from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.main.common import bp
+from app.services.recherche_texte import objet_du_meme_nom
 from app.rbac import require_perm
 from app.services.guides import (
     GUIDES,
@@ -59,7 +60,6 @@ def glossaire():
 @require_perm("glossaire:edit")
 def glossaire_enregistrer():
     """Créer un mot, ou modifier un mot (de base ou local)."""
-    from app.aide.glossaire import _cle
     from app.extensions import db
     from app.models import GlossaireTerme
 
@@ -73,9 +73,7 @@ def glossaire_enregistrer():
     # terme_original : le nom AVANT modification (permet de renommer un mot).
     original = (request.form.get("terme_original") or terme).strip()
 
-    row = GlossaireTerme.query.filter(
-        db.func.lower(GlossaireTerme.terme) == _cle(original)
-    ).first()
+    row = objet_du_meme_nom(GlossaireTerme.query, (GlossaireTerme.terme, original))
     if row is None:
         row = GlossaireTerme(terme=terme)
         db.session.add(row)
@@ -101,9 +99,7 @@ def glossaire_supprimer():
     terme = (request.form.get("terme") or "").strip()
     if not terme:
         return redirect(url_for("main.glossaire"))
-    row = GlossaireTerme.query.filter(
-        db.func.lower(GlossaireTerme.terme) == _cle(terme)
-    ).first()
+    row = objet_du_meme_nom(GlossaireTerme.query, (GlossaireTerme.terme, terme))
     if _cle(terme) in termes_de_base():
         # Terme de base (éventuellement modifié) : on le masque, réversible.
         if row is None:
@@ -123,14 +119,11 @@ def glossaire_supprimer():
 @require_perm("glossaire:edit")
 def glossaire_retablir():
     """Rétablir la version d'origine d'un terme de base (modifié ou masqué)."""
-    from app.aide.glossaire import _cle
     from app.extensions import db
     from app.models import GlossaireTerme
 
     terme = (request.form.get("terme") or "").strip()
-    row = GlossaireTerme.query.filter(
-        db.func.lower(GlossaireTerme.terme) == _cle(terme)
-    ).first()
+    row = objet_du_meme_nom(GlossaireTerme.query, (GlossaireTerme.terme, terme))
     if row is not None:
         db.session.delete(row)
         db.session.commit()
@@ -143,7 +136,6 @@ def glossaire_retablir():
 @require_perm("glossaire:edit")
 def glossaire_import():
     """Import XLSX : colonnes Terme | Définition | Catégorie | Dans l'application."""
-    from app.aide.glossaire import _cle
     from app.extensions import db
     from app.models import GlossaireTerme
 
@@ -194,9 +186,7 @@ def glossaire_import():
             if terme or definition:
                 ignores += 1
             continue
-        row = GlossaireTerme.query.filter(
-            db.func.lower(GlossaireTerme.terme) == _cle(terme)
-        ).first()
+        row = objet_du_meme_nom(GlossaireTerme.query, (GlossaireTerme.terme, terme))
         if row is None:
             row = GlossaireTerme(terme=terme)
             db.session.add(row)

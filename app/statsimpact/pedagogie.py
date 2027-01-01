@@ -8,10 +8,10 @@ from flask import abort, has_request_context, render_template, request, redirect
 from flask_login import login_required, current_user
 from app.rbac import can
 
-from sqlalchemy import func
 
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 
 from app.models import (
     AtelierActivite,
@@ -164,11 +164,7 @@ def _query_presence_export(flt, participant_q: str | None = None):
     query = query.filter(venue_reelle(), seance_tenue())
 
     if participant_q:
-        like = f"%{participant_q.lower()}%"
-        query = query.filter(
-            func.lower(func.coalesce(Participant.nom, "")).like(like)
-            | func.lower(func.coalesce(Participant.prenom, "")).like(like)
-        )
+        query = filtre_mots(query, participant_q, [Participant.nom, Participant.prenom])
 
     query = query.order_by(_session_date_expr().asc(), Participant.nom.asc(), Participant.prenom.asc())
     return query
@@ -216,11 +212,8 @@ def stats_pedagogie():
 
     participants_for_passport_q = _scoped_participants_query_for_stats(flt)
     if participant_q:
-        like = f"%{participant_q.lower()}%"
-        participants_for_passport_q = participants_for_passport_q.filter(
-            func.lower(func.coalesce(Participant.nom, "")).like(like)
-            | func.lower(func.coalesce(Participant.prenom, "")).like(like)
-        )
+        participants_for_passport_q = filtre_mots(
+            participants_for_passport_q, participant_q, [Participant.nom, Participant.prenom])
     participants_for_passport = participants_for_passport_q.order_by(Participant.nom.asc(), Participant.prenom.asc()).limit(200).all()
 
     projet_objectifs = []

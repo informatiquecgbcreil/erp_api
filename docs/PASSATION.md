@@ -923,6 +923,13 @@ centre se choisissent dans l'assistant (`SECTEURS_PROPOSES`), jamais au
 démarrage du service. Gardé par `tests/test_autres_centres.py` et
 `tests/test_rien_de_creil.py`.
 
+### 7.15 Comparer un nom : jamais `lower(colonne) == texte.lower()`
+
+SQLite et les bases PostgreSQL de l'installateur laissent « É » en majuscule,
+Python non : le nom est introuvable, ou créé deux fois. Chercher passe par
+`filtre_mots` / `filtre_personnes`, reconnaître un nom déjà enregistré par
+`objet_du_meme_nom` (`app/services/recherche_texte.py`).
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

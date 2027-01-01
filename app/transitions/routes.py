@@ -14,6 +14,7 @@ from flask_login import current_user, login_required
 
 from app.services.contexte import annee_travail
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import (
     STATUTS_DEFI,
     AtelierActivite,
@@ -71,11 +72,9 @@ def dashboard():
     q_defi = (request.args.get("q_defi") or "").strip()
     resultats_defi = []
     if q_defi and len(q_defi) >= 2 and can("transitions:edit"):
-        motif = f"%{q_defi}%"
         resultats_defi = (
-            Participant.query
+            filtre_mots(Participant.query, q_defi, [Participant.nom, Participant.prenom])
             .filter(participant_filter())
-            .filter(db.or_(Participant.nom.ilike(motif), Participant.prenom.ilike(motif)))
             .order_by(Participant.nom.asc(), Participant.prenom.asc())
             .limit(15)
             .all()
@@ -136,7 +135,7 @@ def ateliers():
             AtelierActivite.est_intersecteur.is_(True),
         ))
     if q:
-        ateliers_q = ateliers_q.filter(AtelierActivite.nom.ilike(f"%{q}%"))
+        ateliers_q = filtre_mots(ateliers_q, q, [AtelierActivite.nom], max_mots=8)
     liste = ateliers_q.order_by(AtelierActivite.secteur.asc(), AtelierActivite.nom.asc()).limit(200).all()
 
     objectifs = ObjectifSectoriel.query.filter_by(actif=True).order_by(

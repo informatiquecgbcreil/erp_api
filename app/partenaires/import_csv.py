@@ -19,6 +19,7 @@ import json
 import unicodedata
 
 from app.extensions import db
+from app.services.recherche_texte import objet_du_meme_nom
 from app.models import Partenaire, PartenaireSecteur
 
 # En-tête normalisé -> attribut texte du modèle.
@@ -122,7 +123,7 @@ def importer_csv(donnees: bytes) -> dict:
             erreurs.append(f"Ligne {i} : nom manquant, ligne ignorée.")
             continue
 
-        existant = Partenaire.query.filter(db.func.lower(Partenaire.nom) == nom.lower()).first()
+        existant = objet_du_meme_nom(Partenaire.query.order_by(Partenaire.id), (Partenaire.nom, nom))
         p = existant or Partenaire(nom=nom)
 
         for champ_norm, attr in CHAMPS_TEXTE.items():

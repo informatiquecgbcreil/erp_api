@@ -15,6 +15,7 @@ from flask_login import current_user, login_required
 from werkzeug.datastructures import MultiDict
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_personnes
 from app.models import (
     DEMI_JOURNEES,
     DEMI_JOURNEES_LABELS,
@@ -381,13 +382,7 @@ def index():
 
     recherche = (request.args.get("q") or "").strip()
     if recherche:
-        motif = f"%{recherche}%"
-        q = q.filter(db.or_(
-            InscriptionAnnuelle.nom.ilike(motif),
-            InscriptionAnnuelle.prenom.ilike(motif),
-            InscriptionAnnuelle.email.ilike(motif),
-            InscriptionAnnuelle.telephone.ilike(motif),
-        ))
+        q = filtre_personnes(q, recherche, email=True, modele=InscriptionAnnuelle)
 
     inscriptions = q.order_by(
         InscriptionAnnuelle.nom.asc(), InscriptionAnnuelle.prenom.asc(), InscriptionAnnuelle.id.asc()

@@ -13,6 +13,7 @@ from flask import abort, current_app, flash, redirect, render_template, request,
 from flask_login import current_user, login_required
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import Cotisation, Participant, SuiviRappel, TYPES_TARIF, MODES_PAIEMENT
 from app.rbac import require_perm
 from app.services.cotisations import (
@@ -53,10 +54,8 @@ def cotisations_contexte(participant: Participant) -> dict:
     resultats_famille = []
     if q_famille:
         deja = {m.id for m in foyer_membres_autres(participant)} | {participant.id}
-        motif = f"%{q_famille}%"
         trouves = (
-            Participant.query
-            .filter(db.or_(Participant.nom.ilike(motif), Participant.prenom.ilike(motif)))
+            filtre_mots(Participant.query, q_famille, [Participant.nom, Participant.prenom])
             .order_by(Participant.nom.asc(), Participant.prenom.asc())
             .limit(20)
             .all()

@@ -9,9 +9,10 @@ from flask import (
     flash,
 )
 from flask_login import current_user, login_required
-from sqlalchemy import or_, false
+from sqlalchemy import false
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_personnes
 from app.models import (
     SessionActivite,
     Participant,
@@ -64,15 +65,7 @@ def participants():
         base = base.filter(false())
     base = base.distinct()
     if q:
-        like = f"%{q.lower()}%"
-        base = base.filter(
-            or_(
-                db.func.lower(Participant.nom).like(like),
-                db.func.lower(Participant.prenom).like(like),
-                db.func.lower(db.func.coalesce(Participant.email, "")).like(like),
-                db.func.lower(db.func.coalesce(Participant.telephone, "")).like(like),
-            )
-        )
+        base = filtre_personnes(base, q, email=True)
 
     participants_list = base.order_by(Participant.nom.asc(), Participant.prenom.asc()).limit(500).all()
 

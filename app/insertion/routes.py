@@ -4,10 +4,11 @@ from datetime import date
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
-from sqlalchemy import func, or_
+from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots, objet_du_meme_nom
 from app.models import (
     InsertionDiplomeRef,
     InsertionDispositifRef,
@@ -221,10 +222,7 @@ def index():
     )
 
     if q:
-        like = f"%{q}%"
-        participants_q = participants_q.filter(
-            or_(Participant.nom.ilike(like), Participant.prenom.ilike(like), Participant.ville.ilike(like))
-        )
+        participants_q = filtre_mots(participants_q, q, [Participant.nom, Participant.prenom, Participant.ville])
 
     participants = participants_q.order_by(Participant.nom.asc(), Participant.prenom.asc()).limit(200).all()
 
@@ -539,8 +537,7 @@ def referentiel_list(ref_type: str):
 
     rows_q = model.query
     if q:
-        like = f"%{q}%"
-        rows_q = rows_q.filter(or_(model.label.ilike(like), model.code.ilike(like)))
+        rows_q = filtre_mots(rows_q, q, [model.label, model.code], max_mots=8)
     if only_active:
         rows_q = rows_q.filter(model.is_active.is_(True))
 
@@ -578,7 +575,7 @@ def referentiel_new(ref_type: str):
             flash("L’ordre d’affichage doit être un nombre entier.", "danger")
             return render_template("insertion/referentiel_form.html", ref_type=ref_type, meta=meta, row=None, values=request.form)
 
-        exists = model.query.filter(func.lower(model.label) == label.lower()).first()
+        exists = objet_du_meme_nom(model.query, (model.label, label))
         if exists:
             flash("Une valeur avec ce libellé existe déjà.", "warning")
             return render_template("insertion/referentiel_form.html", ref_type=ref_type, meta=meta, row=None, values=request.form)
@@ -615,7 +612,7 @@ def referentiel_edit(ref_type: str, ref_id: int):
             flash("L’ordre d’affichage doit être un nombre entier.", "danger")
             return render_template("insertion/referentiel_form.html", ref_type=ref_type, meta=meta, row=row, values=request.form)
 
-        exists = model.query.filter(func.lower(model.label) == label.lower(), model.id != row.id).first()
+        exists = objet_du_meme_nom(model.query.filter(model.id != row.id), (model.label, label))
         if exists:
             flash("Une valeur avec ce libellé existe déjà.", "warning")
             return render_template("insertion/referentiel_form.html", ref_type=ref_type, meta=meta, row=row, values=request.form)

@@ -8,6 +8,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 
 from app.extensions import db
+from app.services.recherche_texte import filtre_mots
 from app.models import InventaireItem, FactureLigne, Depense
 from app.rbac import require_perm
 from app.secteurs import get_secteur_labels
@@ -114,16 +115,10 @@ def list_items():
     if localisation:
         q = q.filter(InventaireItem.localisation == localisation)
     if search:
-        like = f"%{search.lower()}%"
-        q = q.filter(
-            db.or_(
-                db.func.lower(InventaireItem.designation).like(like),
-                db.func.lower(db.coalesce(InventaireItem.id_interne, "")).like(like),
-                db.func.lower(db.coalesce(InventaireItem.numero_serie, "")).like(like),
-                db.func.lower(db.coalesce(InventaireItem.marque, "")).like(like),
-                db.func.lower(db.coalesce(InventaireItem.modele, "")).like(like),
-            )
-        )
+        q = filtre_mots(q, search, [
+            InventaireItem.designation, InventaireItem.id_interne, InventaireItem.numero_serie,
+            InventaireItem.marque, InventaireItem.modele,
+        ], max_mots=8)
 
     if sort == "id":
         q = q.order_by(InventaireItem.id.asc())
