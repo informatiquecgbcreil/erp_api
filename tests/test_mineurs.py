@@ -177,7 +177,8 @@ def test_l_animateur_lit_la_consigne_des_enfants_de_ses_ateliers_et_d_eux_seuls(
         a = AtelierActivite(nom="Autre " + jeu["tag"], secteur=ailleurs)
         db.session.add(a)
         db.session.flush()
-        s = SessionActivite(atelier_id=a.id, secteur=ailleurs, date_session=date(ANNEE - 1, 11, 3), session_type="COLLECTIF",
+        # Une année qu'aucun autre test ne compte : la base est partagée, et SENACS totalise 2025.
+        s = SessionActivite(atelier_id=a.id, secteur=ailleurs, date_session=date(2011, 11, 3), session_type="COLLECTIF",
                             statut="realisee")
         db.session.add(s)
         db.session.flush()
@@ -185,7 +186,7 @@ def test_l_animateur_lit_la_consigne_des_enfants_de_ses_ateliers_et_d_eux_seuls(
         db.session.commit()
         atelier = a.id
     html = fiche(voisin, jeu, "inaya")
-    assert "Sonia Morel" in html and CONSIGNE not in html, "venue il y a deux ans : ce n'est plus son atelier"
+    assert "Sonia Morel" in html and CONSIGNE not in html, "venue il y a des années : ce n'est plus son atelier"
     with app.app_context():
         db.session.add(InscriptionActivite(atelier_id=atelier, participant_id=jeu["inaya"]))
         db.session.commit()
