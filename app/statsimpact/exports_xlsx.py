@@ -517,7 +517,7 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
 
     # Provenance : colonnes et règles du territoire réglé (Administration >
     # Identité), les mêmes que le bilan SENACS.
-    from app.services.senacs import provenance, villes_avec_qpv
+    from app.services.senacs import QPV_A_DECLARER, provenance, qpv_a_declarer, villes_avec_qpv
     from app.services.territoire import territoire
 
     terr = territoire()
@@ -842,6 +842,10 @@ def _build_magato_per_atelier_workbook(flt) -> Workbook:
         ["CO₂ estimé (kg)", round(global_co2_kg, 3), "Conversion kWh × facteur CO₂ du référentiel de consommation."],
         ["Séances équipées", global_conso_sessions, "Nombre de séances avec au moins une ligne matériel renseignée."],
     ]
+    hors_qpv = sum(global_prov.get(c, 0) for c in (terr.libelle_ville_hors_qpv, terr.libelle_hors_ville))
+    if hors_qpv and qpv_a_declarer(terr):
+        # En tête : la liste est coupée à vingt lignes.
+        financeur_alert_rows.insert(0, ["Attention", QPV_A_DECLARER])
     _add_financeur_quick_sheet(wb, summary_rows, financeur_alert_rows[:20], top_ateliers_rows)
     # Dénominateur commun des répartitions globales, jamais la somme des ateliers.
     ws0.append([])

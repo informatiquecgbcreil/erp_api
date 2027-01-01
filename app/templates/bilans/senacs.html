@@ -54,6 +54,10 @@
           <tr><th>{{ quartier }}</th><td>{{ nombre }}</td></tr>
         {% endfor %}
       </table>
+      {% if publics.qpv_a_declarer %}
+        <p><strong>⚠️ À vérifier avant l'envoi.</strong> {{ alerte_qpv }}
+          {% if can('quartiers:view') %}<br><a class="btn" href="{{ url_for('quartiers.index') }}">Voir les quartiers</a>{% endif %}</p>
+      {% endif %}
     </div>
   </div>
 

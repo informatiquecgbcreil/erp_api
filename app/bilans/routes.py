@@ -659,6 +659,7 @@ def inventaire():
 def bilan_senacs():
     from app.services.senacs import (
         NON_RENSEIGNE,
+        QPV_A_DECLARER,
         TRANCHES_AGE,
         annees_disponibles,
         benevolat_annee,
@@ -681,6 +682,7 @@ def bilan_senacs():
     return render_template(
         "bilans/senacs.html",
         annee=annee,
+        alerte_qpv=QPV_A_DECLARER,
         annees=annees,
         publics=publics_annee(annee),
         actions=tableau_actions(annee),

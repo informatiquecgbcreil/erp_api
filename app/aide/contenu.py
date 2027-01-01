@@ -1110,7 +1110,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "L'enquête annuelle nationale des centres sociaux. Cette page pré-calcule les chiffres demandés à partir de vos données.",
         "etapes": [
             "Choisissez l'année des données (campagne SENACS de l'année suivante).",
-            "Vérifiez les alertes : fiches sans date de naissance, séances sans durée — corrigez-les pour fiabiliser les chiffres.",
+            "Vérifiez les alertes : quartiers prioritaires non déclarés, fiches sans date de naissance, séances sans durée — corrigez-les pour fiabiliser les chiffres.",
             "Exportez les tableaux de consolidation et reportez-les dans senacs.fr.",
         ],
         "astuce": "Les participants sont automatiquement dédoublonnés entre secteurs : une personne qui fréquente trois ateliers compte une seule fois, comme l'exige l'enquête. Bénévolat, emplois et finances restent à saisir à la main.",
@@ -1362,7 +1362,7 @@ AIDE_PAGES: dict[str, dict] = {
             "Ajoutez vos quartiers d'intervention.",
             "Marquez ceux classés en politique de la ville (QPV) : c'est un indicateur clé pour la CAF et la Ville.",
         ],
-        "astuce": "Un quartier bien renseigné (avec son statut QPV) alimente automatiquement le bilan SENACS.",
+        "astuce": "Aucun quartier prioritaire déclaré ? La page vous pose la question : sans réponse, vos habitants sont comptés « Hors QPV » dans les bilans. S'il n'y en a pas chez vous, un clic suffit pour le dire.",
     },
     "quartiers.stats": {
         "titre": "Statistiques par quartier",

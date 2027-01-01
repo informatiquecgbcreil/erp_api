@@ -17,6 +17,27 @@
     </div>
   </div>
 
+  {% if qpv_a_declarer or sans_qpv %}
+  <div class="card">
+    <h2 style="margin-top:0;">{{ "Avez-vous des quartiers prioritaires ?" if qpv_a_declarer else "Aucun quartier prioritaire chez vous" }}</h2>
+    {% if qpv_a_declarer %}
+    <p>Aucun n'est déclaré pour l'instant. Dans les bilans, vos habitants sont donc
+      comptés « Hors QPV », même ceux qui vivent dans un quartier prioritaire.</p>
+    <p>Si vous en avez, ajoutez ces quartiers ci-dessous, ou modifiez ceux de la liste, en remplissant « QPV de rattachement ».
+      La carte officielle est sur <a href="https://sig.ville.gouv.fr" target="_blank" rel="noopener" style="text-decoration:underline;">sig.ville.gouv.fr</a>.</p>
+    {% else %}
+    <p class="muted">C'est votre réponse : les bilans ne posent plus la question.</p>
+    {% endif %}
+    {% if can('quartiers:edit') %}
+    <form method="post" action="{{ url_for('quartiers.aucun_qpv') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="reponse" value="{{ 1 if qpv_a_declarer else 0 }}">
+      <button class="btn" type="submit">{{ "Il n'y en a pas chez nous" if qpv_a_declarer else "Revenir sur cette réponse" }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if can('quartiers:edit') %}
   <div class="card">
     <h2>Ajouter une ville ou un quartier</h2>

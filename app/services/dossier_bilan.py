@@ -41,7 +41,7 @@ from app.models import (
 )
 from app.services.engagements import lignes_avec_engage
 from app.services.presences_comptees import est_seance_tenue, seance_non_annulee, seance_tenue, venue_reelle
-from app.services.senacs import NON_RENSEIGNE, TRANCHES_AGE, _tranche_age, provenance, villes_avec_qpv
+from app.services.senacs import NON_RENSEIGNE, TRANCHES_AGE, _tranche_age, provenance, qpv_a_declarer, villes_avec_qpv
 from app.services.types_public import LIBELLES as LIBELLES_TYPES, declares_par_atelier, suggerer
 from app.statsimpact.common import _continuity_group_key
 from app.statsimpact.engine import (
@@ -422,6 +422,9 @@ def calculer_dossier(flt, aujourd_hui: date | None = None) -> dict:
     # ---- Qualité des données -------------------------------------------------
     qualite = {
         "personnes_genre_non_renseigne": publics["Autre / non renseigné"],
+        "personnes_hors_qpv_a_verifier": sum(
+            l["total"] for l in provenances if l["libelle"] in {terr.libelle_ville_hors_qpv, terr.libelle_hors_ville}
+        ) if qpv_a_declarer(terr) else 0,
         "personnes_age_inconnu": next(l["total"] for l in tranches if l["libelle"] == NON_RENSEIGNE),
         "personnes_provenance_inconnue": len(par_provenance.get(PROVENANCE_INCONNUE, [])),
         "seances_tenues_sans_pointage": sum(1 for sid in ids_tenues if sid not in pointees),

@@ -142,6 +142,7 @@ def test_chiffres_du_secteur(app, dossier):
     assert d["qualite"] == {
         "personnes_genre_non_renseigne": 1, "personnes_age_inconnu": 2,
         "personnes_provenance_inconnue": d["qualite"]["personnes_provenance_inconnue"],
+        "personnes_hors_qpv_a_verifier": 0,    # le QPV de test est déclaré
         "seances_tenues_sans_pointage": 1, "seances_tenues_sans_lieu": 2,
         "seances_tenues_sans_duree": 2, "ateliers_sans_type_public": 1,
         "subventions_a_verifier": 1,     # « Fonds secteur » : perçu sans aucune charge saisie

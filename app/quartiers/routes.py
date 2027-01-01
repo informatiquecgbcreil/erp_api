@@ -19,6 +19,9 @@ from app.services.referentiels import (
     qpv_utilises,
     villes_utilisees,
 )
+from app.services import territoire
+from app.services.instance_settings import get_or_create_instance_settings
+from app.services.senacs import qpv_a_declarer
 from app.services.villes import normaliser as normaliser_ville
 from app.services.cartographie import centre_par_defaut
 
@@ -44,7 +47,23 @@ def index():
         # refusé sans proposer d'autre chemin.
         doublons=doublons_de_quartiers(),
         villes_connues=[v["nom"] for v in villes_utilisees()],
+        qpv_a_declarer=qpv_a_declarer(),
+        sans_qpv=territoire.territoire().sans_qpv,
     )
+
+
+@bp.route("/aucun-qpv", methods=["POST"])
+@login_required
+@require_perm("quartiers:edit")
+def aucun_qpv():
+    """« Aucun quartier prioritaire chez nous », ou revenir sur cette réponse."""
+    reponse = request.form.get("reponse") == "1"
+    get_or_create_instance_settings().territoire_sans_qpv = reponse or None
+    db.session.commit()
+    territoire.oublier()
+    flash("C'est noté : aucun quartier prioritaire chez vous." if reponse
+          else "Réponse effacée : les bilans vous rappelleront de déclarer les quartiers prioritaires.", "success")
+    return redirect(url_for("quartiers.index"))
 
 
 @bp.route("/new", methods=["POST"])

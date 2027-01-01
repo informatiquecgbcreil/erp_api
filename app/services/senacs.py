@@ -108,6 +108,34 @@ def _tranche_age(age: int | None) -> str:
     return NON_RENSEIGNE
 
 
+def quartier_en_qpv(quartier, terr) -> bool:
+    """Ce quartier est-il connu comme prioritaire (champ, case, nom ou réglage) ?"""
+    from app.services.recherche_texte import sans_accent
+
+    return bool((quartier.qpv or "").strip()) or bool(quartier.is_qpv) \
+        or "qpv" in (sans_accent(quartier.nom) or "") or terr.nomme_un_qpv(quartier.nom, quartier.ville)
+
+
+#: Affiché partout où l'on remet la répartition QPV / hors QPV.
+QPV_A_DECLARER = (
+    "Aucun quartier prioritaire (QPV) n'est déclaré dans l'application : des habitants de ces "
+    "quartiers sont peut-être comptés « Hors QPV ». Vérifiez la liste des quartiers avant d'envoyer ce bilan."
+)
+
+
+def qpv_a_declarer(terr=None) -> bool:
+    """Personne n'a dit quels quartiers sont prioritaires, ni qu'il n'y en a pas.
+
+    « Hors QPV » est alors une réponse par défaut, pas une information : le
+    bilan annonçait zéro habitant de QPV à la CAF sans que rien ne prévienne.
+    """
+    from app.models import Quartier
+    from app.services.territoire import territoire
+
+    terr = terr or territoire()
+    return not terr.sans_qpv and not any(quartier_en_qpv(q, terr) for q in Quartier.query.all())
+
+
 def villes_avec_qpv(terr=None) -> set[str]:
     """Villes (sans accents, en minuscules) qui ont au moins un quartier QPV.
 
@@ -122,10 +150,7 @@ def villes_avec_qpv(terr=None) -> set[str]:
     terr = terr or territoire()
     villes = set()
     for q in Quartier.query.all():
-        nom = sans_accent(q.nom) or ""
-        est_qpv = bool((q.qpv or "").strip()) or bool(q.is_qpv) or "qpv" in nom \
-            or terr.nomme_un_qpv(q.nom, q.ville)
-        if est_qpv and (q.ville or "").strip():
+        if quartier_en_qpv(q, terr) and (q.ville or "").strip():
             villes.add((sans_accent(q.ville) or "").strip())
     return villes
 
@@ -253,6 +278,7 @@ def publics_annee(annee: int) -> dict:
         "ages": ages,
         "genres": genres,
         "quartiers": dict(sorted(quartiers.items())),
+        "qpv_a_declarer": bool(quartiers.get("Hors QPV")) and qpv_a_declarer(terr),
     }
 
 
@@ -394,6 +420,8 @@ def construire_export_senacs(annee: int):
     lignes_global.append(["Répartition par quartier", ""])
     for quartier, nombre in publics["quartiers"].items():
         lignes_global.append([f"  {quartier}", nombre])
+    if publics["qpv_a_declarer"]:
+        lignes_global.append([f"À VÉRIFIER : {QPV_A_DECLARER}", ""])
     feuille("Public global", ["Indicateur", "Valeur"], lignes_global)
 
     feuille(

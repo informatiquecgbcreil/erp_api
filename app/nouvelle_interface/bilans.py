@@ -80,6 +80,9 @@ def _caf(annee: int) -> dict:
                              f"{duree(round(b['total_heures'] * 60))}, {compter(b['nb_actifs'], 'bénévole')}." if b["total_heures"]
                              else "Aucune heure notée cette année.", "Noter des heures" if can("participants:edit") else "", url_for("main.benevolat")))
     heures = sum(a["heures_face_public"] for a in actions)
+    if qui["qpv_a_declarer"]:
+        points.insert(1, _point(False, "Les quartiers prioritaires", "Aucun n'est déclaré : vos habitants sont comptés « Hors QPV ».",
+                                "Répondre", url_for("quartiers.index") if can("quartiers:view") else ""))
     return {"points": points, "barres_titre": "Leur âge", "barres": _barres((nom, n) for nom, n in qui["ages"].items() if n),
             "chiffres": [(qui["participants_uniques"], "personnes différentes"), (duree(round(heures * 60)), "d'activité")]}
 
