@@ -141,7 +141,7 @@ def _nommer(dossiers: dict[str, dict], annee: int) -> None:
 def _bulletins(annee: int, numero: int = 0) -> dict[str, dict]:
     """Les inscriptions sans fiche : elles doivent aussi, mais n'ont pas de cotisation."""
     from app.inscriptions_annuelles.routes import _portee_globale, _restreindre_a_mon_secteur
-    from app.services.inscriptions_annuelles import etat_reglement
+    from app.services.inscriptions_annuelles import ReglementsDeLAnnee, etat_reglement
 
     if not can("inscriptions_annuelles:view") or not module_enabled("presences") or not (_portee_globale() or own_sector()):
         return {}
@@ -150,9 +150,14 @@ def _bulletins(annee: int, numero: int = 0) -> dict[str, dict]:
         InscriptionAnnuelle.statut != "annulee"))
     if numero:
         q = q.filter(InscriptionAnnuelle.id == numero)
+    bulletins = q.options(db.selectinload(InscriptionAnnuelle.membres)).all()
+    # La recherche repart à chaque pause de frappe : tarifs et versements de
+    # l'année se lisent en une fois, pas à chaque inscription. Pour une seule
+    # (un dossier qu'on ouvre), lire toute l'année coûterait plus cher.
+    lectures = ReglementsDeLAnnee(annee) if len(bulletins) > 1 else None
     dossiers = {}
-    for b in q.options(db.selectinload(InscriptionAnnuelle.membres)):
-        etat = etat_reglement(b)
+    for b in bulletins:
+        etat = etat_reglement(b, lectures)
         if etat["reste"] > 0.009 or numero:
             dossiers[f"b{b.id}"] = {
                 "cle": f"b{b.id}", "nom": b.nom_complet, "telephone": b.telephone or "", "bulletin": b, "cotisations": [],
