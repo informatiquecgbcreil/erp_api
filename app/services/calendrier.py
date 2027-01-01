@@ -263,6 +263,21 @@ def _plus_une_heure(heure: str | None) -> str | None:
         return None
 
 
+def jour_de_fin(d: date, heure_debut: str | None, heure_fin: str | None) -> date:
+    """Le lendemain quand la fin tombe après minuit (22 h – 0 h 30).
+
+    Sinon l'événement finissait avant d'avoir commencé : Google le refuse et
+    les autres agendas l'affichent mal."""
+    def minutes(heure):
+        hh, mm = heure.strip().split(":")[:2]
+        return int(hh) * 60 + int(mm)
+
+    try:
+        return d + timedelta(days=1) if minutes(heure_fin) < minutes(heure_debut) else d
+    except Exception:  # heure absente ou illisible : on n'invente pas
+        return d
+
+
 def _moins_minutes(heure: str, minutes: int) -> str | None:
     try:
         hh, mm = heure.strip().split(":")[:2]
@@ -336,7 +351,8 @@ def _evenement(lignes: list[str], *, uid: str, stamp: str, d: date,
         lignes.append(f"DTSTART;VALUE=DATE:{deb_val}")
         lignes.append(f"DTEND;VALUE=DATE:{(d + timedelta(days=1)).strftime('%Y%m%d')}")
     else:
-        fin_val, _ = _dt_local(d, heure_fin or _plus_une_heure(heure_debut))
+        heure_fin = heure_fin or _plus_une_heure(heure_debut)
+        fin_val, _ = _dt_local(jour_de_fin(d, heure_debut, heure_fin), heure_fin)
         lignes.append(f"DTSTART;TZID=Europe/Paris:{deb_val}")
         lignes.append(f"DTEND;TZID=Europe/Paris:{fin_val}")
     lignes.append(_plier(f"SUMMARY:{_echapper(titre)}"))

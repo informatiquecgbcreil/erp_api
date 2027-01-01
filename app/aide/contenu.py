@@ -2168,7 +2168,7 @@ AIDE_PAGES: dict[str, dict] = {
     },
     "activite.session_edit_schedule": {
         "titre": "Corriger la date d'une séance",
-        "resume": "Changer la date, l'heure, la salle ou le secteur d'une séance sans perdre les présences.",
+        "resume": "Changer la date, l'heure, le nombre de places, la salle ou le secteur d'une séance sans perdre les présences.",
         "etapes": [
             "Corrigez ce qui doit l'être.",
             "Écrivez la raison du changement : elle est obligatoire et reste dans l'historique de la séance.",
