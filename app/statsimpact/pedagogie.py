@@ -25,7 +25,7 @@ from app.models import (
     Objectif,
 )
 
-from app.activite.services.docx_utils import generate_participant_bilan_pdf
+from app.activite.services.docx_utils import generate_participant_bilan_pdf, message_pdf_absent
 
 
 from .engine import (
@@ -281,7 +281,17 @@ def stats_pedagogie_bilan(participant_id: int):
                 contenu = io.BytesIO(fichier.read())
             return send_file(contenu, as_attachment=True, mimetype="application/pdf",
                              download_name=f"bilan_{participant.id}.pdf")
-    flash("Impossible de générer le PDF.", "warning")
+        # Sans PDF, le bilan sort en Word plutôt que pas du tout : aucun autre
+        # bouton ne permet de l'obtenir.
+        flash(message_pdf_absent(), "warning")
+        documents = [nom for nom in os.listdir(dossier) if nom.endswith(".docx")]
+        if documents:
+            with open(os.path.join(dossier, documents[0]), "rb") as fichier:
+                contenu = io.BytesIO(fichier.read())
+            return send_file(
+                contenu, as_attachment=True, download_name=f"bilan_{participant.id}.docx",
+                mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
     return redirect(url_for("statsimpact.stats_pedagogie", participant_id=participant_id))
 
 

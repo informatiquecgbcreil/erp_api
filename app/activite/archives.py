@@ -34,6 +34,7 @@ from .services.docx_utils import (
     generate_collectif_docx_pdf,
     generate_individuel_mensuel_docx,
     finalize_individuel_mensuel_pdf,
+    message_pdf_absent,
 )
 from .services.mail_utils import send_email_with_attachment
 from app.activite.helpers import (
@@ -44,6 +45,12 @@ from app.activite.helpers import (
     _redirect_emargement_with_period,
 )
 
+
+
+def _message_document_absent(kind: str) -> str:
+    if kind == "pdf":
+        return message_pdf_absent()
+    return "La feuille n'a pas pu être fabriquée. Réessayez, et signalez-le à l'administrateur."
 
 
 # ------------------ Archives collectives ------------------
@@ -182,7 +189,7 @@ def download_collectif_archive(session_id: int, kind: str):
         direct_path = out_pdf if kind == "pdf" else out_docx
         if direct_path and os.path.exists(direct_path):
             return send_file(direct_path, as_attachment=True)
-        flash("Document introuvable : génération impossible (LibreOffice ?).", "warning")
+        flash(_message_document_absent(kind), "warning")
         return _redirect_emargement_with_period(session_id)
 
     annee = (s.date_session.year if s.date_session else utcnow().year)
@@ -212,7 +219,7 @@ def download_collectif_archive(session_id: int, kind: str):
     if path and os.path.exists(path):
         return send_file(path, as_attachment=True)
 
-    flash("Document introuvable : génération impossible (LibreOffice ?).", "warning")
+    flash(_message_document_absent(kind), "warning")
     return _redirect_emargement_with_period(session_id)
 
 
@@ -537,7 +544,7 @@ def finalize_individuel(atelier_id: int, annee: int, mois: int):
     if out_pdf and os.path.exists(out_pdf):
         return send_file(out_pdf, as_attachment=True)
     if out_docx and os.path.exists(out_docx):
-        flash("PDF non généré (LibreOffice manquant ?). Téléchargement du DOCX.", "warning")
+        flash(message_pdf_absent(), "warning")
         return send_file(out_docx, as_attachment=True)
     flash("Finalisation échouée.", "danger")
     return redirect(url_for("activite.sessions", atelier_id=atelier_id))

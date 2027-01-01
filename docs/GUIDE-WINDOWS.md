@@ -163,6 +163,19 @@ Le service fonctionne en arrière-plan avant toute ouverture de session. Les
 personnes se connectent dans leur navigateur avec un compte propre. La direction
 crée les comptes et attribue les rôles et les secteurs dans Administration.
 
+### Obtenir les feuilles et les contrats en PDF
+
+L'application fabrique les feuilles d'émargement, les bilans individuels et les
+documents de location en Word. Pour les avoir aussi en PDF, installer
+**LibreOffice** (gratuit, [fr.libreoffice.org](https://fr.libreoffice.org))
+**sur l'ordinateur serveur** ; les autres postes n'en ont pas besoin. Il n'est
+pas fourni par l'installateur de Mon Centre Social.
+
+Garder le dossier proposé (`C:\Program Files\LibreOffice`) : l'application le
+trouve seule, sans redémarrage. Sans LibreOffice, rien n'est bloqué : les
+documents sortent en Word, et un message explique pourquoi. L'impression depuis
+le navigateur (« Enregistrer au format PDF ») ne dépend pas de LibreOffice.
+
 ### Un nouveau centre : les réglages qui changent tout
 
 L'assistant de premier démarrage demande trois choses propres à votre centre :
