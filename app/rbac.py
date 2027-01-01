@@ -84,6 +84,7 @@ DEFAULT_PERMS: list[tuple[str, str]] = [
     ("participants:edit", "Créer / modifier un participant"),
     ("participants:delete", "Supprimer un participant"),
     ("participants:anonymize", "Anonymiser un participant"),
+    ("mineurs:consigne", "Lire et écrire les consignes de santé des moins de 18 ans (accueil, direction, équipe de ses ateliers)"),
     ("insertion:view", "Voir les données d’insertion"),
     ("insertion:edit", "Modifier les données d’insertion"),
     ("insertion:sensitive_view", "Voir les données sensibles d’insertion"),
@@ -250,7 +251,7 @@ ROLE_TEMPLATES: dict[str, dict[str, Iterable[str]]] = {
     # de récupération et le paramétrage du coffre-fort, non.
     "finance": {
         "perms": [p for (p, _) in DEFAULT_PERMS
-                  if not p.startswith(("rh:", "admin:", "salaires:", "recup:", "coffre:"))],
+                  if not p.startswith(("rh:", "admin:", "salaires:", "recup:", "coffre:", "mineurs:"))],
     },
 
     # Responsable secteur: "presque direction" MAIS borné au secteur (contrôlé dans les routes)
@@ -291,6 +292,7 @@ ROLE_TEMPLATES: dict[str, dict[str, Iterable[str]]] = {
 
             # Participants: vue globale, mais edit/delete bornés au secteur via _can_edit_participant
             "participants:view_all", "participants:edit", "participants:delete", "participants:anonymize",
+            "mineurs:consigne",
             "insertion:view",
 
             # Adhésions & participation (pas le barème des tarifs, réservé direction/finance)
@@ -332,7 +334,7 @@ ROLE_TEMPLATES["animateur"] = {
         "dashboard:view",
         # Pas de « participants:view_all » : un animateur voit les publics de
         # son secteur, pas l'annuaire (e-mails, téléphones) de toute la structure.
-        "participants:view", "participants:edit",
+        "participants:view", "participants:edit", "mineurs:consigne",
         "ateliers:view", "ateliers:edit",
         "emargement:view", "emargement:edit",
         "inscriptions:view", "inscriptions:edit",
@@ -358,7 +360,7 @@ ROLE_TEMPLATES["accueil"] = {
         # Toujours ni budgets/subventions/dépenses, ni salaires, ni administration.
         "scope:all_secteurs",
         "participants:view", "participants:view_all", "participants:edit",
-        "participants:edit_all",
+        "participants:edit_all", "mineurs:consigne",
         # Rattrapage des feuilles d'émargement papier : saisie, pas de suppression.
         "ateliers:view", "emargement:view", "emargement:edit",
         "inscriptions:view", "inscriptions:edit",
@@ -405,6 +407,10 @@ ROLE_LABELS: dict[str, str] = {
 # Sans cela, seules les nouvelles installations en bénéficieraient (les
 # gabarits de rôles ne sont pas réappliqués sur les rôles existants).
 PERMS_AUTO_GRANT = {
+    # « Pas d'arachide » : lu par l'accueil, la direction et ceux qui animent les
+    # ateliers de l'enfant. La comptabilité n'en a pas besoin.
+    "mineurs:consigne": ("direction", "directrice", "responsable_secteur", "coordinateur", "animateur", "accueil",
+                         "secretaire"),
     # Jusque-là, « Voir les bilans » suffisait pour réécrire les notes : ceux
     # qui rédigent gardent la main, l'accueil et l'admin technique consultent.
     "bilans:edit": ("direction", "directrice", "finance", "responsable_secteur"),
@@ -479,6 +485,7 @@ def _category_from_code(code: str) -> str:
         "emargement": "Émargement",
         "inscriptions": "Inscriptions",
         "inscriptions_annuelles": "Inscriptions annuelles",
+        "mineurs": "Participants",
         "transitions": "Transitions",
         "participants": "Participants",
         "benevolat": "Bénévolat",

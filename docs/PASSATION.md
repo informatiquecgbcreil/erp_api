@@ -946,6 +946,26 @@ Python non : le nom est introuvable, ou créé deux fois. Chercher passe par
 `filtre_mots` / `filtre_personnes`, reconnaître un nom déjà enregistré par
 `objet_du_meme_nom` (`app/services/recherche_texte.py`).
 
+### 7.16 Le dossier des moins de 18 ans
+
+Règles décidées avec le centre, tenues par `app/services/mineurs.py` et gardées
+par `tests/test_mineurs.py` :
+
+- **Santé** : une consigne (« pas d'arachide »), jamais une maladie ni un
+  document médical. Sans l'accord exprès des parents, rien ne s'enregistre.
+- **Qui la lit** : le droit `mineurs:consigne` et, sans accès à tous les
+  secteurs, seulement pour les enfants de ses ateliers. Les autres ne voient
+  même pas qu'une consigne existe. Tout nouvel écran ou export passe par
+  `peut_lire_consigne`.
+- **Un dossier incomplet prévient et ne bloque rien.** Départ non précisé :
+  « On vient le chercher ».
+- **L'année** : une ligne `dossier_mineur` par année scolaire. Les numéros
+  (`proche_mineur`) restent ; l'accord se redemande ; `nettoyer()` efface la
+  santé des années finies, chaque nuit, même quand la purge RGPD est éteinte.
+- **Âge inconnu** = adulte : on ne devine pas.
+- L'accord signé écrit aussi `participant.droit_image_statut`, que lisent
+  l'appel et les listes : une seule réponse partout.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

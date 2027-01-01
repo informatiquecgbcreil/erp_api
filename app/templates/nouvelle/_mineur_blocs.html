@@ -1,0 +1,55 @@
+{#- Ce que la fiche d'un enfant montre en plus. -#}
+{% macro bandeau(e) %}
+<section class="ni-suite ni-suite--ligne ni-urgence" aria-labelledby="ni-urgence">
+  {% if e.contacts %}{% set c = e.contacts[0] %}
+  <div><p>En cas de besoin, appelez d'abord</p><h2 id="ni-urgence">{{ c.qui }}</h2>{% if e.ensuite %}<p>{{ e.ensuite }}</p>{% endif %}
+    {% if e.reste_dit %}<p><strong>Il manque {{ e.reste_dit }}.</strong></p>{% endif %}</div>
+  <div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="tel:{{ c.appeler }}"><span class="sr-only">Appeler {{ c.nom }} : </span>{{ c.telephone }}</a>
+    {% if e.reste_dit and e.peut_modifier %}<a class="ni-bouton" href="{{ e.dossier }}">Compléter</a>{% endif %}</div>
+  {% else %}
+  <div><p>{{ e.m.Il }} a {{ e.age }}{% if e.manque | length == 3 %}, et son dossier est vide{% endif %}</p><h2 id="ni-urgence">Qui prévenir {{ e.m.sil }} se blesse&nbsp;?</h2>
+    {% if e.reste_dit %}<p>Il manque aussi {{ e.reste_dit }}. Trois minutes avec ses parents suffisent.</p>{% endif %}</div>
+  {% if e.peut_modifier %}<a class="ni-bouton ni-bouton--fort" href="{{ e.dossier }}">Compléter</a>{% endif %}
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% macro details(e) %}
+<div class="ni-deux">
+  {% if e.contacts %}
+  <section aria-labelledby="ni-proches">
+    <h2 id="ni-proches">Qui prévenir, qui vient {{ e.m.le }} chercher</h2>
+    <ul class="ni-liste">{% for c in e.contacts %}<li><div><strong>{{ c.qui }}</strong>{% if c.dit %}<br>{{ c.dit }}{% endif %}</div><a class="ni-lien" href="tel:{{ c.appeler }}">{{ c.telephone }}</a></li>{% endfor %}</ul>
+    <p><strong>{{ e.depart }}</strong> {{ e.depart_suite }}</p>
+  </section>
+  {% else %}
+  <section aria-labelledby="ni-su">
+    <h2 id="ni-su">Ce qu'on sait déjà</h2>
+    {% if e.famille %}<ul class="ni-liste">{% for c in e.famille %}<li><div><strong>{{ c.nom }}</strong><br>{{ c.telephone }}. Ce numéro sera proposé quand vous compléterez.</div>{% if c.fiche %}<a class="ni-lien" href="{{ c.fiche }}">Voir sa fiche</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    <p>{% if e.depart_su %}<strong>{{ e.depart }}</strong> {{ e.depart_suite }}{% else %}Tant que ce n'est pas précisé, l'appel affiche&nbsp;: «&nbsp;On vient {{ e.m.le }} chercher&nbsp;».{% endif %}</p>
+  </section>
+  {% endif %}
+  <div class="ni-colonne">
+    <section aria-labelledby="ni-accord">
+      <h2 id="ni-accord">L'accord des parents</h2>
+      {% if e.accord.signe %}
+      <p>{{ e.accord.phrase }}</p>
+      <ul class="ni-liste">{% for nom, dit in e.accord.lignes %}<li><div>{{ nom }}</div><strong>{{ dit }}</strong></li>{% endfor %}</ul>
+      <p class="ni-suites"><a class="ni-lien" href="{{ e.papier }}">Voir l'accord</a>{% if e.peut_modifier %} <a class="ni-lien" href="{{ e.dossier }}">Modifier</a>{% endif %}</p>
+      {% else %}
+      <p>{{ e.accord.revenu or ('Pas encore demandé pour ' ~ e.annee ~ '. ' ~ e.m.Il ~ ' peut venir quand même : l’appel le rappellera à chaque séance.') }}</p>
+      <div class="ni-gestes">{% if e.accord.revenu and e.peut_modifier %}<a class="ni-bouton" href="{{ e.dossier }}">Reporter ses réponses</a>{% else %}<a class="ni-bouton" href="{{ e.papier }}">Imprimer le papier</a>{% endif %}</div>
+      {% endif %}
+      {% for r in e.rentree %}<p>Pour {{ r.nom }} : {% if r.signe %}accord déjà signé.{% else %}accord à demander.{% endif %}{% if e.peut_modifier %} <a href="{{ r.lien }}">{{ 'Voir' if r.signe else 'Le faire signer maintenant' }}</a>{% endif %}</p>{% endfor %}
+    </section>
+    {% if e.sante %}
+    <section class="ni-savoir" aria-labelledby="ni-savoir">
+      <h2 id="ni-savoir">Ce qu'il faut savoir</h2>
+      {% if e.sante.consigne %}<p class="ni-savoir__dit">{{ e.sante.consigne }}</p>{% endif %}
+      {% if e.sante.pai %}<p>{{ e.sante.pai }}</p>{% endif %}
+      <p class="ni-discret">{{ e.sante.pied }}</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}

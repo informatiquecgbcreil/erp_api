@@ -64,7 +64,7 @@ class Domaine:
 DOMAINES = (
     Domaine("personnes", "Personnes", "Fiches, foyers, bénévoles", "les fiches des personnes",
             _mots("participants:view"), _mots("participants:edit"), _mots("quartiers:view"),
-            delicat=_mots("participants:delete participants:anonymize participants:edit_all quartiers:edit quartiers:delete "
+            delicat=_mots("mineurs:consigne participants:delete participants:anonymize participants:edit_all quartiers:edit quartiers:delete "
                           "insertion:view insertion:edit insertion:sensitive_view insertion:admin_refs insertion:export"),
             portee=_mots("participants:view_all")),
     Domaine("seances", "Séances", "Ateliers, appel, signatures", "les séances",

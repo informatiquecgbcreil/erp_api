@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
 {% import "nouvelle/_personne_blocs.html" as bloc %}
 {% import "_genre.html" as genre_nv with context %}
+{% import "nouvelle/_mineur_blocs.html" as mineur with context %}
 {% block title %}{{ f.nom }}{% endblock %}
 {% block body %}
 <div class="ni-page ni-fiche">
@@ -8,6 +9,7 @@
     <a class="ni-lien" href="{{ f.retour }}">Retour aux personnes</a>
     <h1>{{ f.nom }}</h1>
     {% if f.phrase %}<p class="ni-sous-titre">{{ f.phrase }}</p>{% endif %}
+    {% if f.enfant and f.enfant.sante %}<p><span class="ni-consigne">{{ f.enfant.sante.court }}</span></p>{% endif %}
     {{ bloc.contacts(f) }}
     {% if f.adresse %}<p>{{ f.adresse }}</p>{% endif %}
     {% if f.image_refusee %}<p><strong>{{ f.image }}.</strong></p>{% elif f.image %}<p>{{ f.image }}.</p>{% endif %}
@@ -20,6 +22,7 @@
     {% if not f.modifiable %}<p>Vous pouvez lire cette fiche, pas la modifier{% if f.secteur %} : elle est suivie par le secteur {{ f.secteur }}{% endif %}.</p>{% endif %}
   </header>
 
+  {% if f.enfant %}{{ mineur.bandeau(f.enfant) }}{% endif %}
   {% if f.completer.manque %}
   {% set m = f.completer.manque %}
   <section class="ni-suite" aria-labelledby="ni-manque">
@@ -44,6 +47,8 @@
     </details>
   </section>
   {% endif %}
+
+  {% if f.enfant %}{{ mineur.details(f.enfant) }}{% endif %}
 
   <div class="ni-deux">
     <section aria-labelledby="ni-venues">

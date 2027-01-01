@@ -284,6 +284,24 @@ def _feuilles_complementaires(wb: Workbook, participant: Participant) -> None:
                            cotisation.montant_du, cotisation.date_reference])
     _ecrire_feuille(wb, "Foyer", ["Rubrique", "Libellé", "Montant", "Date"], lignes)
 
+    # Dossier des moins de 18 ans.
+    proches = m.ProcheMineur.query.filter_by(participant_id=participant.id).order_by(m.ProcheMineur.rang).all()
+    _ecrire_feuille(wb, "Personnes à prévenir", ["Nom", "Lien", "Téléphone", "Précision", "Peut venir chercher l'enfant"],
+                    [[c.nom, c.lien, c.telephone, c.precision, "Oui" if c.vient_chercher else "Non"] for c in proches])
+    oui = {True: "Oui", False: "Non"}
+    departs = {"cherche": "On vient le chercher", "seul": "Rentre sans adulte"}
+    sante = {"rien": "Rien à signaler", "consigne": "Une consigne", "sans_reponse": "Pas de réponse"}
+    lignes = []
+    for d in m.DossierMineur.query.filter_by(participant_id=participant.id).order_by(m.DossierMineur.annee_scolaire).all():
+        signe = bool(d.accord_le)
+        lignes.append([f"{d.annee_scolaire}-{d.annee_scolaire + 1}", departs.get(d.depart, ""), d.accord_par, d.accord_le,
+                       *(oui[bool(v)] if signe else "" for v in (d.accord_activites, d.accord_sortie, d.accord_photos)),
+                       d.papier_revenu_le, sante.get(d.sante, ""), d.consigne, d.consigne_accord_le,
+                       "Oui" if d.pai else "", d.pai_lieu])
+    _ecrire_feuille(wb, "Accord des parents",
+                    ["Année", "Départ", "Accord signé par", "Le", "Activités", "Sortie à pied", "Photos", "Papier revenu le",
+                     "Santé", "Consigne", "Écrite avec l'accord des parents le", "Protocole de soins", "Rangé"], lignes)
+
     # Présence sur le bulletin d'inscription d'un proche.
     lignes = []
     for membre in m.InscriptionAnnuelleMembre.query.filter_by(participant_id=participant.id).all():
@@ -357,6 +375,10 @@ def fichiers_de_la_personne(participant: Participant) -> list[tuple[str, str]]:
         if presence.signature_path and autorise(presence.signature_path):
             fichiers.append((f"signatures/presence-{presence.id}{Path(presence.signature_path).suffix}",
                              presence.signature_path))
+    from app.models import DossierMineur
+    for d in DossierMineur.query.filter_by(participant_id=participant.id).all():
+        if d.signature_path and autorise(d.signature_path):
+            fichiers.append((f"signatures/accord-parents-{d.annee_scolaire}{Path(d.signature_path).suffix}", d.signature_path))
     return fichiers
 
 

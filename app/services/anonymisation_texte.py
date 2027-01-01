@@ -83,6 +83,7 @@ def identites_connues() -> set[str]:
         Participant,
         Partenaire,
         Preneur,
+        ProcheMineur,
         Salarie,
         User,
     )
@@ -92,7 +93,7 @@ def identites_connues() -> set[str]:
         InscriptionAnnuelle.nom, InscriptionAnnuelle.prenom,
         InscriptionAnnuelleMembre.nom, InscriptionAnnuelleMembre.prenom,
         Foyer.nom, Salarie.nom, Salarie.prenom, User.nom,
-        Partenaire.contact_nom, Preneur.nom, Preneur.contact_nom,
+        ProcheMineur.nom, Partenaire.contact_nom, Preneur.nom, Preneur.contact_nom,
     ]
     mots: set[str] = set()
     for colonne in colonnes:

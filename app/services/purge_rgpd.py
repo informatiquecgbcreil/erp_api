@@ -284,6 +284,9 @@ def anonymiser_participant(p: Participant, actor_id: int | None = None) -> None:
     p.droit_image_statut = "non_renseigne"
     p.droit_image_date = None
     p.droit_image_recueilli_par = None
+    # Qui prévenir, l'accord des parents, leur signature, la consigne de santé.
+    from app.services.mineurs import oublier
+    oublier(p.id)
 
     # Les bulletins d'inscription annuelle recopient l'identité et les
     # coordonnées : les laisser intacts reviendrait à ne rien anonymiser du

@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
 {% block title %}Feuille d'appel : {{ page.nom }}{% endblock %}
 {% macro ligne(n, g=None) %}
-<tr><td>{{ n }}</td><td class="ni-stylo__nom">{% if g %}<strong>{{ g.nom }}</strong>{% if g.sans_photo %} <span class="ni-sans-photo">Pas de photo</span>{% endif %}{% endif %}</td>
-  {% if page.telephones %}<td class="ni-stylo__tel">{{ g.telephone if g }}</td>{% endif %}
+<tr><td>{{ n }}</td><td class="ni-stylo__nom">{% if g %}<strong>{{ g.nom }}</strong>{% if g.sans_photo %} <span class="ni-sans-photo">Pas de photo</span>{% endif %}{% if g.enfant %}<br>{{ g.enfant.age }}. {{ g.enfant.part }}.{% if page.telephones %}{% if g.enfant.consigne %}<br><strong>{{ g.enfant.consigne }}</strong>{% endif %}{% if not g.enfant.sortie %}<br>Pas d'accord pour sortir à pied{% endif %}{% endif %}{% endif %}{% endif %}</td>
+  {% if page.telephones %}<td class="ni-stylo__tel">{% if g and g.enfant and g.enfant.proches %}{% for c in g.enfant.proches[:2] %}{% if not loop.first %}<br>{% endif %}{{ c.telephone }}<br><span>{{ c.nom }}{% if c.lien %}, {{ c.lien }}{% endif %}</span>{% endfor %}{% else %}{{ g.telephone if g }}{% endif %}</td>{% endif %}
   <td class="ni-stylo__case">{% if g and g.la %}<span aria-label="déjà noté présent">&#10003;</span>{% elif g and g.etat == 'absent_excuse' %}Excusé{% else %}<span class="ni-stylo__vide" aria-hidden="true"></span>{% endif %}</td><td></td></tr>
 {% endmacro %}
 {% block body %}
@@ -15,7 +15,7 @@
       {% if page.telephones %}<a class="ni-bouton" href="{{ url_for('nouvelle.appel_papier', session_id=page.id) }}">Retirer les téléphones</a>
       {% elif page.peut_telephoner %}<a class="ni-bouton" href="{{ url_for('nouvelle.appel_papier', session_id=page.id, telephones=1) }}">Ajouter les téléphones, pour une sortie</a>{% endif %}
     </div>
-    {% if page.telephones %}<p><strong>Cette feuille porte des numéros personnels :</strong> gardez-la sur vous, et détruisez-la au retour.</p>{% endif %}
+    {% if page.telephones %}<p><strong>Cette feuille porte des numéros personnels{% if page.consignes %} et des consignes de santé{% endif %} :</strong> gardez-la sur vous, et détruisez-la au retour.</p>{% endif %}
   </div>
   <div class="ni-affiche">
     <h1>{{ page.nom }}</h1>

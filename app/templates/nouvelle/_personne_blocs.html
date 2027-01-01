@@ -3,7 +3,7 @@
 <ul class="ni-contacts">
   {% if f.telephone %}<li>{% if f.appeler %}<a class="ni-lien" href="tel:{{ f.appeler }}">{{ f.telephone }}</a>{% else %}{{ f.telephone }}{% endif %}</li>{% endif %}
   {% if f.email %}<li><a class="ni-lien" href="mailto:{{ f.email }}">{{ f.email }}</a></li>{% endif %}
-  {% if not f.telephone and not f.email %}<li>Ni téléphone ni e-mail</li>{% endif %}
+  {% if not f.telephone and not f.email and not f.enfant %}<li>Ni téléphone ni e-mail</li>{% endif %}
 </ul>
 {% endmacro %}
 {% macro ateliers(f, max=99) %}

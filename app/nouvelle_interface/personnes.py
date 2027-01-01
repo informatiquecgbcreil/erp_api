@@ -23,6 +23,7 @@ from app.nouvelle_interface.accueil import _fiche_seance, _salles, _sans_casser,
 from app.nouvelle_interface.appel import MOTS_ETAT, nom_de
 from app.rbac import can
 from app.services.access_scope import own_sector, participant_allowed, participant_filter, seances_du_secteur
+from app.services.mineurs import mineur
 from app.services.poste_travail import MOIS_FR
 from app.services.presences_comptees import VENUES_REELLES, date_seance, seance_tenue, venue_reelle
 
@@ -362,9 +363,11 @@ def a_completer(p) -> dict:
     quartiers = _quartiers(p.ville) if not p.quartier_id else []
     if quartiers:
         manque.append("quartier")
-    if not p.telephone and not p.email:
+    # Pour un enfant, ces deux réponses viennent de ses parents, dans son dossier (``mineurs``).
+    enfant = mineur(p)
+    if not p.telephone and not p.email and not enfant:
         manque.append("téléphone")
-    if (p.droit_image_statut or "non_renseigne") == "non_renseigne":
+    if (p.droit_image_statut or "non_renseigne") == "non_renseigne" and not enfant:
         manque.append("droit à l'image")
     return {"manque": manque, "quartiers": quartiers}
 
@@ -419,10 +422,15 @@ def resume(p) -> dict:
 
 
 def fiche(p) -> dict:
-    return {**resume(p), "retour": _retour(), "ville": p.ville or "",
-            "image": {"accepte": "Photos et vidéos : la personne accepte", "refuse": "Photos et vidéos : la personne refuse"}.get(
+    from app.nouvelle_interface.mineurs import fiche as fiche_mineur
+
+    enfant = fiche_mineur(p)
+    # L'accord signé des parents dit déjà oui ou non pour les photos.
+    image_dite = enfant is not None and enfant["accord"]["signe"]
+    return {**resume(p), "retour": _retour(), "ville": p.ville or "", "enfant": enfant,
+            "image": "" if image_dite else {"accepte": "Photos et vidéos : la personne accepte", "refuse": "Photos et vidéos : la personne refuse"}.get(
                 p.droit_image_statut or "", ""),
-            "image_refusee": p.droit_image_statut == "refuse",
+            "image_refusee": p.droit_image_statut == "refuse" and not image_dite,
             "inscriptions": _inscriptions(p) if can("inscriptions:view") or can("emargement:view") else None,
             "choix": _sans_casser(lambda: _choix_inscription(p), None),
             "reglement": _sans_casser(lambda: _reglement(p), None), "famille": _famille(p), "suites": _suites(p)}

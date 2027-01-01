@@ -89,6 +89,8 @@ PHRASES: dict[str, tuple[str, str]] = {
     "participant.delete": (FICHES, "a supprimé {fiche}"),
     "participant.edit": (FICHES, "a modifié {fiche}"),
     "participant.famille": (FICHES, "a changé la composition d'un foyer"),
+    "mineur.dossier": (FICHES, "a complété le dossier d'un enfant, {fiche}"),
+    "mineur.papier": (FICHES, "a noté le retour du papier signé, {fiche}"),
     "participant.merge": (FICHES, "a réuni deux fiches en une seule, {fiche}"),
     "participants.export_csat": (FICHES, "a exporté des fiches pour une enquête"),
     "presence.delete": (FICHES, "a retiré une présence"),

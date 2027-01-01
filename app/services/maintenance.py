@@ -43,6 +43,13 @@ def executer(declenchement: str = "automatique (quotidien)") -> dict:
         except Exception:  # noqa: BLE001 — affiché dans Contrôle, retenté demain
             db.session.rollback()
             current_app.logger.exception("Maintenance : recopie du registre des effacements en attente")
+        try:
+            # Même purge éteinte : c'est promis aux parents, sur le papier qu'ils signent.
+            from app.services.mineurs import nettoyer
+            rapport["consignes_effacees"] = nettoyer()
+        except Exception:  # noqa: BLE001
+            db.session.rollback()
+            current_app.logger.exception("Maintenance : consignes de santé de l'année passée non effacées")
         from app.services import purge_rgpd
         if purge_rgpd.purge_auto_active():
             purge_rgpd.purge_quotidienne_si_necessaire()

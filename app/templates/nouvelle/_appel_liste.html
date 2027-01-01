@@ -13,7 +13,7 @@
     </button>
   </form>
   {#- Qui est attendu et pas encore noté : c'est cette personne qu'on appelle. Sinon, son numéro est dans « Autre cas ». -#}
-  {% if g.appeler and g.mot == 'À noter' %}<a class="ni-lien ni-gens__tel" href="tel:{{ g.appeler }}"><span class="sr-only">Appeler {{ g.nom }} : </span>{{ g.telephone }}</a>{% endif %}
+  {% if g.appeler and g.mot == 'À noter' and not (g.enfant and g.enfant.proches) %}<a class="ni-lien ni-gens__tel" href="tel:{{ g.appeler }}"><span class="sr-only">Appeler {{ g.nom }} : </span>{{ g.telephone }}</a>{% endif %}
   <details class="ni-gens__autre" id="d-{{ g.id }}">
     <summary>Autre cas<span class="sr-only"> pour {{ g.nom }}</span></summary>
     <div>
@@ -43,6 +43,17 @@
     <span class="ni-gens__etat">{{ g.mot }}</span>
   </div>
   {% endif %}
+  {% if g.enfant %}{% set e = g.enfant %}
+  <div class="ni-gens__enfant">
+    <p><span>{{ e.age }}</span> <strong>{{ e.part }}</strong>{% if e.consigne %} <span class="ni-consigne">{{ e.consigne }}</span>{% endif %}</p>
+    {% if e.manque %}<p>{{ e.manque }}{% if e.dossier %} <a class="ni-lien" href="{{ e.dossier }}">Le demander aux parents</a>{% endif %}</p>{% endif %}
+    {% if e.proches %}
+    <details class="ni-gens__prevenir" id="pr-{{ g.id }}"><summary>Prévenir<span class="sr-only"> un proche de {{ g.nom }}</span></summary>
+      <ul>{% for c in e.proches %}<li><span><strong>{{ c.nom }}</strong>{% if c.lien %}, {{ c.lien }}{% endif %}{% if loop.first %}, en premier{% endif %}{% if c.vient %}<br>Peut venir{% if c.precision %} ({{ c.precision }}){% endif %}{% elif c.precision %}<br>{{ c.precision }}{% endif %}</span><a class="ni-lien" href="tel:{{ c.appeler }}">{{ c.telephone }}</a></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
 </li>
 {% endmacro %}
 <div class="ni-compteur">
@@ -54,6 +65,7 @@
   {% if seance.peut_noter %}<a class="ni-bouton" id="ni-en-plus" href="{{ url_for('nouvelle.appel_chercher', session_id=seance.id) }}" data-ni-en-plus>Quelqu'un en plus</a>{% endif %}
 </div>
 
+{% if feuille.sortie %}<p class="ni-sortie"><strong>{{ feuille.sortie.titre }} :</strong> {{ feuille.sortie.phrase }}</p>{% endif %}
 {% if feuille.gens %}
 <section aria-label="Personnes attendues ou présentes">
   <ul class="ni-gens">{% for g in feuille.gens %}{{ personne(g) }}{% endfor %}</ul>

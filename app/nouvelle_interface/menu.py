@@ -79,6 +79,8 @@ THEMES: list[tuple[str, str, list[Page]]] = [
              PERSONNES + ("inscriptions_annuelles:view", "insertion:view", "quartiers:view"), "accueil publics"),
         Page("Inscriptions annuelles", "inscriptions_annuelles.index", ("inscriptions_annuelles:view",),
              "rentrée bulletin adhésion inscrire famille"),
+        Page("Les moins de 18 ans", "nouvelle.mineurs", ("participants:view",),
+             "enfant mineur parents autorisation accord signature urgence prévenir allergie"),
         Page("Insertion", "insertion.index", ("insertion:view",), "emploi parcours"),
         Page("Quartiers", "quartiers.index", ("quartiers:view",), "qpv ville"),
         Page("Carte des habitants", "quartiers.carte", ("quartiers:view",), "plan adresse"),
