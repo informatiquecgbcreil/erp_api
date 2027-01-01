@@ -4,13 +4,14 @@ from app.utils import spreadsheet_csv as csv
 from datetime import datetime, date, timedelta
 
 from io import BytesIO, StringIO
+from urllib.parse import urlencode
 
 from flask import Blueprint, current_app, render_template, request, redirect, url_for, flash, abort, send_file, Response
 from flask_login import login_required, current_user
 from ..rbac import require_perm, can
 
 from app.extensions import db
-from app.services.recherche_texte import filtre_mots, objet_du_meme_nom
+from app.services.recherche_texte import cles_de_tri, filtre_mots, objet_du_meme_nom
 from app.models import (
     AtelierActivite,
     Evaluation,
@@ -30,6 +31,7 @@ from app.services.presences_comptees import non_comptee, seance_tenue, venue_ree
 from app.services.quartiers import normalize_quartier_for_ville
 from app.secteurs import get_secteur_labels
 from sqlalchemy import select, exists, func
+from sqlalchemy.orm import joinedload, lazyload
 from app.utils.delete_guard import commit_delete
 from app.services.insertion import (
     CHAMPS_FICHE as CHAMPS_INSERTION,
@@ -542,7 +544,15 @@ def list_participants():
         participants_q = filtre_mots(participants_q, q, [Participant.nom, Participant.prenom,
                                                          Participant.email, Participant.telephone])
 
-    items = participants_q.order_by(Participant.nom.asc(), Participant.prenom.asc()).all()
+    participants_q = participants_q.options(
+        joinedload(Participant.foyer), joinedload(Participant.quartier), lazyload(Participant.inscriptions_annuelles),
+    ).order_by(*cles_de_tri(Participant.nom, Participant.prenom), Participant.id)
+
+    # Les liens du tableau de bord filtrent sur des regroupements calculés ici
+    # (tranche d'âge, ville nettoyée) : il faut alors lire tout le monde. Sinon,
+    # seule la page affichée est lue.
+    filtre_calcule = bool(genre_group or age_bucket_label or city_label_filter or quartier_label_filter)
+    items = participants_q.all() if filtre_calcule else []
 
     if genre_group:
         # Même date de référence que le tableau de bord qui a produit le
@@ -572,7 +582,21 @@ def list_participants():
     if quartier_label_filter:
         items = [item for item in items if _clean_quartier_label(item) == quartier_label_filter]
 
-    items = items[:1000]
+    # Auparavant la liste s'arrêtait à 1 000 personnes sans le dire, et annonçait
+    # « 1000 résultat(s) » à un centre qui en suit 3 000.
+    if filtre_calcule:
+        total, avec_email, avec_telephone = (
+            len(items), sum(1 for i in items if i.email), sum(1 for i in items if i.telephone))
+    else:
+        total, avec_email, avec_telephone = participants_q.order_by(None).with_entities(
+            db.func.count(Participant.id),
+            db.func.count(db.func.nullif(Participant.email, "")),
+            db.func.count(db.func.nullif(Participant.telephone, "")),
+        ).one()
+    pages = _pages_annuaire(total)
+    debut = (pages["page"] - 1) * pages["par_page"]
+    items = (items[debut:debut + pages["par_page"]] if filtre_calcule
+             else participants_q.offset(debut).limit(pages["par_page"]).all())
 
     dashboard_filters = {
         "active_period": bool(dashboard_active and dashboard_from and dashboard_to),
@@ -603,8 +627,39 @@ def list_participants():
         f_created_secteur=f_created_secteur,
         is_global=_is_global_role(),
         dashboard_filters=dashboard_filters,
-        pagination=None,
+        pages=pages,
+        avec_email=avec_email,
+        avec_telephone=avec_telephone,
     )
+
+
+#: Le choix le plus long sert aux actions groupées sur une grande sélection.
+TAILLES_PAGE_ANNUAIRE = (100, 300, 1000)
+
+
+def _pages_annuaire(total: int) -> dict:
+    """La page demandée, ramenée à ce qui existe, et les liens vers les autres.
+
+    Les liens reprennent toute l'adresse en cours : en oublier un filtre, c'est
+    afficher d'autres personnes à la page suivante."""
+    par_page = request.args.get("par_page", type=int)
+    if par_page not in TAILLES_PAGE_ANNUAIRE:
+        par_page = TAILLES_PAGE_ANNUAIRE[0]
+    nombre = max(1, -(-total // par_page))
+    # Une action groupée peut vider la dernière page : on reste alors sur la précédente.
+    page = min(max(1, request.args.get("page", 1, type=int) or 1), nombre)
+
+    def lien(**change):
+        args = {**request.args.to_dict(flat=False), **change}
+        return f"{url_for('participants.list_participants')}?{urlencode(args, doseq=True)}"
+
+    return {
+        "page": page, "nombre": nombre, "par_page": par_page, "total": total,
+        "de": (page - 1) * par_page + 1 if total else 0, "a": min(page * par_page, total),
+        "premiere": lien(page=1), "precedente": lien(page=page - 1),
+        "suivante": lien(page=page + 1), "derniere": lien(page=nombre),
+        "tailles": [(taille, lien(par_page=taille, page=1)) for taille in TAILLES_PAGE_ANNUAIRE],
+    }
 
 
 def _csat_gender_code(genre: str | None) -> str:
