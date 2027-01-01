@@ -68,6 +68,8 @@ class Territoire:
     quartiers_distingues: tuple[str, ...] = ()
     latitude: float | None = None
     longitude: float | None = None
+    #: Le centre a répondu « aucun quartier prioritaire chez nous ».
+    sans_qpv: bool = False
 
     @property
     def libelle_ville(self) -> str:
@@ -221,6 +223,7 @@ def depuis_reglages(reglages) -> Territoire:
         quartiers_distingues=lire_liste(reglages.territoire_quartiers_distingues),
         latitude=reglages.territoire_latitude,
         longitude=reglages.territoire_longitude,
+        sans_qpv=bool(reglages.territoire_sans_qpv),
     )
 
 

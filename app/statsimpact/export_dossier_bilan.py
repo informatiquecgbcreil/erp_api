@@ -174,6 +174,8 @@ LIBELLES_QUALITE = (
     ("personnes_genre_non_renseigne", "Personnes sans sexe renseigné"),
     ("personnes_age_inconnu", "Personnes sans âge connu"),
     ("personnes_provenance_inconnue", "Personnes sans lieu de résidence exploitable"),
+    ("personnes_hors_qpv_a_verifier",
+     "Personnes comptées hors QPV alors qu'aucun quartier prioritaire n'est déclaré dans l'application"),
     ("seances_tenues_sans_pointage", "Séances tenues sans aucun émargement"),
     ("seances_tenues_sans_lieu", "Séances tenues sans lieu renseigné"),
     ("seances_tenues_sans_duree", "Séances tenues sans horaire ni durée"),

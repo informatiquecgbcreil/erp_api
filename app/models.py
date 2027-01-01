@@ -291,6 +291,9 @@ class InstanceSettings(db.Model):
     territoire_quartiers_distingues = db.Column(db.Text, nullable=True)
     territoire_latitude = db.Column(db.Float, nullable=True)
     territoire_longitude = db.Column(db.Float, nullable=True)
+    # « Aucun quartier prioritaire chez nous » : réponse explicite du centre.
+    # NULL = pas répondu, les bilans demandent alors de déclarer les QPV.
+    territoire_sans_qpv = db.Column(db.Boolean, nullable=True)
 
     # Mode entraînement (app/services/mode_entrainement.py) : fausses données
     # pour se former. « Photo » = plus grand numéro de chaque table au moment
