@@ -4419,10 +4419,12 @@ class InscriptionAnnuelle(db.Model):
 
     participant = db.relationship(
         "Participant",
-        backref=db.backref("inscriptions_annuelles", lazy="selectin"),
+        # Lues seulement si on les demande. Chargées d'office, elles ajoutaient
+        # deux lectures à chaque écran qui affiche des personnes, pour rien.
+        backref=db.backref("inscriptions_annuelles", lazy="select"),
     )
     cotisation = db.relationship("Cotisation")
-    foyer = db.relationship("Foyer", backref=db.backref("inscriptions_annuelles", lazy="selectin"))
+    foyer = db.relationship("Foyer", backref=db.backref("inscriptions_annuelles", lazy="select"))
     ateliers = db.relationship(
         "AtelierActivite",
         secondary=inscription_annuelle_atelier,
@@ -4574,7 +4576,7 @@ class InscriptionAnnuelleMembre(db.Model):
     inscription = db.relationship("InscriptionAnnuelle", back_populates="membres")
     participant = db.relationship(
         "Participant",
-        backref=db.backref("inscriptions_annuelles_membre", lazy="selectin"),
+        backref=db.backref("inscriptions_annuelles_membre", lazy="select"),
     )
 
     def nom_effectif(self) -> str:

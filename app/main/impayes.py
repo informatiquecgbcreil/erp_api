@@ -13,7 +13,7 @@ participants et l'export e-mailing.
 from flask import render_template, request
 from flask_login import current_user, login_required
 
-from sqlalchemy.orm import joinedload, lazyload
+from sqlalchemy.orm import joinedload
 
 from app.extensions import db
 from app.main.common import bp
@@ -60,8 +60,8 @@ def _membres_des_foyers(annee: int) -> dict[int, list[Participant]]:
               .where(Cotisation.annee_scolaire == annee, Cotisation.participant_id.is_(None),
                      Cotisation.foyer_id.isnot(None)))
     membres: dict[int, list[Participant]] = {}
-    for p in (Participant.query.options(lazyload(Participant.inscriptions_annuelles))
-              .filter(Participant.foyer_id.in_(foyers)).order_by(Participant.nom.asc(), Participant.id.asc())):
+    for p in (Participant.query.filter(Participant.foyer_id.in_(foyers))
+              .order_by(Participant.nom.asc(), Participant.id.asc())):
         membres.setdefault(p.foyer_id, []).append(p)
     return membres
 
@@ -84,7 +84,7 @@ def impayes():
 
     q, regle_col = cotisations_et_reglements(annee)
     q = q.filter(Cotisation.montant_du - regle_col > 0.009)  # non soldé (tolérance centime)
-    q = q.options(joinedload(Cotisation.participant).lazyload(Participant.inscriptions_annuelles))
+    q = q.options(joinedload(Cotisation.participant))
 
     # Bornage secteur : un rôle sans vue globale ne voit que son secteur.
     if not _a_vue_globale():

@@ -14,7 +14,7 @@ from flask_login import login_required, current_user
 from app.rbac import require_perm, can, can_access_secteur
 from app.secteurs import get_secteurs_filtre
 
-from sqlalchemy.orm import joinedload, lazyload, selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.extensions import db
 from app.models import (
@@ -123,7 +123,7 @@ def _quality_add_issue(
 def _quality_scope_participants():
     if not (can("participants:view") or can("participants:view_all")):
         return []
-    q = Participant.query.options(joinedload(Participant.quartier), lazyload(Participant.inscriptions_annuelles))
+    q = Participant.query.options(joinedload(Participant.quartier))
     if not can("participants:view_all"):
         q = q.filter(Participant.created_secteur == getattr(current_user, "secteur_assigne", None))
     return q.order_by(Participant.created_at.desc()).all()
@@ -133,7 +133,7 @@ def _quality_scope_orientations():
     if not can("partenaires:view"):
         return []
     q = OrientationAccesDroit.query.options(
-        joinedload(OrientationAccesDroit.participant).lazyload(Participant.inscriptions_annuelles),
+        joinedload(OrientationAccesDroit.participant),
     ).filter(~OrientationAccesDroit.statut.in_(["resolu", "non_abouti"]))
     if not can("scope:all_secteurs"):
         q = q.filter(db.or_(
