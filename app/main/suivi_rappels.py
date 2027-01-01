@@ -12,15 +12,17 @@ from flask_login import login_required, current_user
 from app.rbac import require_perm, can
 from app.secteurs import get_secteur_labels, get_secteurs_filtre
 
+from sqlalchemy.orm import joinedload, selectinload
+
 from app.extensions import db
 from app.models import (
     Projet,
     ChargeProjet,
-    ProduitProjet,
     ProjetAction,
     ProjetJalon,
     OrientationAccesDroit,
     Subvention,
+    SubventionProjet,
     SuiviRappel,
 )
 
@@ -383,10 +385,20 @@ def suivi_rappels():
     if secteur_filter and not can("scope:all_secteurs"):
         secteur_filter = ""
 
-    projects = _suivi_projects_for_scope(secteur_filter) if can("projets:view") else []
+    # Chargé d'un bloc ce que les boucles regardent ensuite projet par projet et
+    # orientation par orientation : l'écran posait près de mille questions à la base.
+    projects = _suivi_projects_for_scope(
+        secteur_filter,
+        selectinload(Projet.charges_projet).selectinload(ChargeProjet.depenses),
+        selectinload(Projet.produits_projet),
+        selectinload(Projet.jalons),
+        selectinload(Projet.indicateurs),
+        selectinload(Projet.subventions).joinedload(SubventionProjet.subvention).selectinload(Subvention.lignes),
+    ) if can("projets:view") else []
 
     rappels = (
         _suivi_rappel_visible_query(secteur_filter)
+        .options(joinedload(SuiviRappel.user))
         .order_by(SuiviRappel.echeance.asc(), SuiviRappel.created_at.desc())
         .limit(200)
         .all()
@@ -475,7 +487,9 @@ def suivi_rappels():
                 )
 
     if can("partenaires:view"):
-        orientation_q = OrientationAccesDroit.query.filter(
+        orientation_q = OrientationAccesDroit.query.options(
+            joinedload(OrientationAccesDroit.participant), joinedload(OrientationAccesDroit.partenaire),
+        ).filter(
             ~OrientationAccesDroit.statut.in_(["resolu", "non_abouti"])
         ).filter(
             db.or_(
@@ -581,6 +595,8 @@ def suivi_rappels():
         for projet in projects:
             if indicator_count >= 80:
                 break
+            if not any(ind.is_active for ind in projet.indicateurs):
+                continue  # rien à calculer
             try:
                 indicator_rows = compute_project_indicators(projet, selected_annee=today.year)
             except Exception:
@@ -640,7 +656,7 @@ def suivi_rappels():
         for projet in projects:
             if budget_count >= 80:
                 break
-            for charge in ChargeProjet.query.filter_by(projet_id=projet.id).order_by(ChargeProjet.id.asc()).all():
+            for charge in sorted(projet.charges_projet, key=lambda c: c.id):
                 if budget_count >= 80:
                     break
                 prev = _suivi_float(charge.montant_previsionnel)
@@ -682,7 +698,7 @@ def suivi_rappels():
                     )
                     budget_count += 1
 
-            for produit in ProduitProjet.query.filter_by(projet_id=projet.id).order_by(ProduitProjet.id.asc()).all():
+            for produit in sorted(projet.produits_projet, key=lambda p: p.id):
                 if budget_count >= 80:
                     break
                 accorde = _suivi_float(produit.montant_accorde)
