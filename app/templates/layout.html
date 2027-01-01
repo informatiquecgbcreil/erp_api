@@ -1348,7 +1348,7 @@
         panel.innerHTML = `
           <div class="global-search__facets">${facetButtons}</div>
           ${metaInfo}
-          <div class="global-search__empty">${currentTerm ? 'Aucun résultat pour cette recherche.' : 'Commencez à taper pour lancer la recherche.'}</div>
+          <div class="global-search__empty"${currentTerm && payload?.query === currentTerm ? ' data-aucune-fiche' : ''}>${currentTerm ? 'Aucune fiche à ce nom.' : 'Commencez à taper pour lancer la recherche.'}</div>
         `;
         panel.classList.add("visible");
         input.setAttribute("aria-expanded", "true");
