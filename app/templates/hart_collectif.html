@@ -75,6 +75,7 @@
       {% endif %}
       <button class="btn ok" type="submit">Afficher</button>
     </form>
+    {% if stats_cmp %}<p class="muted" style="margin:10px 0 0;">Comparé à la période du {{ stats_cmp.date_from.strftime('%d/%m/%Y') }} au {{ stats_cmp.date_to.strftime('%d/%m/%Y') }}.</p>{% endif %}
   </section>
 
   <div class="kpi-grid-modern">

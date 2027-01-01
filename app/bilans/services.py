@@ -11,7 +11,8 @@ from datetime import date
 from sqlalchemy import extract
 from app.models import SessionActivite
 from app.services.acquis import NIVEAUX
-from app.services.presences_comptees import seance_tenue, venue_reelle
+from app.services.presences_comptees import date_seance, seance_tenue, venue_reelle
+from app.services.recherche_texte import sans_accent
 
 
 @dataclass
@@ -61,11 +62,13 @@ def list_exercice_years(scope) -> list[int]:
     """
     years = set()
 
-    # Années issues des sessions
+    # Années issues des sessions. La date d'un rendez-vous individuel est dans
+    # « rdv_date » : une année qui n'avait que des rendez-vous manquait au choix.
+    jour = date_seance()
     q_sessions = (
-        db.session.query(extract("year", SessionActivite.date_session).label("y"))
+        db.session.query(extract("year", jour).label("y"))
         .filter(SessionActivite.is_deleted == False)
-        .filter(SessionActivite.date_session.isnot(None))
+        .filter(jour.isnot(None))
     )
 
     if getattr(scope, "secteurs", None) is not None:
@@ -291,15 +294,22 @@ def compute_alertes(year: int, scope: BilansScope, seuil_ventiler: float = 500.0
 
 
 def list_secteurs(year: int, scope: BilansScope) -> List[str]:
-    """Liste des secteurs visibles (selon périmètre)."""
-    q = (
-        db.session.query(Subvention.secteur)
-        .filter(Subvention.annee_exercice == year)
-        .distinct()
-        .order_by(Subvention.secteur)
+    """Secteurs visibles qui ont eu, cette année-là, un financement OU des séances.
+
+    Ne lire que les subventions faisait disparaître du détail un secteur actif
+    mais non financé : le détail ne tombait plus sur le total."""
+    start, end = _year_bounds(year)
+    jour = date_seance()
+    finances = db.session.query(Subvention.secteur).filter(Subvention.annee_exercice == year)
+    actifs = db.session.query(SessionActivite.secteur).filter(
+        SessionActivite.is_deleted.is_(False), SessionActivite.statut == "realisee", seance_tenue(),
+        jour >= start, jour < end,
     )
-    q = _apply_secteur_filter(q, scope, Subvention.secteur)
-    return [s for (s,) in q.all() if s]
+    secteurs = {
+        s for q, colonne in ((finances, Subvention.secteur), (actifs, SessionActivite.secteur))
+        for (s,) in _apply_secteur_filter(q, scope, colonne).distinct() if s
+    }
+    return sorted(secteurs, key=lambda s: sans_accent(s))
 
 
 def list_subventions(year: int, scope: BilansScope) -> List[Dict[str, object]]:

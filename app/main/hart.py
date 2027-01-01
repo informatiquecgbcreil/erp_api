@@ -48,6 +48,13 @@ def _periode_depuis_requete(prefix=""):
     return date(annee, 1, 1), date(annee, 12, 31), annee
 
 
+def _un_an_plus_tot(jour: date) -> date:
+    try:
+        return jour.replace(year=jour.year - 1)
+    except ValueError:  # 29 février
+        return date(jour.year - 1, 2, 28)
+
+
 @bp.route("/hart")
 @login_required
 @require_perm("participants:view")
@@ -67,16 +74,13 @@ def hart_collectif():
     stats_cmp = None
     cmp_ctx = None
     if comparer:
-        c_from, c_to, c_annee = _periode_depuis_requete("cmp_")
-        if (c_from, c_to) == (date_from, date_to):
-            # défaut utile : même période un an plus tôt
-            try:
-                c_from = date_from.replace(year=date_from.year - 1)
-                c_to = date_to.replace(year=date_to.year - 1)
-            except ValueError:   # 29 février
-                c_from = date(date_from.year - 1, date_from.month, 1)
-                c_to = date(date_to.year - 1, date_to.month, 28)
-            c_annee = annee - 1 if annee else None
+        rempli = {cle for cle in ("from", "to", "annee") if (request.args.get("cmp_" + cle) or "").strip()}
+        c_from, c_to, _ = _periode_depuis_requete("cmp_")
+        # Rien de choisi (ou une seule des deux dates) : la même période un an
+        # plus tôt. Auparavant des champs vides valaient « cette année » : au
+        # 1er janvier, le bilan 2026 se comparait à 2027, encore vide.
+        if not ("annee" in rempli or {"from", "to"} <= rempli) or (c_from, c_to) == (date_from, date_to):
+            c_from, c_to = _un_an_plus_tot(date_from), _un_an_plus_tot(date_to)
         stats_cmp = hart_service.stats_collectives(secteur, c_from, c_to)
         cmp_ctx = hart_service.comparaison(stats, stats_cmp)
 
