@@ -4334,6 +4334,70 @@ inscription_annuelle_atelier = db.Table(
 )
 
 
+class ProcheMineur(db.Model):
+    """Qui prévenir pour un enfant, dans l'ordre, et qui peut venir le chercher.
+
+    Ces numéros restent d'une année sur l'autre, contrairement au reste du
+    dossier (``DossierMineur``) : ce sont eux qu'on cherche en urgence.
+    """
+    __tablename__ = "proche_mineur"
+
+    id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id", ondelete="CASCADE"), nullable=False, index=True)
+    rang = db.Column(db.Integer, nullable=False, default=0)
+    nom = db.Column(db.String(160), nullable=False)
+    lien = db.Column(db.String(80), nullable=True)
+    telephone = db.Column(db.String(60), nullable=False)
+    #: « le mardi », « après 18 h »…
+    precision = db.Column(db.String(120), nullable=True)
+    vient_chercher = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+
+class DossierMineur(db.Model):
+    """Ce que les parents d'un enfant ont décidé, pour UNE année scolaire.
+
+    Une ligne par année : au 1er septembre il n'y en a pas encore, donc tout
+    est à redemander, sans rien avoir à remettre à zéro. L'accord signé des
+    années passées reste, c'est une preuve ; la santé, elle, est effacée
+    (``app/services/mineurs.nettoyer``) et n'est jamais relue d'une autre année.
+    """
+    __tablename__ = "dossier_mineur"
+    __table_args__ = (db.UniqueConstraint("participant_id", "annee_scolaire", name="uq_dossier_mineur_annee"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(db.Integer, db.ForeignKey("participant.id", ondelete="CASCADE"), nullable=False, index=True)
+    #: Année de la rentrée : 2026 pour 2026-2027.
+    annee_scolaire = db.Column(db.Integer, nullable=False, index=True)
+
+    #: « cherche », « seul », ou vide : pas encore demandé.
+    depart = db.Column(db.String(20), nullable=True)
+
+    #: Les autorisations ne valent que si ``accord_le`` est rempli.
+    accord_le = db.Column(db.Date, nullable=True)
+    accord_par = db.Column(db.String(160), nullable=True)
+    accord_sur = db.Column(db.String(20), nullable=True)  # « tablette » ou « papier »
+    accord_activites = db.Column(db.Boolean, nullable=False, default=False)
+    accord_sortie = db.Column(db.Boolean, nullable=False, default=False)
+    #: Les deux parents, ou celui qui exerce seul l'autorité parentale (loi du 19 février 2024).
+    accord_photos = db.Column(db.Boolean, nullable=False, default=False)
+    signature_path = db.Column(db.String(255), nullable=True)
+    #: Le papier signé est revenu ; ses réponses sont peut-être encore à reporter.
+    papier_revenu_le = db.Column(db.Date, nullable=True)
+
+    #: « rien », « consigne », « sans_reponse », ou vide. Jamais le nom d'une
+    #: maladie : la consigne à suivre, avec l'accord exprès des parents.
+    sante = db.Column(db.String(20), nullable=True)
+    consigne = db.Column(db.String(160), nullable=True)
+    consigne_accord_le = db.Column(db.Date, nullable=True)
+    #: Un protocole de soins (PAI) existe, sur papier.
+    pai = db.Column(db.Boolean, nullable=False, default=False)
+    pai_lieu = db.Column(db.String(160), nullable=True)
+
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
+
+
 class InscriptionAnnuelle(db.Model):
     """Bulletin d'inscription annuelle (année scolaire), saisi à l'accueil.
 

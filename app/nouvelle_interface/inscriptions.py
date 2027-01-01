@@ -117,8 +117,9 @@ def page() -> dict:
     liens.append(("Ateliers demandés et bénévoles", url_for(LISTE, annee=annee, vue="complete")))
     if can("inscriptions_annuelles:export"):
         liens.append(("Exporter en Excel", url_for("inscriptions_annuelles.export", annee=annee)))
+    from app.nouvelle_interface.mineurs import onglets
     return {
-        "modes": modes(), "annee": annee, "libelle": libelle_annee_scolaire(annee), "annees": [(a, libelle_annee_scolaire(a)) for a in
+        "onglets": onglets(LISTE), "modes": modes(), "annee": annee, "libelle": libelle_annee_scolaire(annee), "annees": [(a, libelle_annee_scolaire(a)) for a in
                                                                              sorted({*moteur.annees_disponibles(), annee}, reverse=True)],
         "recherche": chercher(request.args.get("q") or "", request.args.get("filtre") or "", annee),
         "choisie": panneau(choisie) if choisie else None, "numero": numero, "synchronisee": synchronisee, "liens": liens,
@@ -259,8 +260,11 @@ def somme_recue(inscription, saisie) -> float:
 
 
 def page_faite(i) -> dict:
+    from app.nouvelle_interface.accueil import _sans_casser
+    from app.nouvelle_interface.mineurs import enfants_du_bulletin
+
     p = panneau(i)
-    return {**p, "phrase": f"{i.nom_complet}{' et sa famille' if p['membres'] else ''} : inscription enregistrée",
+    return {**p, "enfants": _sans_casser(lambda: enfants_du_bulletin(i), []) if can("participants:edit") else [], "phrase": f"{i.nom_complet}{' et sa famille' if p['membres'] else ''} : inscription enregistrée",
             "compte": ("Montant à préciser : le tarif de l'année n'est pas complet." if p["du"] <= 0 else
                        "Tout est réglé." if p["reste"] <= 0.009 else
                        f"{p['regle_dit']} payés, il reste {p['reste_dit']} à payer." if p["regle"] > 0 else f"Il reste {p['reste_dit']} à payer.")}

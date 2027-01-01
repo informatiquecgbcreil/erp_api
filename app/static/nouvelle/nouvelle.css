@@ -1202,3 +1202,78 @@ html[data-interface="nouvelle"] .ni-guide__centre .ni-choisies strong{ font-size
   html[data-interface="nouvelle"] .ni-guide .ni-suite :where(form,.ni-bouton){ width:100%; }
   html[data-interface="nouvelle"] .ni-guide__centre .ni-guide__ou{ grid-template-columns:minmax(0,1fr); }
 }
+
+/* ---------- Les moins de 18 ans ----------
+   Une consigne se lit de loin, et jamais par la couleur seule : c'est une phrase. */
+html[data-interface="nouvelle"] .ni-page .ni-consigne{ display:inline-block; width:fit-content; padding:3px 11px; border-radius:4px; background:var(--ni-alerte); color:var(--ni-carte) !important; font-size:17px; font-weight:800; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-urgence > div:first-child{ flex:1 1 320px; min-width:0; }
+html[data-interface="nouvelle"] .ni-page .ni-urgence h2{ margin:2px 0; font-size:30px !important; line-height:1.15; }
+html[data-interface="nouvelle"] .ni-page .ni-urgence .ni-bouton{ min-height:60px; font-size:20px; white-space:nowrap; }
+html[data-interface="nouvelle"] .ni-savoir{ padding:22px 24px; display:flex; flex-direction:column; gap:10px; background:var(--ni-zone); outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-page .ni-savoir :is(p,h2){ margin:0; }
+html[data-interface="nouvelle"] .ni-page .ni-savoir__dit{ font-size:21px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-page .ni-sortie{ margin:0; padding:14px 20px; font-size:19px; background:var(--ni-vif); color:var(--ni-vif-encre) !important; outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-page .ni-sortie strong{ color:inherit !important; }
+html[data-interface="nouvelle"] .ni-gens__enfant{ position:relative; padding:0 10px 12px 58px; display:flex; flex-direction:column; gap:4px; }
+html[data-interface="nouvelle"] .ni-page .ni-gens__enfant p{ margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; font-size:17px; }
+html[data-interface="nouvelle"] .ni-gens__prevenir > summary{ width:fit-content; min-height:48px; box-sizing:border-box; padding:0 20px; display:flex; align-items:center; border:2px solid var(--ni-accent); border-radius:6px; color:var(--ni-accent); font-weight:700; cursor:pointer; list-style:none; }
+html[data-interface="nouvelle"] .ni-gens__prevenir > summary::-webkit-details-marker{ display:none; }
+html[data-interface="nouvelle"] .ni-gens__prevenir > summary:hover{ text-decoration:underline; text-underline-offset:4px; }
+html[data-interface="nouvelle"] .ni-gens__prevenir ul{ list-style:none; margin:8px 0 0; padding:0 18px; background:var(--ni-page); outline:2px solid var(--ni-bord); outline-offset:-2px; }
+html[data-interface="nouvelle"] .ni-gens__prevenir li{ min-height:60px; padding:6px 0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 20px; }
+html[data-interface="nouvelle"] .ni-gens__prevenir li + li{ border-top:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-gens__prevenir .ni-lien{ font-size:21px; white-space:nowrap; }
+html[data-interface="nouvelle"] .ni-mineur form{ display:flex; flex-direction:column; gap:32px; }
+html[data-interface="nouvelle"] .ni-page .ni-mineur legend,html[data-interface="nouvelle"] .ni-mineur legend{ padding:0; font-size:26px; line-height:1.2; font-weight:800; }
+html[data-interface="nouvelle"] .ni-mineur .ni-signe legend{ font-size:19px; }
+html[data-interface="nouvelle"] .ni-page.ni-mineur .ni-groupe > *{ margin:12px 0 0; }
+html[data-interface="nouvelle"] .ni-page.ni-mineur .ni-groupe > legend{ margin:0; }
+html[data-interface="nouvelle"] .ni-mineur .ni-champs{ margin:0; }
+html[data-interface="nouvelle"] .ni-mineur .ni-choix:not(.ni-choix--lignes){ grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); max-width:860px; }
+html[data-interface="nouvelle"] .ni-proches{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:18px; }
+html[data-interface="nouvelle"] .ni-proches li{ padding-bottom:10px; border-bottom:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-page .ni-cocher{ min-height:50px; display:flex; align-items:center; gap:14px; font-size:18px; font-weight:400; cursor:pointer; }
+html[data-interface="nouvelle"] .ni-page .ni-cocher:has(input:checked){ font-weight:800; }
+html[data-interface="nouvelle"] .ni-cocher input{ flex:none; width:26px !important; height:26px; min-height:26px !important; margin:0; accent-color:var(--ni-accent); }
+html[data-interface="nouvelle"] .ni-mineur__fin{ flex-direction:row; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px 32px; }
+html[data-interface="nouvelle"] .ni-page .ni-mineur__fin p{ flex:1 1 320px; font-size:20px; font-weight:800; }
+/* Ce qui ne sert que pour une réponse n'apparaît qu'avec elle. Sans « :has », tout reste visible. */
+html[data-interface="nouvelle"] .ni-mineur form:not(:has([name="depart"][value="cherche"]:checked)) .ni-si-cherche,
+html[data-interface="nouvelle"] .ni-mineur form:not(:has([name="depart"][value="seul"]:checked)) .ni-si-seul,
+html[data-interface="nouvelle"] .ni-mineur form:has([name="depart"]:is([value="cherche"],[value="seul"]):checked) .ni-si-inconnu,
+html[data-interface="nouvelle"] .ni-mineur form:not(:has([name="sante"][value="consigne"]:checked)) .ni-si-consigne,
+html[data-interface="nouvelle"] .ni-mineur form:not(:has([name="pai"]:checked)) .ni-si-pai,
+html[data-interface="nouvelle"] .ni-mineur form:not(:has([name="signe"]:is([value="doigt"],[value="papier"]):checked)) .ni-si-signe,
+html[data-interface="nouvelle"] .ni-mineur form:not(:has([name="signe"][value="papier"]:checked)) .ni-si-papier,
+html[data-interface="nouvelle"] .ni-mineur form:not(:has([name="signe"][value="doigt"]:checked)) .ni-si-doigt{ display:none; }
+html[data-interface="nouvelle"] .ni-avancee{ flex:1 1 360px; }
+html[data-interface="nouvelle"] .ni-page .ni-avancee p{ margin:0 0 10px; font-size:20px; }
+html[data-interface="nouvelle"] .ni-avancee strong{ font-size:40px; line-height:1; }
+html[data-interface="nouvelle"] .ni-a-finir strong{ font-size:20px; }
+html[data-interface="nouvelle"] .ni-liste.ni-a-finir li > .ni-gestes{ flex:0 1 auto; align-items:center; }
+/* Le papier : une page A4, prête à remplir au stylo. */
+html[data-interface="nouvelle"] .ni-accord{ width:100%; max-width:794px; display:flex; flex-direction:column; gap:16px; font-size:16px; line-height:1.4; }
+html[data-interface="nouvelle"] .ni-page .ni-accord :is(p,h2,h3,ul){ margin:0; }
+html[data-interface="nouvelle"] .ni-accord header{ display:flex; align-items:center; gap:20px; }
+html[data-interface="nouvelle"] .ni-accord header img{ max-width:130px; max-height:70px; object-fit:contain; }
+html[data-interface="nouvelle"] .ni-page .ni-accord h2{ font-size:28px !important; }
+html[data-interface="nouvelle"] .ni-page .ni-accord h3{ font-size:18px !important; }
+html[data-interface="nouvelle"] .ni-page .ni-accord__qui{ font-size:20px; }
+html[data-interface="nouvelle"] .ni-accord ul{ padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; }
+html[data-interface="nouvelle"] .ni-page .ni-accord :is(ul,.ni-trait){ margin-top:6px; }
+html[data-interface="nouvelle"] .ni-accord li{ display:flex; gap:12px; }
+html[data-interface="nouvelle"] .ni-carre{ flex:none; width:20px; height:20px; box-sizing:border-box; margin-top:2px; display:grid; place-items:center; border:2px solid #16211F; border-radius:3px; font-weight:800; line-height:1; }
+html[data-interface="nouvelle"] .ni-trait{ min-height:32px; display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 12px; }
+html[data-interface="nouvelle"] .ni-trait b{ flex:1 1 110px; min-height:24px; border-bottom:1px solid #16211F; font-weight:600; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-accord__cadres{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+html[data-interface="nouvelle"] .ni-accord__cadres p{ min-height:92px; box-sizing:border-box; padding:8px 12px; border:1px solid #16211F; }
+html[data-interface="nouvelle"] .ni-accord__signe img{ display:block; max-width:420px; width:100%; border:1px solid #16211F; }
+html[data-interface="nouvelle"] .ni-page .ni-accord__loi{ font-size:13px; }
+html[data-interface="nouvelle"] .ni-stylo__tel span{ font-size:14px; white-space:normal; }
+@media (max-width:760px){
+  html[data-interface="nouvelle"] .ni-gens__enfant{ padding-left:10px; }
+}
+@media print{
+  html[data-interface="nouvelle"] .ni-accord{ min-height:0; gap:12px; font-size:14px; break-after:page; }
+  html[data-interface="nouvelle"] .ni-accord:last-child{ break-after:auto; }
+}

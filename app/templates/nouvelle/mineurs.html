@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% from "nouvelle/_guichet.html" import onglets %}
+{% block title %}Les moins de 18 ans{% endblock %}
+{% block body %}
+<div class="ni-page ni-mineurs">
+  <header class="ni-bloc"><h1>Les moins de 18 ans</h1>{{ onglets(page.onglets, "Inscriptions") }}{{ onglets(page.annees, "Année") }}</header>
+  {% if page.total %}
+  <section class="ni-suite--ligne ni-tete" aria-label="Où en est-on">
+    <div class="ni-avancee"><p><strong>{{ page.finis }}</strong> dossier{{ 's' if page.finis > 1 }} complet{{ 's' if page.finis > 1 }} sur {{ page.total }}, pour {{ page.libelle }}</p>
+      <span class="ni-jauge" style="--part:{{ page.part }}" aria-hidden="true"><span></span></span></div>
+    {% if page.peut_imprimer %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.mineurs_papiers', annee=page.annee) }}">{{ 'Imprimer les ' ~ page.papiers ~ ' papiers à signer' if page.papiers > 1 else 'Imprimer le papier à signer' }}</a>{% endif %}
+  </section>
+  {% if page.finis < page.total %}
+  <nav class="ni-periodes" aria-label="Que manque-t-il"><ul>{% for f in page.filtres %}<li><a href="{{ f.lien }}"{% if f.ici %} aria-current="true"{% endif %}>{{ f.nom }} ({{ f.nb }})</a></li>{% endfor %}</ul></nav>
+  {% if page.gens %}
+  <ul class="ni-liste ni-a-finir">{% for g in page.gens %}<li>
+    <div><strong><a href="{{ g.fiche }}">{{ g.nom }}</a>, {{ g.age }}</strong><br>Il manque {{ g.manque }}.{% if g.revenu %} <strong>Le papier est revenu : reportez-le.</strong>{% endif %}<br><span class="ni-discret">{{ g.quand }}</span></div>
+    <div class="ni-gestes">{% if g.appeler %}<span>{% if g.qui %}{{ g.qui }}<br>{% endif %}<a class="ni-lien" href="tel:{{ g.appeler }}"><span class="sr-only">Appeler pour {{ g.nom }} : </span>{{ g.telephone }}</a></span>{% else %}<span>Pas de numéro</span>{% endif %}
+      {% if g.dossier %}<a class="ni-bouton" href="{{ g.dossier }}">Compléter<span class="sr-only"> le dossier de {{ g.nom }}</span></a>{% endif %}</div></li>{% endfor %}</ul>
+  {% if page.encore %}<p>Et {{ page.encore }} de plus. <a class="ni-lien" href="{{ url_for('nouvelle.mineurs', annee=page.annee, manque=page.filtre or none, tout=1) }}">Tout afficher</a></p>{% endif %}
+  <p>D'abord ceux qui viennent bientôt.</p>
+  {% else %}<p>Rien ne manque de ce côté.</p>{% endif %}
+  {% else %}<p class="ni-grande-phrase">Tous les dossiers sont complets.</p>{% endif %}
+  {% else %}
+  <p class="ni-grande-phrase">Aucun enfant ni adolescent inscrit, ou venu, pour {{ page.libelle }}{% if not can('scope:all_secteurs') and not can('participants:view_all') %} dans votre secteur{% endif %}.</p>
+  {% endif %}
+  {% if page.sans_age %}<p>{{ page.sans_age }} personne{{ 's' if page.sans_age > 1 }} n'{{ 'ont' if page.sans_age > 1 else 'a' }} pas de date de naissance : s'il y a des enfants parmi elles, ils ne sont pas dans cette liste.</p>{% endif %}
+  <section class="ni-savoir" aria-labelledby="ni-rentree"><h2 id="ni-rentree">À la rentrée</h2><p>Les numéros restent. L'accord est à redemander chaque année, et les consignes de santé s'effacent le 31 août.</p></section>
+</div>
+{% endblock %}

@@ -112,7 +112,8 @@ def _habitues(s, deja: set[int]) -> list[Participant]:
             .order_by(func.lower(Participant.prenom), func.lower(Participant.nom)).limit(MAX_HABITUES).all())
 
 
-def _ligne(p, presence, venues: int, situation: dict | None, attendu: bool = True, contact: dict | None = None) -> dict:
+def _ligne(p, presence, venues: int, situation: dict | None, attendu: bool = True, contact: dict | None = None,
+           enfant: dict | None = None) -> dict:
     etat = (presence.presence_type or "present") if presence else ""
     a_confirmer = bool(presence and presence.origine in ORIGINES_A_VALIDER)
     reglement = (situation or {}).get("reglement") or {}
@@ -129,6 +130,7 @@ def _ligne(p, presence, venues: int, situation: dict | None, attendu: bool = Tru
         "telephone": (contact or {}).get("telephone", ""), "appeler": (contact or {}).get("appeler", ""),
         "image": p.droit_image_statut or "non_renseigne", "sans_photo": p.droit_image_statut == "refuse",
         "reglement": reglement.get("libelle") or "", "annee": (situation or {}).get("libelle_annee") or "",
+        "enfant": enfant,
     }
 
 
@@ -147,6 +149,7 @@ def _photos(gens: list[dict]) -> str:
 
 def feuille(s) -> dict:
     """La liste et le compteur : ce qui change à chaque appui."""
+    from app.nouvelle_interface import mineurs
     from app.nouvelle_interface.coups_de_pouce import contacts
     from app.services.emargement import situations
     from app.services.inscriptions import attendus_session
@@ -159,9 +162,11 @@ def feuille(s) -> dict:
     ids = set(personnes) | {p.id for p in habitues}
     venues, etats, joindre = _venues(s, ids), situations(s, ids), _sans_casser(lambda: contacts(ids), {})
 
+    enfants = _sans_casser(lambda: mineurs.pour_appel(s, [*personnes.values(), *habitues], _jour(s)), {})
+
     def lignes(liste, attendu=True):
         return [_ligne(p, presences.get(p.id), venues.get(p.id, 0), etats.get(p.id), attendu,
-                       joindre.get(p.id)) for p in liste]
+                       joindre.get(p.id), enfants.get(p.id)) for p in liste]
 
     gens = lignes(sorted(personnes.values(), key=lambda p: nom_de(p).lower()))
     la = sum(g["la"] for g in gens)
@@ -179,7 +184,7 @@ def feuille(s) -> dict:
     return {
         "gens": gens, "habitues": lignes(habitues, attendu=False), "la": la, "excuses": excuses, "reste": reste,
         "total": len(gens) if attendus else 0, "a_confirmer": a_confirmer, "reste_texte": reste_texte,
-        "photos": _photos(gens),
+        "photos": _photos(gens), "sortie": mineurs.sortie(s, gens) if enfants else None,
         "part_la": round(la / len(gens) * 100, 1) if gens else 0,
         "part_excuses": round(excuses / len(gens) * 100, 1) if gens else 0,
     }

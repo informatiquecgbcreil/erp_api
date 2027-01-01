@@ -404,6 +404,46 @@ AIDE_PAGES: dict[str, dict] = {
         ],
         "astuce": "Le bouton « Ancienne interface », en bas du menu, vous ramène à la présentation habituelle à tout moment.",
     },
+    "nouvelle.mineurs": {
+        "titre": "Les moins de 18 ans",
+        "resume": "Les enfants et les adolescents de l'année, et ce qui manque à leur dossier.",
+        "etapes": [
+            "« Compléter » ouvre le dossier : trois minutes avec un parent suffisent.",
+            "« Imprimer les papiers à signer » sort une feuille par enfant, déjà remplie avec ce que vous savez.",
+            "Les boutons du haut trient par ce qui manque. Les premiers de la liste sont ceux qui viennent bientôt.",
+        ],
+        "astuce": "Un dossier incomplet n'empêche jamais un enfant de venir : l'appel le rappelle, c'est tout. À la rentrée, les numéros restent, et l'accord des parents est à redemander. Dès le mois de mai, vous pouvez déjà le faire signer pour l'année suivante. Un enfant sans date de naissance n'apparaît pas ici : ajoutez-la sur sa fiche.",
+    },
+    "nouvelle.mineur_dossier": {
+        "titre": "Le dossier d'un enfant",
+        "resume": "Qui prévenir, comment il repart, et l'accord de ses parents.",
+        "etapes": [
+            "Notez les personnes à prévenir dans l'ordre : la première est celle qu'on appelle d'abord. Cochez celles qui peuvent venir chercher l'enfant.",
+            "Dites comment il repart. Sans réponse, l'appel affiche « On vient le chercher », par prudence.",
+            "Le parent signe au doigt, ou sur le papier. Choisissez « Plus tard » s'il n'est pas là : le reste s'enregistre quand même.",
+        ],
+        "astuce": "Santé : écrivez la consigne (« pas d'arachide »), jamais la maladie, et seulement si les parents l'acceptent. L'ordonnance et la fiche sanitaire restent sur papier. Cette consigne n'est lue que par l'accueil, la direction et l'équipe des ateliers de l'enfant ; elle s'efface le 31 août. Photos : il faut l'accord des deux parents, sauf si un seul exerce l'autorité parentale.",
+    },
+    "nouvelle.mineur_papier": {
+        "titre": "Le papier à faire signer",
+        "resume": "Une page par enfant, à donner aux parents.",
+        "etapes": [
+            "Imprimez. Le nom de l'enfant et les numéros déjà connus sont remplis.",
+            "Au retour, « Le papier est revenu » le note : il ne sera plus réimprimé avec les autres.",
+            "« Reporter ses réponses » ouvre le dossier. Choisissez « Sur le papier, rangé au centre », et recopiez la date.",
+        ],
+        "astuce": "Gardez le papier signé : c'est lui la preuve. Tant que ses réponses ne sont pas reportées, l'accord compte comme manquant.",
+    },
+    "nouvelle.mineurs_papiers": {
+        "titre": "Les papiers à faire signer",
+        "resume": "Tous les papiers qui manquent, un par enfant.",
+        "etapes": [
+            "Imprimez : soixante papiers au plus à la fois. Le nom de l'enfant et les numéros déjà connus sont remplis.",
+            "Au retour d'un papier, ouvrez la fiche de l'enfant puis « Imprimer le papier », et choisissez « Le papier est revenu » : il ne sera plus réimprimé avec les autres.",
+            "« Reporter ses réponses » ouvre le dossier. Choisissez « Sur le papier, rangé au centre », et recopiez la date.",
+        ],
+        "astuce": "Gardez le papier signé : c'est lui la preuve. Tant que ses réponses ne sont pas reportées, l'accord compte comme manquant.",
+    },
     "nouvelle.seances": {
         "titre": "Séances",
         "resume": "Vos séances d'aujourd'hui, les appels oubliés, les deux semaines à venir et la liste de vos ateliers.",
@@ -3003,6 +3043,35 @@ NOTICE: list[dict] = [
             ]),
             ("Les doublons", [
                 "Si une personne a été créée deux fois, la page Doublons propose la fusion : l'historique des deux fiches est réuni sur celle que vous conservez.",
+            ]),
+        ],
+    },
+    {
+        "id": "mineurs",
+        "icone": "🧒",
+        "titre": "Accueillir les moins de 18 ans",
+        "intro": "Qui prévenir, qui vient chercher l'enfant, et ce que ses parents acceptent. Ces écrans sont dans la nouvelle interface.",
+        "sections": [
+            ("Le dossier", [
+                "La fiche d'un enfant montre en grand la personne à appeler d'abord. Dessous : les autres personnes à prévenir, celles qui peuvent venir le chercher, et l'accord de ses parents.",
+                "Un dossier complet, c'est trois choses : au moins une personne à prévenir avec son téléphone, comment l'enfant repart, et l'accord signé de ses parents. Les questions de santé restent facultatives.",
+                "Il manque quelque chose ? L'enfant vient quand même. L'appel et la page « Les moins de 18 ans » le rappellent.",
+                "L'application se fie à la date de naissance. Sans elle, une personne est traitée comme un adulte : pensez à la demander.",
+            ]),
+            ("Pendant l'appel", [
+                "À côté de chaque enfant s'affiche « On vient le chercher » ou « Rentre seul ». Si personne ne l'a précisé, c'est toujours « On vient le chercher ».",
+                "« Prévenir » ouvre les numéros de ses proches, même si l'enfant est suivi par un autre secteur : c'est vous qui êtes avec lui.",
+                "Pour une sortie, la feuille au stylo « avec les téléphones » porte les numéros des parents, les consignes, et dit qui n'a pas l'accord pour sortir à pied. Gardez-la sur vous et détruisez-la au retour.",
+            ]),
+            ("La santé", [
+                "On écrit la consigne à suivre, jamais la maladie ni la religion : « pas d'arachide », « sans porc ». L'ordonnance, la fiche sanitaire et le protocole de soins (PAI) restent sur papier : l'application retient seulement où ils sont rangés.",
+                "Il faut l'accord exprès des parents. Sans la case cochée, la consigne ne s'enregistre pas.",
+                "Elle est lue par l'accueil, la direction et les personnes qui animent les ateliers de l'enfant. La comptabilité ne la voit pas. Elle s'efface toute seule après le 31 août.",
+            ]),
+            ("L'accord des parents", [
+                "Il se signe au doigt sur la tablette, ou sur un papier que l'application imprime prérempli. Il vaut jusqu'au 31 août, puis se redemande. Dès le mois de mai, il peut se signer pour l'année suivante.",
+                "Pour les photos et les vidéos, les deux parents doivent être d'accord, sauf si un seul exerce l'autorité parentale. Sinon, l'appel affiche « Pas de photo ».",
+                "Un parent peut changer d'avis : ouvrez le dossier et choisissez « Ses parents retirent leur accord ».",
             ]),
         ],
     },

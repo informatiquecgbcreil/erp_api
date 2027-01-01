@@ -7,6 +7,7 @@
     <div><h1>Inscriptions</h1>{{ guichet.annees(page, url_for('inscriptions_annuelles.index')) }}</div>
     {% if page.peut_inscrire %}<a class="ni-bouton ni-bouton--fort" href="{{ url_for('inscriptions_annuelles.nouvelle', annee=page.annee) }}">Inscrire quelqu'un</a>{% endif %}
   </header>
+  {{ guichet.onglets(page.onglets, "Inscriptions") }}
   {% if not page.synchronisee %}<p class="ni-message ni-message--erreur">Les derniers paiements et les dernières venues n'ont pas pu être relus : la liste peut avoir un peu de retard.</p>{% endif %}
   <form class="ni-quoi" method="get" action="{{ url_for('inscriptions_annuelles.index') }}" role="search" data-ni-qui="{{ url_for('nouvelle.inscriptions_chercher') }}">
     <label for="ni-qui">Prénom, nom ou téléphone</label>

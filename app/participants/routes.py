@@ -2400,6 +2400,8 @@ def _transferer_liens(keep_id, merge_ids):
     """
     deplaces, ecartes = {}, {}
     _reporter_signatures(keep_id, merge_ids)
+    from app.services.mineurs import reunir
+    reunir(keep_id, merge_ids)
     for table, colonne in _colonnes_vers_participant():
         for autres in _colonnes_uniques_avec(table, colonne):
             deja = {tuple(ligne) for ligne in db.session.execute(

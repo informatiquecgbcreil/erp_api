@@ -123,7 +123,8 @@ def papier(s, telephones: bool) -> dict:
         "id": s.id, "nom": s.atelier.nom, "gens": gens, "vides": LIGNES_VIDES, "telephones": telephones,
         "quand": ", ".join(m for m in (_majuscule(jour_en_toutes_lettres(jour)) + f" {jour.year}" if jour else "",
                                        fiche["horaire"], fiche["salle"]) if m),
-        "peut_telephoner": any(g["appeler"] for g in gens), "refus": any(g["sans_photo"] for g in gens),
+        "peut_telephoner": any(g["appeler"] or (g["enfant"] or {}).get("proches") for g in gens),
+        "consignes": any((g["enfant"] or {}).get("consigne") for g in gens), "refus": any(g["sans_photo"] for g in gens),
         "retour": url_for("activite.emargement", session_id=s.id),
     }
 

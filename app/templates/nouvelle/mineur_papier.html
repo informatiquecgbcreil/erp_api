@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% from "nouvelle/_guichet.html" import onglets %}
+{% block title %}{{ 'Le papier à faire signer' if page.seul else 'Les papiers à faire signer' }}{% endblock %}
+{% macro coche(texte, oui=false) %}<li><span class="ni-carre" aria-hidden="true">{% if oui %}&#10003;{% endif %}</span><span>{{ texte }}{% if oui %}<span class="sr-only"> : oui</span>{% endif %}</span></li>{% endmacro %}
+{% macro feuille(f) %}{% set s = f.signe %}
+<article class="ni-affiche ni-accord" aria-label="Accord des parents pour {{ f.nom }}">
+  <header>{% if ORGANIZATION_LOGO_URL %}<img src="{{ ORGANIZATION_LOGO_URL }}" alt="">{% endif %}<div><p>{{ ORGANIZATION_NAME }}</p><h2>Accord des parents, {{ f.libelle }}</h2><p class="ni-accord__qui">{{ f.nom }}{{ f.ne }}</p></div></header>
+  <div><h3>Je suis son parent, ou son responsable légal</h3>
+    <p class="ni-trait"><span>Nom et prénom</span><b>{{ s.accord_par if s }}</b>{% if not s %}<span>Téléphone</span><b></b>{% endif %}</p></div>
+  <div><h3>Je suis d'accord pour {{ f.m.quil }}</h3>
+    <ul>{{ coche('participe aux activités du centre', s and s.accord_activites) }}{{ coche('sorte à pied dans le quartier, avec l\'équipe', s and s.accord_sortie) }}{{ coche('rentre ' ~ f.m.seul ~ ' à la fin de la séance', s and f.seul) }}</ul></div>
+  <div><h3>Qui prévenir, et qui peut venir {{ f.m.le }} chercher</h3>
+    {% for c in f.lignes %}<p class="ni-trait"><span>{{ loop.index }}. Nom</span><b>{{ c.nom if c }}</b><span>Lien</span><b>{{ c.lien if c }}</b><span>Téléphone</span><b>{{ c.telephone if c }}</b></p>{% endfor %}</div>
+  {% if not s %}
+  <div><h3>Ce que l'équipe doit savoir (facultatif)</h3>
+    <p class="ni-trait"><span>À faire ou à éviter</span><b></b></p>
+    <ul>{{ coche('J\'accepte que cette consigne soit écrite dans le logiciel du centre.') }}{{ coche('Un protocole de soins existe : je le remets sur papier.') }}</ul></div>
+  {% elif f.sante %}
+  <div><h3>Ce que l'équipe doit savoir</h3><p>{{ f.sante.consigne }}{% if f.sante.consigne and f.sante.pai %}. {% endif %}{{ f.sante.pai }}</p></div>
+  {% endif %}
+  <div><h3>Photos et vidéos du centre</h3>
+    {% if s %}<p>{{ 'Oui : les deux parents sont d\'accord, ou le parent qui exerce seul l\'autorité parentale.' if s.accord_photos else 'Non.' }}</p>
+    {% else %}<ul>{{ coche('Nous sommes d\'accord tous les deux.') }}{{ coche('J\'exerce seul ou seule l\'autorité parentale, et je suis d\'accord.') }}{{ coche('Non.') }}</ul>{% endif %}</div>
+  {% if s %}
+  <div class="ni-accord__signe"><p>Signé le {{ f.signe_le }}{% if s.accord_sur == 'papier' %}, sur le papier rangé au centre{% endif %}.</p>{% if f.image %}<img src="{{ f.image }}" alt="Signature de {{ s.accord_par }}">{% endif %}</div>
+  {% else %}
+  <div class="ni-accord__cadres"><p>Premier parent<br>Date et signature</p><p>Second parent, pour les photos<br>Date et signature</p></div>
+  {% endif %}
+  <p class="ni-accord__loi">Ces informations servent à accueillir votre enfant et à vous joindre. Elles sont lues par l'équipe du centre ; la consigne de santé, seulement par l'accueil, la direction et les personnes qui animent ses ateliers, et elle est effacée le {{ f.fin }}. Vous pouvez les voir, les corriger ou retirer votre accord à tout moment, à l'accueil.</p>
+</article>
+{% endmacro %}
+{% block body %}
+<div class="ni-page ni-papiers">
+  <div class="ni-bloc no-print">
+    <a class="ni-lien" href="{{ page.retour }}">{{ page.retour_nom }}</a>
+    {% if page.seul %}
+    <h1>{{ 'L’accord signé' if page.signe else 'Le papier à faire signer' }}</h1>
+    {% if not page.signe %}<p class="ni-sous-titre">Une page recto. Ce que vous savez déjà est rempli.</p>{% endif %}
+    {{ onglets(page.annees, "Pour quelle année") }}
+    {% else %}
+    <h1>Les papiers à faire signer</h1>
+    <p class="ni-sous-titre">{% if page.papiers %}{{ page.papiers | length }} papier{{ 's' if page.papiers | length > 1 }}, un par enfant. Ce que vous savez déjà est rempli.{% else %}Aucun papier à imprimer.{% endif %}</p>
+    {% if page.encore %}<p>Il en reste {{ page.encore }} : ils viendront au prochain tirage, quand ceux-ci seront revenus.</p>{% endif %}
+    {% endif %}
+    <div class="ni-gestes">
+      {% if page.papiers %}<button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer</button>{% endif %}
+      {% if page.seul and page.peut_modifier and not page.signe %}<a class="ni-bouton" href="{{ page.dossier }}">Signer sur la tablette</a>{% endif %}
+    </div>
+    {% if page.seul and page.peut_modifier and not page.signe %}
+    <form class="ni-bloc ni-bloc--trait" method="post" action="{{ url_for('nouvelle.mineur_papier_revenu', participant_id=page.id, annee=page.annee) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>Une fois signé</h2>
+      {% if page.revenu %}<p><strong>{{ page.revenu }}</strong> Rangez-le au centre, et reportez ses réponses.</p>
+      <div class="ni-gestes"><a class="ni-bouton" href="{{ page.dossier }}">Reporter ses réponses</a><button class="ni-lien" type="submit" name="geste" value="annuler">Il n'est pas revenu</button></div>
+      {% else %}<p>Reportez les réponses dans son dossier, et rangez le papier au centre.</p>
+      <div class="ni-gestes"><button class="ni-bouton" type="submit" name="geste" value="revenu">Le papier est revenu</button><a class="ni-bouton" href="{{ page.dossier }}">Reporter ses réponses</a></div>{% endif %}
+    </form>
+    {% endif %}
+  </div>
+  {% for f in page.papiers %}{{ feuille(f) }}{% endfor %}
+</div>
+{% endblock %}

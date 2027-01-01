@@ -24,6 +24,7 @@ from app.models import (
     BenevoleHeures,
     Cotisation,
     DefiTransition,
+    DossierMineur,
     Evaluation,
     HartEvaluation,
     InscriptionActivite,
@@ -41,6 +42,7 @@ from app.models import (
     PortailAttempt,
     PresenceActivite,
     PresenceMaterielConsommation,
+    ProcheMineur,
     QuestionResponse,
     QuestionnaireResponseGroup,
 )
@@ -64,6 +66,8 @@ INVENTAIRE = [
     ("insertion_positionnements", "positionnements d'insertion", ParticipantInsertionPositionnement),
     ("insertion_certifications", "certifications d'insertion", ParticipantInsertionCertification),
     ("inscriptions_annuelles", "bulletins d'inscription annuelle", InscriptionAnnuelle),
+    ("dossiers_mineur", "accords des parents", DossierMineur),
+    ("proches_mineur", "personnes à prévenir", ProcheMineur),
 ]
 
 

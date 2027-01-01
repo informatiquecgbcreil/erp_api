@@ -1,0 +1,98 @@
+{% extends "layout.html" %}
+{% from "nouvelle/_guichet.html" import onglets %}
+{% block title %}Le dossier {{ page.m.de }}{% endblock %}
+{% macro proche(c, n) %}
+<li data-ni-proche>
+  <div class="ni-champs">
+    <label><span data-ni-rang>{{ 'En premier' if n == 0 else 'Ensuite' if n == 1 else 'Et encore' }}</span><input name="proche_nom" maxlength="160" autocomplete="off" placeholder="Prénom et nom" value="{{ c.nom }}"></label>
+    <label>Son lien avec {{ page.m.prenom }}<input name="proche_lien" maxlength="80" autocomplete="off" placeholder="sa mère, son oncle…" value="{{ c.lien }}"></label>
+    <label>Téléphone<input type="tel" name="proche_telephone" maxlength="60" autocomplete="off" value="{{ c.telephone }}"></label>
+    <label>Une précision ? (facultatif)<input name="proche_precision" maxlength="120" autocomplete="off" placeholder="le mardi, après 18 h…" value="{{ c.precision }}"></label>
+  </div>
+  <label class="ni-cocher"><input type="checkbox" name="proche_vient" value="{{ n }}"{% if c.vient %} checked{% endif %}> Peut venir {{ page.m.le }} chercher</label>
+</li>
+{% endmacro %}
+{% block body %}
+{% set v = page.v %}
+<div class="ni-page ni-mineur">
+  <header class="ni-bloc">
+    <a class="ni-lien" href="{{ page.retour }}">Retour à la fiche</a>
+    <h1>Le dossier {{ page.m.de }}</h1>
+    <p class="ni-sous-titre">Avec son parent, trois minutes. Ce que vous n'avez pas peut attendre.</p>
+    {{ onglets(page.annees, "Pour quelle année") }}
+  </header>
+  <p class="ni-message ni-message--erreur ni-reste" role="alert" id="ni-probleme" tabindex="-1" data-ni-probleme{% if not page.probleme %} hidden{% endif %}>{{ page.probleme }}</p>
+
+  <form method="post" action="{{ url_for('nouvelle.mineur_dossier', participant_id=page.id, annee=page.annee) }}" data-ni-mineur data-il="{{ page.m.il }}" data-le="{{ page.m.le }}" data-seul="{{ page.m.seul }}" data-maxi="{{ page.maxi }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-prevenir">
+      <div><h2 id="ni-prevenir">Qui prévenir&nbsp;?</h2><p>Dans l'ordre : on appelle la première personne d'abord.</p></div>
+      {% if page.proposes %}<p>Le numéro connu de sa famille est déjà proposé. Vérifiez-le avec le parent.</p>{% endif %}
+      <ol class="ni-proches" data-ni-proches>{% for c in page.proches %}{{ proche(c, loop.index0) }}{% endfor %}</ol>
+      {% if page.proches | length < page.maxi %}<p><button class="ni-bouton" type="submit" name="ajouter" value="1" data-ni-ajouter-proche>Ajouter une personne</button></p>{% endif %}
+    </section>
+
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-depart">
+      <fieldset class="ni-groupe"><legend id="ni-depart">Comment repart-{{ page.m.il }}&nbsp;?</legend>
+        <p>Cela s'affiche à l'appel, à côté de son nom.{% if page.avant %} L'an dernier : {{ page.avant | lower }}.{% endif %}</p>
+        <div class="ni-choix">{% for cle, nom in page.departs %}<label><input type="radio" name="depart" value="{{ cle }}"{% if v.depart == cle %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div>
+        <p class="ni-si-cherche">Les personnes cochées plus haut, et personne d'autre sans un appel.</p>
+        <p class="ni-si-seul">{{ page.m.Il }} part à la fin de la séance : ses parents l'ont décidé.</p>
+        <p class="ni-si-inconnu">L'appel affichera «&nbsp;On vient {{ page.m.le }} chercher&nbsp;», par prudence.</p>
+      </fieldset>
+    </section>
+
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-sante">
+      <fieldset class="ni-groupe"><legend id="ni-sante">Faut-il savoir quelque chose&nbsp;?</legend>
+      {% if page.peut_sante %}
+        <p>Une allergie, un aliment à éviter, une consigne. Les parents ne sont pas obligés de répondre.</p>
+        <div class="ni-choix">{% for cle, nom in page.santes %}<label><input type="radio" name="sante" value="{{ cle }}"{% if v.sante == cle %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div>
+        <div class="ni-savoir ni-si-consigne">
+          <div class="ni-champs"><label>Ce qu'il faut faire, ou éviter<input name="consigne" maxlength="160" autocomplete="off" placeholder="Pas d'arachide" value="{{ v.consigne }}"></label></div>
+          <p>Écrivez la consigne, jamais le nom d'une maladie ni une religion : «&nbsp;pas d'arachide&nbsp;», «&nbsp;sans porc&nbsp;». L'ordonnance et la fiche sanitaire restent sur papier.</p>
+          <label class="ni-cocher"><input type="checkbox" name="consigne_accord" value="1"{% if v.consigne_accord %} checked{% endif %}> Ses parents acceptent que ce soit écrit ici</label>
+          <label class="ni-cocher"><input type="checkbox" name="pai" value="1"{% if v.pai %} checked{% endif %}> Un protocole de soins (PAI) existe</label>
+          <div class="ni-champs ni-si-pai"><label>Où est rangé le dossier papier&nbsp;?<input name="pai_lieu" maxlength="160" autocomplete="off" placeholder="Armoire de l'accueil" value="{{ v.pai_lieu }}"></label></div>
+          <p class="ni-discret">Lu par l'accueil, la direction et les personnes qui animent ses ateliers. Effacé le {{ page.fin }}.</p>
+        </div>
+      {% else %}
+        <p>Cette partie se remplit avec l'accueil, la direction ou l'équipe de ses ateliers.</p>
+      {% endif %}
+      </fieldset>
+    </section>
+
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-accord">
+      <div><h2 id="ni-accord">L'accord des parents</h2><p>Pour l'année {{ page.libelle }}, jusqu'au {{ page.fin }}.</p></div>
+      <div class="ni-deux">
+        <div class="ni-accords">
+          <label class="ni-cocher"><input type="checkbox" name="activites" value="1"{% if v.activites %} checked{% endif %}> {{ page.m.Il }} peut participer aux activités</label>
+          <label class="ni-cocher"><input type="checkbox" name="sortie" value="1"{% if v.sortie %} checked{% endif %}> {{ page.m.Il }} peut sortir à pied dans le quartier, avec l'équipe</label>
+          <label class="ni-cocher"><input type="checkbox" name="photos" value="1"{% if v.photos %} checked{% endif %}> Photos et vidéos : les deux parents sont d'accord</label>
+          <p class="ni-discret">Un seul exerce l'autorité parentale&nbsp;? Son accord suffit.</p>
+        </div>
+        <fieldset class="ni-groupe ni-signe"><legend>Comment est-ce signé&nbsp;?</legend>
+          {% if page.signature %}<p>{{ page.signature }}.</p>{% endif %}
+          <div class="ni-choix ni-choix--lignes">
+            {% if page.signature %}<label><input type="radio" name="signe" value="garder"{% if v.signe == 'garder' %} checked{% endif %}>Garder cet accord</label>{% endif %}
+            <label><input type="radio" name="signe" value="doigt"{% if v.signe == 'doigt' %} checked{% endif %}>Au doigt, ici</label>
+            <label><input type="radio" name="signe" value="papier"{% if v.signe == 'papier' %} checked{% endif %}>Sur le papier, rangé au centre</label>
+            {% if page.signature %}<label><input type="radio" name="signe" value="retire"{% if v.signe == 'retire' %} checked{% endif %}>Ses parents retirent leur accord</label>
+            {% else %}<label><input type="radio" name="signe" value=""{% if not v.signe %} checked{% endif %}>Plus tard</label>{% endif %}
+          </div>
+          <div class="ni-champs ni-si-signe"><label>Qui signe&nbsp;?<input name="accord_par" maxlength="160" autocomplete="off" value="{{ v.accord_par }}" data-ni-signataire></label></div>
+          <div class="ni-champs ni-si-papier"><label>Date écrite sur le papier<input type="date" name="accord_le" max="{{ page.aujourdhui }}" value="{{ v.accord_le }}"></label></div>
+          <div class="ni-signature ni-si-doigt" data-signature role="group" aria-label="Signature du parent"><p>Le parent signe dans le cadre.</p>
+            <canvas height="150" aria-label="Cadre de signature, au doigt ou à la souris"></canvas><input type="hidden" name="signature_data" data-signature-input>
+            <p class="ni-signature__pied"><button class="ni-lien" type="button" data-signature-clear>Effacer</button></p></div>
+          <p><a class="ni-lien" href="{{ page.papier }}">Plutôt imprimer le papier</a></p>
+        </fieldset>
+      </div>
+    </section>
+
+    <div class="ni-savoir ni-mineur__fin"><p role="status" data-ni-resume></p>
+      <button class="ni-bouton ni-bouton--fort" type="submit">Enregistrer</button></div>
+  </form>
+</div>
+<script src="{{ url_for('static', filename='js/signature-rh.js') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/mineur.js', v='20270123') }}" defer></script>
+{% endblock %}
