@@ -139,6 +139,7 @@ html[data-interface="nouvelle"] .ni-choix--deux{ grid-template-columns:repeat(2,
 html[data-interface="nouvelle"] .ni-choix label{
   position:relative; min-height:52px; box-sizing:border-box; padding:8px 10px; display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:2px;
   border:2px solid var(--ni-accent); border-radius:6px; line-height:1.25; font-size:17px; font-weight:600; text-align:center; cursor:pointer; color:var(--ni-encre);
+  overflow-wrap:anywhere; /* un très long mot, en très grand sur un téléphone, sortait de sa case */
 }
 html[data-interface="nouvelle"] .ni-choix input{ position:absolute; inset:0; width:100% !important; height:100%; margin:0; opacity:0; cursor:pointer; }
 html[data-interface="nouvelle"] .ni-choix label:has(input:checked){ background:var(--ni-vif-btn); color:var(--ni-vif-btn-encre); border-color:var(--ni-vif-btn); }
