@@ -13,6 +13,8 @@ participants et l'export e-mailing.
 from flask import render_template, request
 from flask_login import current_user, login_required
 
+from sqlalchemy.orm import joinedload, lazyload
+
 from app.extensions import db
 from app.main.common import bp
 from app.models import Cotisation, Paiement, Participant
@@ -49,6 +51,21 @@ def cotisations_et_reglements(annee: int):
     return q, regle_col
 
 
+def _membres_des_foyers(annee: int) -> dict[int, list[Participant]]:
+    """{foyer: ses membres, par ordre alphabétique} pour les adhésions familiales de l'année.
+
+    Lus d'un bloc : une question par famille et par page coûtait 3 à 4
+    secondes d'attente avec 600 foyers."""
+    foyers = (db.select(Cotisation.foyer_id)
+              .where(Cotisation.annee_scolaire == annee, Cotisation.participant_id.is_(None),
+                     Cotisation.foyer_id.isnot(None)))
+    membres: dict[int, list[Participant]] = {}
+    for p in (Participant.query.options(lazyload(Participant.inscriptions_annuelles))
+              .filter(Participant.foyer_id.in_(foyers)).order_by(Participant.nom.asc(), Participant.id.asc())):
+        membres.setdefault(p.foyer_id, []).append(p)
+    return membres
+
+
 @bp.route("/impayes")
 @login_required
 @require_perm("cotisations:view")
@@ -67,6 +84,7 @@ def impayes():
 
     q, regle_col = cotisations_et_reglements(annee)
     q = q.filter(Cotisation.montant_du - regle_col > 0.009)  # non soldé (tolérance centime)
+    q = q.options(joinedload(Cotisation.participant).lazyload(Participant.inscriptions_annuelles))
 
     # Bornage secteur : un rôle sans vue globale ne voit que son secteur.
     if not _a_vue_globale():
@@ -78,6 +96,7 @@ def impayes():
                                    peut_choisir_secteur=False, sans_secteur=True)
         secteur_filtre = sec
 
+    familles = _membres_des_foyers(annee)
     lignes = []
     total = 0.0
     for cot, regle in q.all():
@@ -85,18 +104,14 @@ def impayes():
         if cot.participant_id:
             personne = cot.participant
         else:
-            personne = (Participant.query.filter(Participant.foyer_id == cot.foyer_id)
-                        .order_by(Participant.nom.asc()).first())
+            personne = next(iter(familles.get(cot.foyer_id, ())), None)
         if personne is None:
             continue
         secteur_ligne = personne.created_secteur or "—"
         if secteur_filtre:
             # Pour un foyer, on regarde tous ses membres.
             if cot.foyer_id and not cot.participant_id:
-                membres_secteurs = {
-                    (m.created_secteur or "").strip()
-                    for m in Participant.query.filter(Participant.foyer_id == cot.foyer_id).all()
-                }
+                membres_secteurs = {(m.created_secteur or "").strip() for m in familles[cot.foyer_id]}
                 if secteur_filtre not in membres_secteurs:
                     continue
             elif (personne.created_secteur or "").strip() != secteur_filtre:

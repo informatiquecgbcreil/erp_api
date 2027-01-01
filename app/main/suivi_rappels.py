@@ -242,8 +242,8 @@ def _suivi_sort_key(item: dict):
     )
 
 
-def _suivi_projects_for_scope(secteur_filter: str | None = None) -> list[Projet]:
-    q = Projet.query
+def _suivi_projects_for_scope(secteur_filter: str | None = None, *precharger) -> list[Projet]:
+    q = Projet.query.options(*precharger)
     if not can("scope:all_secteurs"):
         q = q.filter(Projet.secteur == getattr(current_user, "secteur_assigne", None))
     elif secteur_filter:
