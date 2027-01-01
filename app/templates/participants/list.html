@@ -6,12 +6,42 @@
   {# Dans la nouvelle interface, cette page est « la liste complète » : ses propres liens y restent. #}
   {% set vue_complete = 'complete' if NI else none %}
   {% set has_filters = q or f_ville or f_quartier_id or f_genre or f_type_public or f_presence or f_naissance or f_created_secteur %}
-  {% set ns = namespace(mail=0, phone=0, visits=0) %}
+  {% set ns = namespace(visits=0) %}
   {% for item in items %}
-    {% if item.email %}{% set ns.mail = ns.mail + 1 %}{% endif %}
-    {% if item.telephone %}{% set ns.phone = ns.phone + 1 %}{% endif %}
     {% if item._presence_count is defined and item._presence_count %}{% set ns.visits = ns.visits + 1 %}{% endif %}
   {% endfor %}
+  {# Pas de .toolbar-line ici : elle empile les boutons sur un téléphone, et la liste disparaît sous l'écran. #}
+  <style>
+    .annuaire-pages, .annuaire-pages__groupe{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+    .annuaire-pages{justify-content:space-between; gap:10px 16px; margin:8px 0;}
+  </style>
+  {% macro navigation(place="en bas") %}
+  {% if pages.total > pages.tailles[0][0] %}
+  <nav class="annuaire-pages" aria-label="Pages de la liste, {{ place }}">
+    <span class="muted">Personnes {{ pages.de }} à {{ pages.a }} sur {{ pages.total }}, par ordre alphabétique</span>
+    <span class="annuaire-pages__groupe">
+      {% if pages.page > 1 %}
+      <a class="btn" href="{{ pages.premiere }}" aria-label="Première page">« Début</a>
+      <a class="btn" href="{{ pages.precedente }}">← Page précédente</a>
+      {% endif %}
+      {% if pages.nombre > 1 %}<span class="context-pill">Page {{ pages.page }} sur {{ pages.nombre }}</span>{% endif %}
+      {% if pages.page < pages.nombre %}
+      <a class="btn" href="{{ pages.suivante }}">Page suivante →</a>
+      <a class="btn" href="{{ pages.derniere }}" aria-label="Dernière page">Fin »</a>
+      {% endif %}
+    </span>
+    <span class="annuaire-pages__groupe">
+      <span class="muted">Par page :</span>
+      {% for taille, adresse in pages.tailles %}
+      {% if taille == pages.par_page %}<strong aria-current="true">{{ taille }}</strong>{% else %}<a class="pill" href="{{ adresse }}" aria-label="Afficher {{ taille }} personnes par page">{{ taille }}</a>{% endif %}
+      {% endfor %}
+    </span>
+  </nav>
+  {% if pages.nombre > 1 and place == "en haut" %}
+  <p class="muted" style="margin:4px 0 8px;">Les cases cochées et le tri par colonne ne concernent que la page affichée. Pour une action sur beaucoup de personnes, affichez-en davantage par page.</p>
+  {% endif %}
+  {% endif %}
+  {% endmacro %}
   <div class="page-header">
     <div class="page-title-wrap">
       <h1 class="page-title">Participants</h1>
@@ -41,9 +71,9 @@
     <summary>Voir le résumé rapide</summary>
     <div class="details-body">
   <div class="page-kpis">
-    <div class="metric-card"><div class="metric-label">Résultats affichés</div><div class="metric-value">{{ pagination.total if pagination else items|length }}</div><div class="metric-help">Périmètre filtré</div></div>
-    <div class="metric-card"><div class="metric-label">Avec e-mail</div><div class="metric-value">{{ ns.mail }}</div><div class="metric-help">Contact numérique</div></div>
-    <div class="metric-card"><div class="metric-label">Avec téléphone</div><div class="metric-value">{{ ns.phone }}</div><div class="metric-help">Contact direct</div></div>
+    <div class="metric-card"><div class="metric-label">Personnes trouvées</div><div class="metric-value">{{ pages.total }}</div><div class="metric-help">Périmètre filtré</div></div>
+    <div class="metric-card"><div class="metric-label">Avec e-mail</div><div class="metric-value">{{ avec_email }}</div><div class="metric-help">Contact numérique</div></div>
+    <div class="metric-card"><div class="metric-label">Avec téléphone</div><div class="metric-value">{{ avec_telephone }}</div><div class="metric-help">Contact direct</div></div>
     <div class="metric-card"><div class="metric-label">Avec historique</div><div class="metric-value">{{ ns.visits }}</div><div class="metric-help">Présence repérée</div></div>
   </div>
     </div>
@@ -74,12 +104,13 @@
     <div class="table-toolbar">
       <h2 class="section-title" style="margin:0">Retrouver une personne</h2>
       <div class="inline-actions">
-        <span class="context-pill">{{ pagination.total if pagination else items|length }} résultat(s)</span>
+        <span class="context-pill">{{ pages.total }} résultat(s)</span>
       </div>
     </div>
     {{ ux.helper('Commencez par un nom, un prénom, un e-mail ou un téléphone. Ouvrez ensuite les filtres seulement si vous voulez affiner la recherche.') }}
     <form method="get" action="{{ url_for('participants.list_participants') }}" class="stack" data-filter-summary="true">
       {% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
+      {% if pages.par_page != pages.tailles[0][0] %}<input type="hidden" name="par_page" value="{{ pages.par_page }}">{% endif %}
       <div class="inline-actions stretch-input" style="align-items:flex-end; gap:10px; flex-wrap:wrap;">
         <div class="field-stack grow-2" style="min-width:280px;">
           <label for="annuaire-q">Recherche</label>
@@ -195,11 +226,12 @@
       </div>
       {% endif %}
     </div>
+    {{ navigation("en haut") }}
     <div class="tablewrap clean">
       <table class="js-sortable">
         <thead>
           <tr>
-            <th style="width:34px;"><input type="checkbox" id="bulk-all" title="Tout cocher / décocher" aria-label="Tout cocher"></th>
+            <th style="width:34px;"><input type="checkbox" id="bulk-all" title="Cocher ou décocher toutes les personnes de cette page" aria-label="Cocher toute la page"></th>
             <th>Nom</th><th>Coordonnées</th><th>Naissance</th><th>Ville / quartier</th><th>Public</th><th>Présences</th><th style="width:220px">Actions</th>
           </tr>
         </thead>
@@ -279,13 +311,7 @@
     </div>
   </div>
 
-  {% if pagination and pagination.pages > 1 %}
-  <div class="toolbar-line">
-    {% if pagination.has_prev %}<a class="btn" href="{{ url_for('participants.list_participants', page=pagination.prev_num, q=q, ville=f_ville, quartier_id=f_quartier_id, genre=f_genre, type_public=f_type_public, presence=f_presence, scope=scope, created_secteur=f_created_secteur) }}">← Précédent</a>{% endif %}
-    <span class="context-pill">Page {{ pagination.page }} / {{ pagination.pages }}</span>
-    {% if pagination.has_next %}<a class="btn" href="{{ url_for('participants.list_participants', page=pagination.next_num, q=q, ville=f_ville, quartier_id=f_quartier_id, genre=f_genre, type_public=f_type_public, presence=f_presence, scope=scope, created_secteur=f_created_secteur) }}">Suivant →</a>{% endif %}
-  </div>
-  {% endif %}
+  {{ navigation() }}
 </div>
 
 <script>

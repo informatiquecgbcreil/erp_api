@@ -54,8 +54,9 @@ def test_responsable_secteur_trouve_les_participants_d_un_autre_secteur(app):
     client = _client(app, email=f"insertion-{tag}@ex.org",
                      secteur="Insertion Sociale et Professionnelle")
 
-    # La liste des participants la montre déjà…
-    liste = client.get("/participants/", follow_redirects=True).get_data(as_text=True)
+    # La liste des participants la montre déjà (elle est découpée en pages :
+    # on la restreint au secteur de cette personne)…
+    liste = client.get(f"/participants/?created_secteur=Autre{tag}", follow_redirects=True).get_data(as_text=True)
     assert nom in liste
 
     # … la recherche doit la trouver aussi.

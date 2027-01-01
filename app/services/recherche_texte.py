@@ -234,6 +234,16 @@ def normaliser_saisie(mot: str, sans_accents: bool = True) -> str:
     return sans_apostrophe(sans_accent(mot) if sans_accents else mot.lower().translate(_LIGATURES))
 
 
+def cles_de_tri(*colonnes) -> list:
+    """De quoi classer des noms comme dans un annuaire : « Éloi » avec les E.
+
+    Selon le réglage de la base, un tri ordinaire range les majuscules
+    accentuées après le Z : dans une liste découpée en pages, ces personnes
+    se retrouvent à la dernière, où personne ne va les chercher."""
+    colonne, _sans_accents = _normaliseur()
+    return [colonne(c).asc() for c in colonnes]
+
+
 def filtre_mots(query, texte, colonnes, *, moteur=None, max_mots: int = 4):
     """Chaque mot tapé doit apparaître dans l'une des colonnes, sans tenir
     compte des accents, des majuscules, des apostrophes, des ligatures ni de
