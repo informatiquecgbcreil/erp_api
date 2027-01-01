@@ -303,6 +303,14 @@ def _remplissage(activite: dict) -> str:
     return f"{taux}%"
 
 
+def _vers_une_annee_connue(demandee: int, years: list[int]):
+    """Montrer une autre année sans le dire, c'est risquer de la recopier dans un dossier."""
+    cette_annee = datetime.date.today().year
+    annee = cette_annee if cette_annee in years else years[0]
+    flash(f"Aucune séance ni aucun financement en {demandee} : voici l'année {annee}.", "warning")
+    return redirect(url_for("bilans.bilans_lourds", year=annee))
+
+
 @bp.route("/bilans/lourds", methods=["GET", "POST"])
 @login_required
 @require_perm("bilans:view")
@@ -316,9 +324,8 @@ def bilans_lourds():
     except (TypeError, ValueError, IndexError):
         year = years[0]
 
-    # Au lieu d'un 403, on redirige vers une année valide
     if year not in years:
-        return redirect(url_for("bilans.bilans_lourds", year=years[0]))
+        return _vers_une_annee_connue(year, years)
 
     if request.method == "POST":
         if not can("bilans:edit"):
@@ -412,7 +419,7 @@ def bilans_lourds_export_docx():
         year = years[0]
 
     if year not in years:
-        return redirect(url_for("bilans.bilans_lourds", year=years[0]))
+        return _vers_une_annee_connue(year, years)
 
     stats = compute_bilans_lourds(year, scope)
     progression = progression_acquis(year, scope)

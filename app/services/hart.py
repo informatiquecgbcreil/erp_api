@@ -24,6 +24,7 @@ from app.models import (
     PresenceActivite,
     SessionActivite,
 )
+from app.services.presences_comptees import est_seance_tenue, seance_tenue, venue_reelle
 
 
 # Toutes les N séances, une évaluation de suivi est proposée.
@@ -78,11 +79,14 @@ def derniere_evaluation(participant_id: int) -> HartEvaluation | None:
 
 
 def nb_seances_depuis(participant_id: int, depuis: date | None) -> int:
-    """Nombre de séances émargées (tous secteurs) depuis une date exclue."""
+    """Nombre de venues (tous secteurs) depuis une date exclue.
+
+    Ni absence excusée, ni séance annulée ou à venir : elles déclenchaient une
+    évaluation « après cinq séances » pour quelqu'un qui n'était pas venu."""
     q = (db.session.query(db.func.count(PresenceActivite.id))
          .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
          .filter(PresenceActivite.participant_id == participant_id)
-         .filter(SessionActivite.is_deleted.is_(False)))
+         .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue()))
     if depuis is not None:
         q = q.filter(_date_session_effective() > depuis)
     return int(q.scalar() or 0)
@@ -109,7 +113,9 @@ def evaluation_due(participant_id: int) -> dict | None:
 
 def evaluations_dues_pour_session(session: SessionActivite) -> list[dict]:
     """Pour l'écran d'émargement : participants présents dont l'évaluation est due."""
-    presences = PresenceActivite.query.filter_by(session_id=session.id).all()
+    if not est_seance_tenue(session):
+        return []
+    presences = PresenceActivite.query.filter_by(session_id=session.id).filter(venue_reelle()).all()
     dues = []
     for pr in presences:
         p = db.session.get(Participant, pr.participant_id)
@@ -123,11 +129,11 @@ def evaluations_dues_pour_session(session: SessionActivite) -> list[dict]:
 
 
 def _participants_actifs(secteur: str | None, date_from: date, date_to: date) -> list[int]:
-    """Participants avec au moins une présence sur le secteur pendant la période."""
+    """Participants venus au moins une fois sur le secteur pendant la période."""
     eff = _date_session_effective()
     q = (db.session.query(PresenceActivite.participant_id)
          .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
-         .filter(SessionActivite.is_deleted.is_(False))
+         .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue())
          .filter(eff >= date_from, eff <= date_to))
     if secteur:
         q = q.filter(SessionActivite.secteur == secteur)

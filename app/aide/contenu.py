@@ -1663,7 +1663,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Visualisez le niveau de participation attribué aux habitants, de l'information à la décision partagée.",
         "etapes": [
             "Choisissez le secteur et la période à étudier.",
-            "Activez la comparaison si vous souhaitez observer une évolution.",
+            "Activez la comparaison pour observer une évolution. Sans dates, c'est la même période un an plus tôt.",
             "Cliquez sur une marche pour voir les habitants concernés.",
         ],
         "astuce": "Le niveau résulte d'une évaluation humaine : il n'est pas calculé automatiquement.",
