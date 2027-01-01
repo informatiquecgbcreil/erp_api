@@ -386,6 +386,9 @@ def session_edit_schedule(session_id: int):
         old_end = s.rdv_fin if s.session_type == "INDIVIDUEL_MENSUEL" else s.heure_fin
         old_secteur = s.secteur
         old_espace_id = s.espace_id
+        # Sans nombre propre à la séance, c'est celui de l'atelier qui s'applique
+        # (et que le formulaire affiche) : le renvoyer tel quel ne change rien.
+        old_places = s.capacite if s.capacite is not None else atelier.capacite_defaut
 
         if s.session_type == "INDIVIDUEL_MENSUEL":
             rdv_date = request.form.get("rdv_date")
@@ -403,8 +406,11 @@ def session_edit_schedule(session_id: int):
             s.date_session = datetime.strptime(date_session, "%Y-%m-%d").date()
             s.heure_debut = (request.form.get("heure_debut") or "").strip() or None
             s.heure_fin = (request.form.get("heure_fin") or "").strip() or None
-            capacite = request.form.get("capacite")
-            s.capacite = int(capacite) if capacite else None
+            if "capacite" in request.form:
+                places = request.form.get("capacite", type=int)
+                places = max(places, 0) if places is not None else None
+                if (places if places is not None else atelier.capacite_defaut) != old_places:
+                    s.capacite = places
 
         # Secteur d'imputation : décide dans quelles statistiques la séance
         # compte. Le changer est aussi sensible qu'un changement de date, donc
@@ -420,10 +426,19 @@ def session_edit_schedule(session_id: int):
         new_start = s.rdv_debut if s.session_type == "INDIVIDUEL_MENSUEL" else s.heure_debut
         new_end = s.rdv_fin if s.session_type == "INDIVIDUEL_MENSUEL" else s.heure_fin
 
+        new_places = s.capacite if s.capacite is not None else atelier.capacite_defaut
+
         if (old_date == new_date and old_start == new_start and old_end == new_end
-                and old_secteur == s.secteur and old_espace_id == s.espace_id):
-            flash("Aucun changement détecté sur date/heure, salle ou secteur d'imputation.", "info")
+                and old_secteur == s.secteur and old_espace_id == s.espace_id
+                and old_places == new_places):
+            flash("Aucun changement détecté : date, heures, places, salle et secteur sont les mêmes.", "info")
             return redirect(url_for("activite.session_edit_schedule", session_id=s.id))
+
+        # Les places décident du taux de remplissage transmis aux financeurs :
+        # elles étaient corrigées sans trace, ou pas du tout si rien d'autre ne bougeait.
+        if old_places != new_places:
+            avant, apres = ("non précisé" if n is None else n for n in (old_places, new_places))
+            reason = f"[Places : {avant} → {apres}] {reason}"
 
         if old_espace_id != s.espace_id:
             ancienne = db.session.get(Espace, old_espace_id) if old_espace_id else None
@@ -459,7 +474,7 @@ def session_edit_schedule(session_id: int):
                 "success",
             )
         else:
-            flash("Date/heure de session mises à jour et tracées.", "success")
+            flash("Séance corrigée. Le changement est noté dans son historique.", "success")
         _prevenir_si_salle_prise(s)
         return redirect(url_for("activite.emargement", session_id=s.id))
 

@@ -52,6 +52,7 @@ from app.models import (
 from app.services.calendrier import (
     _description_seance,
     _plus_une_heure,
+    jour_de_fin,
     _rendre_titre,
     _secteur_du_flux,
     _type_seance,
@@ -408,7 +409,8 @@ def _horaires(d: date, heure_debut: str | None, heure_fin: str | None) -> tuple[
     « journée entière » (fin exclusive à J+1)."""
     debut_iso = _dt_iso(d, heure_debut)
     if debut_iso:
-        fin_iso = _dt_iso(d, heure_fin or _plus_une_heure(heure_debut)) or debut_iso
+        heure_fin = heure_fin or _plus_une_heure(heure_debut)
+        fin_iso = _dt_iso(jour_de_fin(d, heure_debut, heure_fin), heure_fin) or debut_iso
         return (
             {"dateTime": debut_iso, "timeZone": FUSEAU},
             {"dateTime": fin_iso, "timeZone": FUSEAU},
