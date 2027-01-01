@@ -247,7 +247,7 @@ def test_l_export_magatomatique_suit_le_territoire(app, admin_client, territoire
         db.session.add(atelier)
         db.session.flush()
         seance = SessionActivite(atelier_id=atelier.id, secteur=secteur, session_type="COLLECTIF",
-                                 date_session=dt.date(dt.date.today().year, 1, 2), heure_debut="14:00",
+                                 date_session=dt.date.today(), heure_debut="14:00",
                                  heure_fin="16:00", capacite=10, statut="realisee")
         db.session.add(seance)
         db.session.flush()
