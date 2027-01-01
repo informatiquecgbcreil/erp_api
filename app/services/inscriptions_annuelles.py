@@ -26,6 +26,8 @@ from __future__ import annotations
 from datetime import date
 from io import BytesIO
 
+from sqlalchemy.orm import selectinload
+
 from app.extensions import db
 from app.models import (
     DEMI_JOURNEES,
@@ -820,7 +822,47 @@ def rattacher_participant(
 # Coût de l'inscription et règlement
 # ---------------------------------------------------------------------------
 
-def calculer_cout(inscription: InscriptionAnnuelle, a_la_date: date | None = None) -> dict:
+class ReglementsDeLAnnee:
+    """Tout ce que le règlement des bulletins d'une année va chercher, lu en une fois.
+
+    La liste et l'export recalculent chaque bulletin. Lus un par un, tarifs,
+    cotisations et versements coûtaient plusieurs allers-retours par famille :
+    3 à 4 secondes d'attente pour 600 inscriptions. Ici ne se trouvent que des
+    LECTURES : les règles de calcul restent dans ``etat_reglement``, communes
+    à la fiche, à la liste et à l'export."""
+
+    def __init__(self, annee: int):
+        from app.models import Encaissement
+        from app.services.cotisations import bareme_annee
+
+        self.bareme = bareme_annee(annee)
+        self._par_personne: dict[int, list[Cotisation]] = {}
+        self._par_foyer: dict[int, list[Cotisation]] = {}
+        for c in Cotisation.query.options(selectinload(Cotisation.paiements)).filter(Cotisation.annee_scolaire == annee):
+            if c.participant_id:
+                self._par_personne.setdefault(c.participant_id, []).append(c)
+            if c.foyer_id:
+                self._par_foyer.setdefault(c.foyer_id, []).append(c)
+        self._recus: dict[int, list[Encaissement]] = {}
+        for e in (Encaissement.query.options(selectinload(Encaissement.ventilations),
+                                             selectinload(Encaissement.contre_passations))
+                  .join(InscriptionAnnuelle, InscriptionAnnuelle.id == Encaissement.inscription_annuelle_id)
+                  .filter(InscriptionAnnuelle.annee_scolaire == annee)
+                  .order_by(Encaissement.date_encaissement.asc(), Encaissement.id.asc())):
+            self._recus.setdefault(e.inscription_annuelle_id, []).append(e)
+
+    def cotisations(self, ids: list[int], foyer_id: int | None) -> list[Cotisation]:
+        trouvees = [c for pid in ids for c in self._par_personne.get(pid, ())]
+        trouvees += self._par_foyer.get(foyer_id, ()) if foyer_id else ()
+        # Une même ligne peut porter la personne ET son foyer.
+        return list({c.id: c for c in trouvees}.values())
+
+    def encaissements(self, inscription: InscriptionAnnuelle) -> list:
+        return self._recus.get(inscription.id, [])
+
+
+def calculer_cout(inscription: InscriptionAnnuelle, a_la_date: date | None = None,
+                  lectures: ReglementsDeLAnnee | None = None) -> dict:
     """Ce que doit payer ce bulletin : adhésion + participation par personne.
 
     Le détail vient du barème du module Adhésions, lu **à la date de
@@ -832,6 +874,7 @@ def calculer_cout(inscription: InscriptionAnnuelle, a_la_date: date | None = Non
         familiale=inscription.est_familiale,
         nb_personnes=inscription.nb_personnes,
         a_la_date=a_la_date or inscription.date_inscription or date.today(),
+        bareme=lectures.bareme if lectures is not None else None,
     )
 
 
@@ -850,7 +893,8 @@ def participants_couverts(inscription: InscriptionAnnuelle) -> list[Participant]
     return [fiches[i] for i in ids if i in fiches]
 
 
-def cotisations_du_bulletin(inscription: InscriptionAnnuelle) -> list[Cotisation]:
+def cotisations_du_bulletin(inscription: InscriptionAnnuelle,
+                            lectures: ReglementsDeLAnnee | None = None) -> list[Cotisation]:
     """Les cotisations de l'année qui matérialisent ce bulletin.
 
     L'adhésion (portée par la personne ou par le foyer) d'abord, puis les
@@ -860,18 +904,20 @@ def cotisations_du_bulletin(inscription: InscriptionAnnuelle) -> list[Cotisation
     if not ids and not inscription.foyer_id:
         return []
 
-    conditions = []
-    if ids:
-        conditions.append(Cotisation.participant_id.in_(ids))
-    if inscription.foyer_id:
-        conditions.append(Cotisation.foyer_id == inscription.foyer_id)
-
-    lignes = (
-        Cotisation.query
-        .filter(Cotisation.annee_scolaire == inscription.annee_scolaire)
-        .filter(db.or_(*conditions))
-        .all()
-    )
+    if lectures is not None:
+        lignes = lectures.cotisations(ids, inscription.foyer_id)
+    else:
+        conditions = []
+        if ids:
+            conditions.append(Cotisation.participant_id.in_(ids))
+        if inscription.foyer_id:
+            conditions.append(Cotisation.foyer_id == inscription.foyer_id)
+        lignes = (
+            Cotisation.query
+            .filter(Cotisation.annee_scolaire == inscription.annee_scolaire)
+            .filter(db.or_(*conditions))
+            .all()
+        )
     rang_personne = {pid: i for i, pid in enumerate(ids)}
 
     def cle(c: Cotisation):
@@ -881,7 +927,7 @@ def cotisations_du_bulletin(inscription: InscriptionAnnuelle) -> list[Cotisation
     return sorted(lignes, key=cle)
 
 
-def etat_reglement(inscription: InscriptionAnnuelle) -> dict:
+def etat_reglement(inscription: InscriptionAnnuelle, lectures: ReglementsDeLAnnee | None = None) -> dict:
     """Où en est ce bulletin : rien / partiel / complet, avec les montants.
 
     L'argent reçu est toujours écrit en ENCAISSEMENTS (voir
@@ -891,16 +937,21 @@ def etat_reglement(inscription: InscriptionAnnuelle) -> dict:
     - **les encaissements du bulletin** avant la création de la fiche.
     ``trop_percu`` : ce qui a été reçu sur le bulletin et n'a pu être affecté
     à aucune cotisation (somme en attente ou payée en trop) — jamais perdu.
+
+    ``lectures`` : à fournir pour traiter toute une année (voir la classe).
     """
     from app.services.encaissements import encaissements_du_bulletin, trop_percu
-    encaissements = encaissements_du_bulletin(inscription) if inscription.id else []
-    cotisations = cotisations_du_bulletin(inscription)
+    if lectures is not None:
+        encaissements = lectures.encaissements(inscription)
+    else:
+        encaissements = encaissements_du_bulletin(inscription) if inscription.id else []
+    cotisations = cotisations_du_bulletin(inscription, lectures)
     if cotisations:
         du = round(sum(float(c.montant_du or 0) for c in cotisations), 2)
         regle = round(sum(c.montant_regle for c in cotisations), 2)
         source = "cotisations"
     else:
-        du = calculer_cout(inscription)["total"]
+        du = calculer_cout(inscription, lectures=lectures)["total"]
         regle = round(sum(float(e.montant) for e in encaissements), 2)
         source = "bulletin"
     surplus = trop_percu(encaissements) if cotisations else round(max(0.0, regle - du), 2)
@@ -930,7 +981,7 @@ def etat_reglement(inscription: InscriptionAnnuelle) -> dict:
     }
 
 
-def resynchroniser_reglement(inscription: InscriptionAnnuelle) -> dict:
+def resynchroniser_reglement(inscription: InscriptionAnnuelle, lectures: ReglementsDeLAnnee | None = None) -> dict:
     """Recopie l'état de règlement sur le bulletin (sans commit).
 
     Les colonnes ``reglement_statut`` / ``reglement_du`` /
@@ -939,7 +990,7 @@ def resynchroniser_reglement(inscription: InscriptionAnnuelle) -> dict:
     reste dans les cotisations. Ce recalage est rejoué à l'ouverture de la
     liste, pour qu'un règlement saisi depuis une fiche participant se voie
     ici aussi."""
-    etat = etat_reglement(inscription)
+    etat = etat_reglement(inscription, lectures)
     inscription.reglement_statut = etat["statut"]
     inscription.reglement_du = etat["du"]
     inscription.reglement_montant = etat["regle"]
@@ -1274,14 +1325,18 @@ def rafraichir_reglements(annee_scolaire: int | None = None) -> int:
     Un versement saisi depuis une fiche participant ne passe pas par ce
     module : ce balayage, joué à l'ouverture de la liste, garantit que la
     colonne « Règlement » y dit la même chose que la fiche."""
-    q = InscriptionAnnuelle.query.filter(InscriptionAnnuelle.statut != "annulee")
+    q = InscriptionAnnuelle.query.options(selectinload(InscriptionAnnuelle.membres)).filter(
+        InscriptionAnnuelle.statut != "annulee")
     if annee_scolaire is not None:
         q = q.filter(InscriptionAnnuelle.annee_scolaire == annee_scolaire)
 
-    recales = 0
+    recales, lectures = 0, {}
     for inscription in q.all():
+        annee = inscription.annee_scolaire
+        if annee not in lectures:
+            lectures[annee] = ReglementsDeLAnnee(annee)
         avant = (inscription.reglement_statut, inscription.reglement_du, inscription.reglement_montant)
-        resynchroniser_reglement(inscription)
+        resynchroniser_reglement(inscription, lectures[annee])
         if (inscription.reglement_statut, inscription.reglement_du, inscription.reglement_montant) != avant:
             recales += 1
     if recales:
@@ -1295,6 +1350,16 @@ installer_garde_fou()
 # ---------------------------------------------------------------------------
 # Tableau de bord
 # ---------------------------------------------------------------------------
+
+def avec_details(requete):
+    """Membres, ateliers et disponibilités lus d'un bloc : la liste, la synthèse
+    et l'export les affichent pour chaque bulletin."""
+    return requete.options(
+        selectinload(InscriptionAnnuelle.membres),
+        selectinload(InscriptionAnnuelle.ateliers),
+        selectinload(InscriptionAnnuelle.disponibilites),
+    )
+
 
 def synthese(annee_scolaire: int, inscriptions: list[InscriptionAnnuelle] | None = None) -> dict:
     """Compteurs de la campagne : où en est-on de la rentrée ?"""
@@ -1391,11 +1456,12 @@ def _libelle_membre(membre: InscriptionAnnuelleMembre) -> str:
     return f"{membre.nom_complet}{suffixe}"
 
 
-def _ligne_export(inscription: InscriptionAnnuelle, utilisateurs: dict[int, str]) -> list:
+def _ligne_export(inscription: InscriptionAnnuelle, utilisateurs: dict[int, str],
+                  lectures: ReglementsDeLAnnee | None = None) -> list:
     from app.models import MODES_PAIEMENT_LABELS
 
-    cout = calculer_cout(inscription)
-    etat = etat_reglement(inscription)
+    cout = calculer_cout(inscription, lectures=lectures)
+    etat = etat_reglement(inscription, lectures)
 
     return [
         inscription.libelle_annee,
@@ -1491,6 +1557,7 @@ def export_xlsx(annee_scolaire: int, inscriptions: list[InscriptionAnnuelle]) ->
 
     utilisateurs = {u.id: (u.nom or u.email or "") for u in User.query.all()}
     data = synthese(annee_scolaire, inscriptions)
+    lectures = ReglementsDeLAnnee(annee_scolaire)
 
     wb = Workbook()
 
@@ -1520,7 +1587,7 @@ def export_xlsx(annee_scolaire: int, inscriptions: list[InscriptionAnnuelle]) ->
         detail.append([])
         detail.append(COLONNES_EXPORT)
         for inscription in lignes:
-            detail.append(_ligne_export(inscription, utilisateurs))
+            detail.append(_ligne_export(inscription, utilisateurs, lectures))
         detail.freeze_panes = "A5"
         if lignes:
             detail.auto_filter.ref = (
