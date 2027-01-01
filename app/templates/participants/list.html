@@ -6,10 +6,7 @@
   {# Dans la nouvelle interface, cette page est « la liste complète » : ses propres liens y restent. #}
   {% set vue_complete = 'complete' if NI else none %}
   {% set has_filters = q or f_ville or f_quartier_id or f_genre or f_type_public or f_presence or f_naissance or f_created_secteur %}
-  {% set ns = namespace(visits=0) %}
-  {% for item in items %}
-    {% if item._presence_count is defined and item._presence_count %}{% set ns.visits = ns.visits + 1 %}{% endif %}
-  {% endfor %}
+  {% set regle_venues = "Venues réelles" ~ (", dans votre secteur (" ~ venues_du_secteur ~ ")" if venues_du_secteur else "") ~ " : ni les absences excusées, ni les séances annulées ou à venir." %}
   {# Pas de .toolbar-line ici : elle empile les boutons sur un téléphone, et la liste disparaît sous l'écran. #}
   <style>
     .annuaire-pages, .annuaire-pages__groupe{display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
@@ -74,7 +71,7 @@
     <div class="metric-card"><div class="metric-label">Personnes trouvées</div><div class="metric-value">{{ pages.total }}</div><div class="metric-help">Périmètre filtré</div></div>
     <div class="metric-card"><div class="metric-label">Avec e-mail</div><div class="metric-value">{{ avec_email }}</div><div class="metric-help">Contact numérique</div></div>
     <div class="metric-card"><div class="metric-label">Avec téléphone</div><div class="metric-value">{{ avec_telephone }}</div><div class="metric-help">Contact direct</div></div>
-    <div class="metric-card"><div class="metric-label">Avec historique</div><div class="metric-value">{{ ns.visits }}</div><div class="metric-help">Présence repérée</div></div>
+    <div class="metric-card"><div class="metric-label">Déjà venues</div><div class="metric-value">{{ deja_venus }}</div><div class="metric-help">{{ "Dans votre secteur" if venues_du_secteur else "Au moins une fois" }}</div></div>
   </div>
     </div>
   </details>
@@ -232,7 +229,7 @@
         <thead>
           <tr>
             <th style="width:34px;"><input type="checkbox" id="bulk-all" title="Cocher ou décocher toutes les personnes de cette page" aria-label="Cocher toute la page"></th>
-            <th>Nom</th><th>Coordonnées</th><th>Naissance</th><th>Ville / quartier</th><th>Public</th><th>Présences</th><th style="width:220px">Actions</th>
+            <th>Nom</th><th>Coordonnées</th><th>Naissance</th><th>Ville / quartier</th><th>Public</th><th title="{{ regle_venues }}">Venues</th><th style="width:220px">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -259,7 +256,7 @@
             </td>
             <td><div>{{ item.ville or '—' }}</div><div class="muted">{{ item.quartier.nom if item.quartier else '—' }}</div></td>
             <td>{{ item.type_public or '—' }}</td>
-            <td>{% if item._presence_count is defined %}<strong>{{ item._presence_count }}</strong><span class="muted"> visite(s)</span>{% else %}—{% endif %}</td>
+            <td>{% set nb = nb_venues.get(item.id, 0) %}<strong>{{ nb }}</strong><span class="muted"> venue{{ 's' if nb > 1 }}</span></td>
             <td><div class="inline-actions"><a class="btn ok" href="{{ url_for('participants.synthese_participant', participant_id=item.id) }}">Synthèse</a><a class="btn" href="{{ url_for('participants.edit_participant', participant_id=item.id) }}">Voir la fiche</a><a class="btn" href="{{ url_for('activite.participant_attestation', participant_id=item.id) }}">Attestation</a>{% if can('participants:delete') %}<a class="btn danger" href="{{ url_for('participants.edit_participant', participant_id=item.id) }}#suppression"
              title="La suppression définitive se fait depuis la fiche, avec confirmation.">Supprimer</a>{% endif %}</div></td>
           </tr>
@@ -287,7 +284,7 @@
           <div><dt>Coordonnées</dt><dd>{{ item.email or '—' }}<br><span class="muted">{{ item.telephone or '—' }}</span></dd></div>
           <div><dt>Naissance</dt><dd>{{ item.date_naissance.strftime('%d/%m/%Y') if item.date_naissance else '—' }}</dd></div>
           <div><dt>Ville / quartier</dt><dd>{{ item.ville or '—' }}<br><span class="muted">{{ item.quartier.nom if item.quartier else '—' }}</span></dd></div>
-          <div><dt>Présences</dt><dd>{% if item._presence_count is defined %}<strong>{{ item._presence_count }}</strong> visite(s){% else %}—{% endif %}</dd></div>
+          <div><dt>Venues</dt><dd>{% set nb = nb_venues.get(item.id, 0) %}<strong>{{ nb }}</strong> venue{{ 's' if nb > 1 }}</dd></div>
         </dl>
         <div class="inline-actions">
           <a class="btn ok" href="{{ url_for('participants.synthese_participant', participant_id=item.id) }}">Synthèse</a>

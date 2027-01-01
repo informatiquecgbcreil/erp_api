@@ -595,8 +595,21 @@ def list_participants():
         ).one()
     pages = _pages_annuaire(total)
     debut = (pages["page"] - 1) * pages["par_page"]
+    tous = items
     items = (items[debut:debut + pages["par_page"]] if filtre_calcule
              else participants_q.offset(debut).limit(pages["par_page"]).all())
+
+    # Les venues, et non les lignes de présence : le même nombre que sur la fiche.
+    venus = _venues_de_la_fiche().with_entities(PresenceActivite.participant_id)
+    if filtre_calcule:
+        deja_venus = len({i.id for i in tous} & {pid for (pid,) in venus.distinct()})
+    else:
+        deja_venus = participants_q.order_by(None).filter(Participant.id.in_(venus)).count()
+    nb_venues = dict(
+        venus.add_columns(db.func.count(PresenceActivite.id))
+        .filter(PresenceActivite.participant_id.in_([i.id for i in items]))
+        .group_by(PresenceActivite.participant_id).all()
+    ) if items else {}
 
     dashboard_filters = {
         "active_period": bool(dashboard_active and dashboard_from and dashboard_to),
@@ -630,7 +643,27 @@ def list_participants():
         pages=pages,
         avec_email=avec_email,
         avec_telephone=avec_telephone,
+        deja_venus=deja_venus,
+        nb_venues=nb_venues,
+        venues_du_secteur=None if _is_global_role() else _current_secteur(),
     )
+
+
+def _presences_visibles():
+    """Les présences que la personne connectée peut lire, d'une séance et d'un atelier qui existent encore."""
+    q = (
+        PresenceActivite.query
+        .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
+        .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
+        .filter(SessionActivite.is_deleted.is_(False), AtelierActivite.is_deleted.is_(False))
+    )
+    return q if _is_global_role() else q.filter(SessionActivite.secteur == _current_secteur())
+
+
+def _venues_de_la_fiche():
+    """Ce que la fiche et l'annuaire annoncent tous deux : ni les absences
+    excusées, ni les séances annulées ou à venir."""
+    return _presences_visibles().filter(venue_reelle(), seance_tenue())
 
 
 #: Le choix le plus long sert aux actions groupées sur une grande sélection.
@@ -985,21 +1018,12 @@ def synthese_participant(participant_id: int):
 
     session_date = db.func.coalesce(SessionActivite.rdv_date, SessionActivite.date_session)
 
-    presences_base = (
-        PresenceActivite.query
-        .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
-        .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
-        .filter(PresenceActivite.participant_id == participant.id)
-        .filter(SessionActivite.is_deleted.is_(False))
-        .filter(AtelierActivite.is_deleted.is_(False))
-    )
-    if not _is_global_role():
-        presences_base = presences_base.filter(SessionActivite.secteur == _current_secteur())
+    presences_base = _presences_visibles().filter(PresenceActivite.participant_id == participant.id)
 
     # Les chiffres ne comptent que les venues, comme partout ailleurs : ni les
     # absences excusées, ni les séances annulées ou à venir. La liste, elle,
     # les garde avec leur nom, pour ne rien cacher à l'équipe.
-    venues = presences_base.filter(venue_reelle(), seance_tenue())
+    venues = _venues_de_la_fiche().filter(PresenceActivite.participant_id == participant.id)
     latest_presences = (
         presences_base
         .order_by(session_date.desc(), PresenceActivite.created_at.desc())
