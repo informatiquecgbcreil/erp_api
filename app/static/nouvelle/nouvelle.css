@@ -1155,3 +1155,50 @@ html[data-interface="nouvelle"] .ni-stylo__tel{ white-space:nowrap; }
   html[data-interface="nouvelle"] .ni-stylo__cadre{ overflow:visible; }
   html[data-interface="nouvelle"] .ni-stylo thead{ display:table-header-group; }
 }
+
+/* ---------- « Commencez par ici » ---------- */
+html[data-interface="nouvelle"] .ni-guide{ display:flex; flex-direction:column; gap:32px; }
+html[data-interface="nouvelle"] .ni-guide > header p{ margin:8px 0 0; font-size:20px; }
+html[data-interface="nouvelle"] .ni-guide > * , html[data-interface="nouvelle"] .ni-guide__centre > *{ margin:0; }
+html[data-interface="nouvelle"] .ni-guide > .ni-suite--ligne h2{ font-size:clamp(28px,3.2vw,38px) !important; }
+html[data-interface="nouvelle"] .ni-guide > .ni-suite--ligne > div{ flex:1 1 340px; }
+html[data-interface="nouvelle"] .ni-page.ni-guide .ni-suite form{ margin:0; }
+html[data-interface="nouvelle"] .ni-guide__cadre{ display:grid; grid-template-columns:minmax(0,1fr); gap:36px 52px; align-items:start; }
+html[data-interface="nouvelle"] .ni-guide__cadre:has(.ni-guide__cote){ grid-template-columns:minmax(0,1fr) minmax(0,310px); }
+html[data-interface="nouvelle"] .ni-guide__cadre:not(:has(.ni-guide__cote)) > section{ max-width:860px; }
+html[data-interface="nouvelle"] .ni-guide__cote{ display:flex; flex-direction:column; gap:32px; }
+html[data-interface="nouvelle"] .ni-guide__tete{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:6px 20px; }
+html[data-interface="nouvelle"] .ni-guide__pas{ list-style:none; margin:14px 0; padding:0; border-top:2px solid var(--ni-encre); }
+html[data-interface="nouvelle"] .ni-guide__pas li{ min-height:84px; box-sizing:border-box; padding:12px 0; display:flex; align-items:center; gap:10px 18px; border-bottom:1px solid var(--ni-ligne); }
+html[data-interface="nouvelle"] .ni-guide__pas li > div:nth-child(2){ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+html[data-interface="nouvelle"] .ni-guide__pas strong{ display:block; font-size:20px; line-height:1.3; }
+html[data-interface="nouvelle"] .ni-guide__pas li > div > span{ color:var(--ni-gris); }
+html[data-interface="nouvelle"] .ni-guide__pas__rang{ flex:none; width:44px; height:44px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border:2px solid var(--ni-encre); border-radius:50%; font-size:20px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-guide__pas__rang svg{ width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+html[data-interface="nouvelle"] .ni-guide__pas--ici .ni-guide__pas__rang{ background:var(--ni-encre); color:var(--ni-page); }
+html[data-interface="nouvelle"] .ni-guide__pas--faite .ni-guide__pas__rang{ border-color:var(--ni-accent); background:var(--ni-accent); color:var(--ni-page); }
+html[data-interface="nouvelle"] .ni-guide__pas__gestes{ flex:none; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:2px 20px; }
+html[data-interface="nouvelle"] .ni-guide__pas__gestes form{ margin:0; }
+html[data-interface="nouvelle"] button.ni-lien.ni-guide__pas__passer{ color:var(--ni-encre) !important; font-weight:400; }
+html[data-interface="nouvelle"] .ni-guide__apres{ list-style:none; margin:6px 0 0; padding:0; }
+html[data-interface="nouvelle"] .ni-guide__centre{ display:flex; flex-direction:column; gap:32px; }
+html[data-interface="nouvelle"] .ni-guide__centre .ni-champs{ margin:0; }
+html[data-interface="nouvelle"] .ni-guide__centre .ni-guide__ou{ grid-template-columns:minmax(0,380px) minmax(0,170px); }
+html[data-interface="nouvelle"] .ni-guide__centre .ni-guide__autre{ grid-template-columns:minmax(0,380px) auto; justify-content:start; align-items:end; }
+html[data-interface="nouvelle"] .ni-guide__secteurs{ border:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr)); gap:4px 28px; }
+html[data-interface="nouvelle"] .ni-guide__secteurs li{ border:0; }
+html[data-interface="nouvelle"] .ni-guide__secteurs li:has(input:checked){ background:transparent; box-shadow:none; }
+html[data-interface="nouvelle"] .ni-guide__secteurs label{ min-height:54px; padding:0; font-size:19px; }
+html[data-interface="nouvelle"] .ni-guide__secteurs label:has(input:checked){ font-weight:800; }
+html[data-interface="nouvelle"] .ni-guide__centre .ni-choisies{ flex-direction:row; }
+html[data-interface="nouvelle"] .ni-guide__centre .ni-choisies strong{ font-size:20px; }
+@media (max-width:900px){
+  html[data-interface="nouvelle"] .ni-guide__cadre:has(.ni-guide__cote){ grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:560px){
+  html[data-interface="nouvelle"] .ni-guide__pas li{ flex-wrap:wrap; }
+  html[data-interface="nouvelle"] .ni-guide__pas li > div:nth-child(2){ flex:1 1 0; }
+  html[data-interface="nouvelle"] .ni-guide__pas__gestes{ flex:1 1 100%; justify-content:flex-start; padding-left:62px; }
+  html[data-interface="nouvelle"] .ni-guide .ni-suite :where(form,.ni-bouton){ width:100%; }
+  html[data-interface="nouvelle"] .ni-guide__centre .ni-guide__ou{ grid-template-columns:minmax(0,1fr); }
+}

@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.models import ORIGINES_A_VALIDER, AtelierActivite, Participant, PresenceActivite, Reservation, SessionActivite
 from app.nouvelle_interface import accueil as page_accueil
-from app.nouvelle_interface import active, appel, ateliers, choisir, inscriptions, locations, menu, paiements, personnes, salles
+from app.nouvelle_interface import active, appel, ateliers, choisir, guide, inscriptions, locations, menu, paiements, personnes, salles
 from app.nouvelle_interface import seances as page_seances
 from app.rbac import require_perm
 from app.services import pointage
@@ -39,6 +39,9 @@ def choisir_interface():
 def accueil():
     if not active():
         return redirect(url_for("main.dashboard"))
+    page = guide.a_montrer()
+    if page:
+        return guide.afficher(page)
     return render_template("nouvelle/accueil.html", jour=page_accueil.construire())
 
 
@@ -119,6 +122,7 @@ def appel_noter(session_id: int):
             pointage.enregistrer_presence(s, p, presence_type=etat)
         except SQLAlchemyError:
             return _repondre(s, f"{nom} : rien n'est enregistré. Réessayez.", erreur=True, ancre=ancre)
+    guide.noter("appel")
     return _repondre(s, f"{nom} : {appel.MOTS_ETAT[etat].lower()}.", ancre=ancre)
 
 
@@ -141,6 +145,8 @@ def appel_tous(session_id: int):
         except SQLAlchemyError:
             return _repondre(s, f"{n} présence(s) notée(s), puis une erreur. Vérifiez la liste.", erreur=True)
         n += 1
+    if n:
+        guide.noter("appel")
     return _repondre(s, f"{n} présence{'s' if n > 1 else ''} notée{'s' if n > 1 else ''}." if n
                      else "Tout le monde était déjà noté.")
 
@@ -171,6 +177,7 @@ def appel_signer(session_id: int):
             pointage.enregistrer_presence(s, p, presence_type=etat, signature_path=chemin)
         except SQLAlchemyError:
             return _repondre(s, "La signature n'est pas enregistrée. Réessayez.", erreur=True, ancre=ancre)
+    guide.noter("appel")
     return _repondre(s, f"{appel.nom_de(p)} : signature enregistrée.", ancre=ancre)
 
 
@@ -476,4 +483,4 @@ def paiement_relancer(cle: str):
 
 
 # En dernier : ces routes ont besoin de « bp » et des portes ci-dessus.
-from app.nouvelle_interface import routes_apprentissages, routes_coups_de_pouce, routes_equipe, routes_finances, routes_questionnaires, routes_reglages  # noqa: E402, F401
+from app.nouvelle_interface import routes_apprentissages, routes_coups_de_pouce, routes_equipe, routes_finances, routes_guide, routes_questionnaires, routes_reglages  # noqa: E402, F401

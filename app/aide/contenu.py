@@ -286,6 +286,26 @@ AIDE_NOUVELLE = {
         ],
         "astuce": "Vous ne voyez que les bilans que vos droits vous permettent d'ouvrir. Rien n'empêche d'envoyer un bilan incomplet : l'écran prévient, il ne bloque pas. Les chiffres sont ceux des documents eux-mêmes.",
     },
+    "guide": {
+        "titre": "Commencez par ici",
+        "resume": "Les premiers pas, l'un après l'autre. Le bandeau jaune montre toujours le prochain.",
+        "etapes": [
+            "Touchez le bouton du bandeau jaune : il ouvre la bonne page.",
+            "Revenez ensuite avec « Aujourd'hui », en haut du menu : ce qui est fait est coché.",
+            "Vous connaissez déjà ? « Ranger ce guide » rend l'accueil habituel tout de suite.",
+        ],
+        "astuce": "Pour un centre qui démarre, les étapes se cochent d'après ce qui est vraiment enregistré. Le guide s'en va de lui-même le lendemain du premier appel, et la direction le retrouve en bas des réglages.",
+    },
+    "guide_centre": {
+        "titre": "Présenter votre centre",
+        "resume": "Sa ville, ses secteurs et ses quartiers prioritaires : ce dont les bilans ont besoin dès le premier jour.",
+        "etapes": [
+            "Écrivez la ville et le code postal du centre.",
+            "Cochez vos secteurs. Il en manque un ? Écrivez-le dans « Un autre secteur », puis « Ajouter ».",
+            "Dites si vous avez des quartiers prioritaires. « Je ne sais pas » convient : les bilans vous le rappelleront.",
+        ],
+        "astuce": "Un secteur, c'est ce qui sépare vos chiffres dans les bilans : gardez les mots de votre projet social. Peu importe si vous hésitez : on peut renommer un secteur plus tard, et ses fiches suivent.",
+    },
     "reglages": {
         "titre": "Les réglages",
         "resume": "Le point de départ de tout ce qui se règle : accès, droits, nom du centre, sauvegardes, messages.",
@@ -2937,6 +2957,11 @@ NOTICE: list[dict] = [
                 "Ouvrez l'adresse de l'application dans votre navigateur (demandez-la à votre responsable). Saisissez votre email et votre mot de passe.",
                 "Mot de passe oublié ? Cliquez sur le lien sous le formulaire : vous recevrez un email de réinitialisation (si la messagerie est configurée). Sinon, demandez à un administrateur.",
                 "Après 5 mots de passe erronés, la connexion est bloquée 15 minutes par sécurité : c'est normal, attendez puis réessayez.",
+            ]),
+            ("Vos premiers pas", [
+                "À la première connexion, l'accueil vous guide. Une personne qui arrive voit quelques gestes : régler son confort de lecture, voir ses ateliers, faire son premier appel.",
+                "Dans un centre tout neuf, la direction voit les étapes pour le mettre en route : présenter le centre, ouvrir un accès à l'équipe, créer un atelier, ajouter une personne, faire l'appel. Chacune se coche quand c'est fait.",
+                "« Ranger ce guide, je connais déjà », en bas, rend l'accueil habituel. La direction retrouve le sien en bas des réglages, sous « Guide de démarrage ».",
             ]),
             ("Comprendre l'écran", [
                 "Le menu, à gauche, montre les pages de votre métier. « Aujourd'hui » est votre point de départ : vos séances du jour et ce qui reste à finir. Au téléphone, le menu est en bas de l'écran.",

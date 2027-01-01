@@ -117,6 +117,7 @@ PHRASES: dict[str, tuple[str, str]] = {
     # --- le reste
     "entrainement.active": (AUTRE, "a ouvert le mode entraînement"),
     "entrainement.quitte": (AUTRE, "a quitté le mode entraînement"),
+    "instance.presentation": (AUTRE, "a présenté le centre : sa ville, ses secteurs, ses quartiers prioritaires"),
     "instance.identite": (AUTRE, "a changé le nom, la commune ou le logo du centre"),
     "mot_du_jour.ecrit": (AUTRE, "a écrit le mot du jour"),
     "mot_du_jour.efface": (AUTRE, "a effacé le mot du jour"),

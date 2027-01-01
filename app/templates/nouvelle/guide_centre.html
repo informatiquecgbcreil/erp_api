@@ -1,0 +1,20 @@
+{% extends "layout.html" %}
+{% block title %}Présenter votre centre{% endblock %}
+{% block body %}
+<div class="ni-page ni-guide">
+  <header><a class="ni-lien" href="{{ url_for('nouvelle.depart') }}">Revenir aux étapes</a><p class="ni-suite__quand">Étape 1</p><h1>Présenter votre centre</h1></header>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }} Rien n'a été enregistré.</p>{% endif %}
+  <form class="ni-guide__centre" method="post" data-ni-presenter data-ni-une-fois><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-ou"><div><h2 id="ni-ou">Où est-il&nbsp;?</h2><p>Pour centrer la carte, et savoir qui vient de la ville ou d'ailleurs.</p></div>
+      <div class="ni-champs ni-guide__ou"><label>Ville<input name="ville" required maxlength="120" autocomplete="off" value="{{ page.ville }}"></label><label>Code postal<input name="code_postal" required inputmode="numeric" maxlength="6" autocomplete="off" value="{{ page.code_postal }}"></label></div></section>
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-quoi"><div><h2 id="ni-quoi">Quels sont vos secteurs&nbsp;?</h2><p>Chaque atelier appartient à un secteur, et vos bilans se lisent secteur par secteur. Cochez les mots que vous employez déjà.</p></div>
+      <ul class="ni-cases ni-guide__secteurs" aria-labelledby="ni-quoi" data-ni-secteurs>{% for s in page.secteurs %}<li><label><input type="checkbox" name="secteurs" value="{{ s.nom }}"{% if s.coche %} checked{% endif %}{% if s.utilise %} disabled{% endif %}><span>{{ s.nom }}{% if s.utilise %} (déjà utilisé){% endif %}</span></label>{% if s.utilise %}<input type="hidden" name="secteurs" value="{{ s.nom }}">{% endif %}</li>{% endfor %}</ul>
+      <div class="ni-champs ni-guide__autre"><label>Un autre secteur<input name="autres_secteurs" maxlength="80" autocomplete="off" value="{{ page.autre }}" data-ni-autre></label><button class="ni-bouton" type="button" data-ni-ajouter hidden>Ajouter</button></div></section>
+    <section class="ni-bloc ni-bloc--trait" aria-labelledby="ni-qpv"><div><h2 id="ni-qpv">Avez-vous des quartiers prioritaires&nbsp;?</h2><p>Ceux de la politique de la ville (QPV). La CAF demande combien d'habitants en viennent.</p></div>
+      <div class="ni-choix ni-choix--mots" role="radiogroup" aria-labelledby="ni-qpv">{% for code, nom in page.choix_qpv %}<label><input type="radio" name="qpv" value="{{ code }}" required{% if code == page.qpv %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div></section>
+    <div class="ni-choisies ni-suite--ligne"><div><strong data-ni-bilan role="status"></strong><p>Tout se change plus tard, dans Réglages, Le centre.</p></div><button class="ni-bouton ni-bouton--fort" type="submit">C'est bon</button></div>
+  </form>
+</div>
+<script src="{{ url_for('static', filename='nouvelle/finances.js', v='20270113') }}" defer></script>
+<script src="{{ url_for('static', filename='nouvelle/guide.js', v='20270122') }}" defer></script>
+{% endblock %}

@@ -99,7 +99,7 @@ def wizard():
 
         from app import nouvelle_interface
 
-        nouvelle_interface.pour_un_nouveau_compte(u)
+        nouvelle_interface.pour_un_nouveau_compte(u, reglages=settings)
         db.session.add(u)
         db.session.commit()
         territoire_service.oublier()

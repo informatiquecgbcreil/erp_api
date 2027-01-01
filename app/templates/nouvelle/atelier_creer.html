@@ -19,7 +19,9 @@
       <section class="ni-bloc" aria-labelledby="ni-quel">
         <h2 id="ni-quel">Quel atelier&nbsp;?</h2>
         <div class="ni-champs"><label>Nom<input name="nom" maxlength="200" required autocomplete="off" value="{{ v.nom or '' }}"></label></div>
-        {% if page.secteur_a_choisir and page.secteurs %}
+        {% if page.secteur_a_choisir and not page.secteurs %}
+        <p class="ni-manque"><strong>Le centre n'a pas encore de secteur.</strong> Chaque atelier appartient à un secteur.{% if can('admin:rbac') %} <a class="ni-lien" href="{{ url_for('admin.instance_settings') }}#secteurs">Ajouter un secteur</a>{% else %} Demandez à la direction d'en ajouter un.{% endif %}</p>
+        {% elif page.secteur_a_choisir %}
         <div class="ni-champs"><label>Secteur<select name="secteur" required><option value="">Choisir</option>{% for s in page.secteurs %}<option{% if s == page.secteur %} selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
         {% endif %}
         <fieldset class="ni-groupe"><legend class="sr-only">Comment se passe-t-il&nbsp;?</legend><div class="ni-choix ni-choix--large">

@@ -151,9 +151,9 @@ def bootstrap_account(app, c):
         user = User(email=c["admin_email"], nom=c["admin_name"])
         user.set_password(c["admin_password"])
         user.roles.append(Role.query.filter_by(code="direction").one())
-        pour_un_nouveau_compte(user)
-        db.session.add(user)
         settings = InstanceSettings.query.first() or InstanceSettings()
+        pour_un_nouveau_compte(user, reglages=settings)
+        db.session.add(user)
         settings.app_name = "Mon Centre Social"
         settings.organization_name = c["organization"]
         settings.public_base_url = c["url"]

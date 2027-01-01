@@ -163,6 +163,9 @@ class UserDashboardPreference(db.Model):
     #: « nouvelle » = la personne essaie la nouvelle interface ; vide = l'interface
     #: habituelle. Chacun choisit pour soi (app/nouvelle_interface).
     interface = db.Column(db.String(20), nullable=True)
+    #: Les premiers gestes d'une personne qui arrive (app/nouvelle_interface/guide.py) ;
+    #: vide = compte d'avant, ou premier compte du centre.
+    guide = db.Column(db.String(120), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow)
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 
@@ -294,6 +297,9 @@ class InstanceSettings(db.Model):
     # « Aucun quartier prioritaire chez nous » : réponse explicite du centre.
     # NULL = pas répondu, les bilans demandent alors de déclarer les QPV.
     territoire_sans_qpv = db.Column(db.Boolean, nullable=True)
+    # « Commencez par ici » (app/nouvelle_interface/guide.py) : mots séparés par
+    # des virgules. NULL = centre déjà en route avant le guide, jamais concerné.
+    guide_depart = db.Column(db.String(120), nullable=True)
 
     # Mode entraînement (app/services/mode_entrainement.py) : fausses données
     # pour se former. « Photo » = plus grand numéro de chaque table au moment

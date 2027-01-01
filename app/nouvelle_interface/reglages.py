@@ -110,6 +110,8 @@ def _a_regler_et_etat() -> tuple[list[dict], list[dict]]:
 
 
 def page_ensemble() -> dict:
+    from app.nouvelle_interface import guide
+
     a_regler, etat = _a_regler_et_etat() if can("admin:rbac") else ([], [])
     n = len(a_regler)
     return {
@@ -118,6 +120,7 @@ def page_ensemble() -> dict:
         "liens": liens(("Importer depuis Excel", "admin.import_excel", "ateliers:sync", {}),
                        ("Listes de compétences", "admin.referentiels", "admin:rbac", {}),
                        ("Mode entraînement", "admin.mode_entrainement", "admin:rbac", {}),
+                       *([("Guide de démarrage", "nouvelle.depart", "admin:rbac", {})] if guide.concerne() else []),
                        ("Contrôle des données", "main.controle", "controle:view", {})),
         "toutes": url_for("nouvelle.toutes_les_pages", _anchor="reglages"),
     }
