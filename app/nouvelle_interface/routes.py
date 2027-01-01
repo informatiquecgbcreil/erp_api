@@ -1,4 +1,4 @@
-"""Pages propres à la nouvelle interface, et le bouton pour l'essayer."""
+"""Pages propres à la nouvelle interface, et le bouton pour en changer."""
 from __future__ import annotations
 
 import os
@@ -25,7 +25,7 @@ bp.after_app_request(personnes.garder_la_fiche_complete)
 @bp.post("/nouvelle-interface")
 @login_required
 def choisir_interface():
-    """Essayer la nouvelle interface, ou revenir à l'habituelle. Pour soi seul."""
+    """Passer à la nouvelle interface, ou revenir à l'habituelle. Pour soi seul."""
     nouvelle = request.form.get("choix") == "nouvelle"
     choisir(current_user, nouvelle)
     flash("Bienvenue dans la nouvelle interface. Pour revenir à l'ancienne, le bouton est en bas du menu."

@@ -3,7 +3,7 @@
 <form method="post" action="{{ url_for('nouvelle.choisir_interface') }}" class="no-print" data-no-scroll-restore
       style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <span>Une nouvelle interface est à l'essai. Vous pourrez revenir à celle-ci quand vous voulez.</span>
-  <button class="btn" type="submit" name="choix" value="nouvelle">Essayer la nouvelle interface</button>
+  <span>Une interface plus simple est disponible, avec un menu adapté à votre métier. Vous pourrez revenir à celle-ci quand vous voulez.</span>
+  <button class="btn" type="submit" name="choix" value="nouvelle">Passer à la nouvelle interface</button>
 </form>
 {% endif %}

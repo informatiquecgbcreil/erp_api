@@ -374,7 +374,7 @@ AIDE_PAGES: dict[str, dict] = {
     },
     "nouvelle.accueil": {
         "titre": "Aujourd'hui",
-        "resume": "L'accueil de la nouvelle interface : vos séances du jour, ce qui reste à finir et quelques chiffres depuis la rentrée.",
+        "resume": "Votre point de départ : vos séances du jour, ce qui reste à finir et quelques chiffres depuis la rentrée.",
         "etapes": [
             "Le bloc jaune montre la prochaine séance : « Faire l'appel » ouvre directement la feuille de présence.",
             "« À finir » liste les appels oubliés, les rappels proches et les fiches incomplètes.",
@@ -2939,15 +2939,16 @@ NOTICE: list[dict] = [
                 "Après 5 mots de passe erronés, la connexion est bloquée 15 minutes par sécurité : c'est normal, attendez puis réessayez.",
             ]),
             ("Comprendre l'écran", [
-                "En haut : le menu de navigation, organisé en espaces (Publics, Activités, Bilans, Ressources) ; la barre de recherche globale ; vos réglages d'affichage.",
-                "Le bouton Simple/Expert change la densité de l'information : commencez en Simple, passez en Expert quand vous serez à l'aise.",
-                "Le bouton « ? » (en haut à droite) ouvre cette notice à tout moment. Sur la plupart des pages, l'encadré « À quoi sert cette page ? » explique le contexte.",
+                "Le menu, à gauche, montre les pages de votre métier. « Aujourd'hui » est votre point de départ : vos séances du jour et ce qui reste à finir. Au téléphone, le menu est en bas de l'écran.",
+                "« Chercher », en haut du menu, retrouve une personne, un atelier ou une page : tapez deux ou trois lettres. Ctrl + K l'ouvre aussi.",
+                "« Toutes les pages », en bas du menu, liste tout ce que votre compte peut ouvrir, rangé par thème.",
+                "« Confort de lecture » règle les couleurs (claires, douces, sombres, contraste fort), la taille du texte et une écriture aérée. Ces réglages restent sur l'appareil. Le menu expert, plus complet, se trouve dans ses options avancées.",
+                "« Aide », en bas du menu, ouvre cette notice à tout moment. Sur la plupart des pages, l'encadré « À quoi sert cette page ? » explique le contexte.",
             ]),
-            ("Essayer la nouvelle interface", [
-                "Sur l'accueil, « Essayer la nouvelle interface » remplace le menu et l'accueil, pour vous seulement. Vos données et les autres pages ne changent pas.",
-                "Le menu de gauche montre les pages de votre métier. « Toutes les pages » liste le reste ; le menu expert s'ajoute dans Confort de lecture, Options avancées.",
-                "« Confort de lecture » règle les couleurs (claires, douces, sombres, contraste fort), la taille du texte et une écriture aérée. Ces réglages restent sur l'appareil.",
-                "« Ancienne interface », en bas du menu, vous ramène ici à tout moment.",
+            ("Si votre écran a le menu en haut", [
+                "C'est l'ancienne interface : les comptes ouverts avant la nouvelle l'ont gardée. Mêmes données, mêmes droits, mêmes chiffres : seule la présentation change.",
+                "Le menu du haut est organisé en espaces (Publics, Activités, Bilans, Ressources). Le bouton Simple/Expert change la densité de l'information : commencez en Simple.",
+                "Sur l'accueil, « Passer à la nouvelle interface » change votre écran, pour vous seulement. « Ancienne interface », en bas du menu de gauche, vous ramène ici.",
             ]),
             ("Les trois règles d'or", [
                 "1. UNE personne = UNE fiche. Cherchez toujours avant de créer : les doublons faussent tous les bilans.",
@@ -3215,7 +3216,7 @@ NOTICE: list[dict] = [
         "sections": [
             ("À quoi ça sert, et qui le voit", [
                 "Le module Insertion complète la fiche participant pour les personnes suivies dans un dispositif : cours de français, accompagnement vers l'emploi, orientation par un partenaire. Il sert à montrer un parcours : d'où la personne est partie, où elle en est.",
-                "Menu Publics → « Insertion ». La liste montre seulement les personnes qui ont déjà un suivi. Le pays d'origine n'y apparaît que si vous avez le droit de voir les données sensibles.",
+                "Menu Publics → « Insertion ». Dans la nouvelle interface : « Toutes les pages », rubrique « Personnes ». La liste montre seulement les personnes qui ont déjà un suivi. Le pays d'origine n'y apparaît que si vous avez le droit de voir les données sensibles.",
                 "Ouvrir la fiche d'une personne demande un droit particulier, « Voir les données sensibles d'insertion ». Si la page répond « accès refusé », ce n'est pas une panne : demandez à la direction si votre travail le justifie.",
             ]),
             ("Commencer le suivi d'une personne", [
@@ -3504,7 +3505,7 @@ FICHE_REFLEXE: list[dict] = [
     {
         "icone": "🧭",
         "situation": "Je ne trouve pas une page",
-        "geste": "Tapez son nom dans la recherche en haut (Ctrl+K), ouvrez « ❓ Aide », ou passez l'affichage en « Expert » en bas de page pour voir tous les menus.",
+        "geste": "Tapez son nom dans la recherche (Ctrl + K), ou ouvrez « Toutes les pages », en bas du menu de gauche. Si votre menu est en haut de l'écran : passez l'affichage en « Expert », en bas de page, pour voir tous les menus.",
         "page": "aide.notice",
     },
 ]

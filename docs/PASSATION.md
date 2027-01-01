@@ -685,8 +685,11 @@ ouvre tous les liens, rôle par rôle et droit par droit.
 
 ### 7.10 Deux interfaces, un seul moteur
 
-La nouvelle interface est à l'essai : chaque personne la choisit pour elle
-(`UserDashboardPreference.interface`, vide = habituelle).
+Un compte créé aujourd'hui s'ouvre sur la nouvelle interface ; un compte plus
+ancien garde la sienne. Chaque personne change pour elle seule
+(`UserDashboardPreference.interface`, vide = habituelle). Tout code qui crée un
+compte appelle `nouvelle_interface.pour_un_nouveau_compte` : ne jamais changer
+le sens de « vide », ce serait changer l'écran de toutes les équipes en place.
 
 - **Isolée** : tout vit dans `app/nouvelle_interface/`,
   `app/templates/nouvelle/` et `app/static/nouvelle/`. Le CSS part toujours de

@@ -199,10 +199,13 @@ def ouvrir_compte(*, email: str, nom: str, password: str, role_code: str | None,
         raise GesteRefuse("Vous ne pouvez pas attribuer ce rôle : il donne des droits que votre compte n'a pas.")
     if _role_donne_salaires(role) and _salaires_verrouilles():
         raise GesteRefuse(MESSAGE_SALAIRES)
+    from app import nouvelle_interface
+
     u = User(email=email, nom=nom or "Utilisateur", mdp_provisoire=provisoire)
     u.set_password(password)
     u.secteur_assigne = secteur
     u.roles.append(role)
+    nouvelle_interface.pour_un_nouveau_compte(u)
     db.session.add(u)
     db.session.commit()
     journaliser("user.create", cible=email, details={"role": role_code, "secteur": secteur})

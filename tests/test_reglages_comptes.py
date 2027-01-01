@@ -73,7 +73,7 @@ def test_a_la_premiere_connexion_on_choisit_son_mot_de_passe(app, direction):
     refus = c.post("/mon-mot-de-passe", data={"password": mdp, "password_confirm": mdp})
     assert _u(app, email=d["email"])["provisoire"] is True and refus.status_code != 302
     assert c.post("/mon-mot-de-passe", data={"password": "mes-trois-mots-a-moi", "password_confirm": "mes-trois-mots-a-moi"}).status_code == 302
-    assert c.get("/dashboard").status_code == 200
+    assert c.get("/dashboard", follow_redirects=True).status_code == 200
     assert _u(app, email=d["email"])["provisoire"] is False
     # Celui qui l'a remis ne peut plus s'en servir.
     ancien = app.test_client()
