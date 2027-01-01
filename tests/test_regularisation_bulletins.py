@@ -12,7 +12,7 @@ from datetime import date
 
 import pytest
 
-ANNEE = 2043  # année scolaire dédiée : 01/09/2043 -> 31/08/2044
+ANNEE = 2011  # année scolaire dédiée, et PASSÉE : une séance à venir ne compte pas
 
 
 def _suffixe():

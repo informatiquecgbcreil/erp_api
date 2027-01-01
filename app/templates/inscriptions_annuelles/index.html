@@ -59,6 +59,12 @@
        title="Les personnes venues cette année sans bulletin d'inscription — celles d'avant la mise en service du module">
       🔎 À régulariser{% if nb_a_regulariser %} ({{ nb_a_regulariser }}){% endif %}
     </a>
+    {% if nb_a_verifier %}
+      <a class="btn" href="{{ url_for('inscriptions_annuelles.a_verifier_liste', annee=annee) }}"
+         title="Personnes inscrites deux fois, membres de la famille jamais facturés, inscriptions actives sans venue">
+        À vérifier ({{ nb_a_verifier }})
+      </a>
+    {% endif %}
     {% if peut_exporter %}
       <a class="btn" href="{{ url_for('inscriptions_annuelles.export', annee=annee) }}">⬇ Exporter en XLSX</a>
     {% endif %}

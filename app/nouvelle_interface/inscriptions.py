@@ -19,6 +19,7 @@ from app.nouvelle_interface.paiements import compte, euros, modes
 from app.rbac import can
 from app.services import inscriptions_annuelles as moteur
 from app.services.cotisations import libelle_annee_scolaire
+from app.services.inscriptions_a_verifier import a_verifier
 
 LISTE, SAISIE = "inscriptions_annuelles.index", "inscriptions_annuelles.nouvelle"
 MAX_LIGNES = 100
@@ -110,6 +111,9 @@ def page() -> dict:
     liens = []
     if sans:
         liens.append((f"Venus sans s'inscrire : {len(sans)}", url_for("inscriptions_annuelles.a_regulariser", annee=annee)))
+    nb = a_verifier(annee, _visibles(annee).all())["nb"]
+    if nb:
+        liens.append((f"À vérifier : {nb}", url_for("inscriptions_annuelles.a_verifier_liste", annee=annee)))
     liens.append(("Ateliers demandés et bénévoles", url_for(LISTE, annee=annee, vue="complete")))
     if can("inscriptions_annuelles:export"):
         liens.append(("Exporter en Excel", url_for("inscriptions_annuelles.export", annee=annee)))
@@ -205,6 +209,8 @@ def page_saisie(annee: int, *, participant=None, saisie=None, probleme: str = ""
     tarifs = _tarifs_annee(annee)
     return {
         "annee": annee, "libelle": libelle_annee_scolaire(annee), "saisie": saisie, "probleme": probleme, "deja": deja,
+        "deja_en_famille": deja is not None and moteur.cle_nom(deja.nom, deja.prenom) != moteur.cle_nom(
+            saisie.get("nom"), saisie.get("prenom")),
         "participant": participant,
         "famille": saisie.get("type_inscription") == "familiale",
         "membres": [{"prenom": p, "nom": n, "ne": d} for p, n, d in zip(
@@ -222,15 +228,23 @@ def page_saisie(annee: int, *, participant=None, saisie=None, probleme: str = ""
     }
 
 
-def bulletin_du_meme_nom(nom: str, prenom: str, annee: int):
-    """Déjà inscrite cette année ? La même question que pour une personne qui a une
-    fiche, posée ici par le nom : deux postes saisissent parfois la même famille."""
-    from app.services.doublons import normaliser_nom
-
-    cle = (normaliser_nom(nom), normaliser_nom(prenom))
-    for i in _visibles(annee).order_by(InscriptionAnnuelle.id.desc()):
-        if (normaliser_nom(i.nom), normaliser_nom(i.prenom)) == cle:
+def bulletin_du_meme_nom(nom: str, prenom: str, annee: int, naissance: date | None = None):
+    """Déjà inscrite cette année, seule ou avec sa famille ? La même question que
+    pour une personne qui a une fiche, posée ici par le nom : deux postes
+    saisissent parfois la même famille."""
+    cle = moteur.cle_nom(nom, prenom)
+    if cle is None:
+        return None
+    visibles = _visibles(annee).options(db.selectinload(InscriptionAnnuelle.membres)).order_by(
+        InscriptionAnnuelle.id.desc()).all()
+    for i in visibles:
+        if moteur.cle_nom(i.nom, i.prenom) == cle:
             return i
+    for i in visibles:
+        for m in i.membres:
+            if moteur.cle_nom(m.nom_effectif(), m.prenom) == cle and not (
+                    naissance and m.date_naissance and naissance != m.date_naissance):
+                return i
     return None
 
 

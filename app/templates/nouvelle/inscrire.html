@@ -21,9 +21,9 @@
   {% if page.probleme %}<p class="ni-message ni-message--erreur" role="alert">{{ page.probleme }}</p>{% endif %}
   {% if page.deja %}
   <section class="ni-suite" role="alert" aria-labelledby="ni-deja">
-    <h2 id="ni-deja">{{ page.deja.nom_complet }} a déjà une inscription cette année</h2>
-    <p>Rien n'est encore enregistré. Si c'est la même personne, ouvrez son inscription : vous pourrez y encaisser ou la modifier.</p>
-    <a class="ni-bouton ni-bouton--fort" href="{{ url_for('inscriptions_annuelles.index', annee=page.annee, i=page.deja.id) }}">Ouvrir son inscription</a>
+    <h2 id="ni-deja">{% if page.deja_en_famille %}{{ sa.prenom }} {{ sa.nom }} est déjà sur l'inscription de {{ page.deja.nom_complet }}{% else %}{{ page.deja.nom_complet }} a déjà une inscription cette année{% endif %}</h2>
+    <p>Rien n'est encore enregistré. Si c'est la même personne, ouvrez cette inscription : vous pourrez y encaisser ou la modifier.</p>
+    <a class="ni-bouton ni-bouton--fort" href="{{ url_for('inscriptions_annuelles.index', annee=page.annee, i=page.deja.id) }}">Ouvrir cette inscription</a>
   </section>
   {% endif %}
   <form method="post" action="{{ url_for('inscriptions_annuelles.nouvelle') }}" class="ni-inscription__cadre" data-ni-inscrire

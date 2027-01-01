@@ -35,6 +35,8 @@ from app.secteurs import get_secteur_labels
 from app.services.audit import journaliser
 from app.services.cotisations import annee_scolaire_courante, libelle_annee_scolaire
 from app.services.genre import normaliser as normaliser_genre
+from app.services.inscriptions_a_verifier import a_verifier
+from app.services.premieres_venues import premieres_venues, recaler
 from app.services.villes import normaliser as normaliser_ville
 from app.services.inscriptions_annuelles import (
     InscriptionAnnuelleErreur,
@@ -46,6 +48,7 @@ from app.services.inscriptions_annuelles import (
     ateliers_proposables,
     bulletin_existant,
     calculer_cout,
+    completer_famille,
     creer_participant,
     doublons_possibles,
     encaisser,
@@ -409,6 +412,7 @@ def index():
         nb_a_regulariser=len(participants_sans_bulletin(
             annee, secteur=(None if _portee_globale() else (_secteur_utilisateur() or None))
         )),
+        nb_a_verifier=a_verifier(annee, toutes)["nb"],
         inscriptions=inscriptions,
         data=synthese(annee, toutes),
         secteurs=get_secteur_labels(active_only=True),
@@ -427,6 +431,47 @@ def index():
         portee_globale=_portee_globale(),
         synchronisation_ok=synchronisation_ok,
     )
+
+
+# ---------------------------------------------------------------------------
+# Inscriptions à vérifier à la main
+# ---------------------------------------------------------------------------
+
+@bp.route("/a-verifier")
+@login_required
+@require_perm("inscriptions_annuelles:view")
+def a_verifier_liste():
+    """Erreurs laissées par d'anciens défauts : montrées, jamais corrigées d'office."""
+    annee = _annee_demandee()
+    bulletins = _restreindre_a_mon_secteur(
+        InscriptionAnnuelle.query.filter(InscriptionAnnuelle.annee_scolaire == annee)).all()
+    return render_template(
+        "inscriptions_annuelles/a_verifier.html",
+        annee=annee,
+        libelle_annee=libelle_annee_scolaire(annee),
+        annees=annees_disponibles(),
+        listes=a_verifier(annee, bulletins),
+        peut_editer=can("inscriptions_annuelles:edit"),
+    )
+
+
+@bp.route("/<int:inscription_id>/remettre-en-attente", methods=["POST"])
+@login_required
+@require_perm("inscriptions_annuelles:edit")
+def remettre_en_attente(inscription_id: int):
+    """Une inscription marquée « déjà venue » alors qu'aucune venue n'est notée."""
+    inscription = _charger(inscription_id)
+    if inscription.statut != "active" or not inscription.participant_id:
+        flash("Cette inscription n'est pas notée comme « déjà venue » : rien à changer.", "warn")
+    elif premieres_venues([inscription.participant_id]):
+        flash(f"{inscription.nom_complet} est bien venu·e au moins une fois : rien à changer.", "warn")
+    else:
+        recaler([inscription.participant_id])
+        db.session.commit()
+        journaliser("inscription_annuelle.remise_en_attente", cible=f"inscription annuelle #{inscription.id}",
+                    participant_id=inscription.participant_id)
+        flash(f"{inscription.nom_complet} attend de nouveau sa première venue.", "ok")
+    return redirect(url_for("inscriptions_annuelles.a_verifier_liste", annee=inscription.annee_scolaire))
 
 
 # ---------------------------------------------------------------------------
@@ -583,10 +628,20 @@ def nouvelle():
         # un second : à l'accueil on ne sait pas toujours si la personne est
         # passée en septembre, et le doublon se paie au moment du bilan.
         deja = bulletin_existant(participant, annee)
-        if deja is not None and _accessible(deja):
+        if deja is not None and not _accessible(deja):
             flash(
-                f"{participant.prenom} {participant.nom} a déjà un bulletin pour "
-                f"{libelle_annee_scolaire(annee)} — le voici.",
+                f"{participant.prenom} {participant.nom} est déjà sur une inscription "
+                f"{libelle_annee_scolaire(annee)} suivie par un autre secteur. Voyez avec "
+                "l'accueil avant d'en créer une seconde : elle compterait deux fois.",
+                "warn",
+            )
+        elif deja is not None:
+            en_famille = any(m.participant_id == participant.id for m in deja.membres)
+            flash(
+                f"{participant.prenom} {participant.nom} "
+                + (f"est déjà sur l'inscription familiale de {deja.nom_complet} pour "
+                   if en_famille else "a déjà un bulletin pour ")
+                + f"{libelle_annee_scolaire(annee)} — le voici.",
                 "warn",
             )
             if nouvelle_vue.saisie_demandee():
@@ -619,7 +674,7 @@ def _inscrire_au_guichet(annee: int, participant: Participant | None, ecran_simp
 
     if request.form.get("meme_nom") != "1":
         deja = (bulletin_existant(participant, annee) if participant is not None else None) or nouvelle_vue.bulletin_du_meme_nom(
-            request.form.get("nom") or "", request.form.get("prenom") or "", annee)
+            request.form.get("nom") or "", request.form.get("prenom") or "", annee, _date_form("date_naissance"))
         if deja is not None and _accessible(deja):
             return ecran_simple(saisie=request.form, deja=deja)
 
@@ -690,6 +745,16 @@ def modifier(inscription_id: int):
 
         db.session.commit()
         flash("Inscription mise à jour.", "ok")
+        # Une personne ajoutée à la famille reçoit sa fiche et sa participation
+        # tout de suite. La modification, elle, est déjà enregistrée : un
+        # échec ici se dit, il ne la fait pas perdre.
+        try:
+            messages = completer_famille(inscription, user_id=getattr(current_user, "id", None))
+        except InscriptionAnnuelleErreur as exc:
+            db.session.rollback()
+            messages = [str(exc)]
+        for message in messages:
+            flash(message, "warn")
         return redirect(_apres(inscription))
 
     return render_template(
@@ -989,6 +1054,19 @@ def fiche(inscription_id: int):
 @require_perm("inscriptions_annuelles:export")
 def export():
     annee = _annee_demandee()
+    # Même recalage que la liste : sans lui, un paiement saisi depuis une fiche
+    # participant manquait dans le fichier tant que personne n'avait rouvert la
+    # liste. S'il échoue, pas de fichier : des totaux faux circuleraient.
+    try:
+        rafraichir_statuts(annee)
+        rafraichir_reglements(annee)
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+        current_app.logger.exception("Export des inscriptions %s-%s : recalage impossible", annee, annee + 1)
+        flash("L'export n'a pas pu être préparé : les règlements n'ont pas pu être mis à jour. "
+              "Réessayez dans un instant.", "err")
+        return redirect(url_for("inscriptions_annuelles.index", annee=annee))
+
     inscriptions = _restreindre_a_mon_secteur(
         InscriptionAnnuelle.query.filter(InscriptionAnnuelle.annee_scolaire == annee)
     ).order_by(
