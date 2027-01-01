@@ -261,11 +261,15 @@ def test_l_assistant_transmet_mais_ne_decide_pas(app):
     client, _ = _essayer(app, "assistant_direction", None)
     _, sid, nom = _personne(app)
     jour = _jour_libre()
+    # Deux activités ce jour-là : le jour est tiré au sort, un autre test peut
+    # y avoir posé la sienne, et l'écran les cite toutes les deux.
+    autre, _ = _seance(app, jour)
     seance, _ = _seance(app, jour)
     a, deja = _demande(app, sid, jour), _demande(app, sid, statut="transmise")
     page = _lire(client.get("/salarie/equipe/recuperations"))
     assert "Transmettre" in page and ">Accepter" not in page and f"rep_{deja}" not in page
-    assert f"Dans son secteur ce jour-là : {seance}" in _vu(page).replace(" :", " :")
+    prevu = re.search(r"Dans son secteur ce jour-là : ([^.]*(?:" + autre + "|" + seance + r")[^.]*)\.", _vu(page).replace("\u00a0", " ").replace("&nbsp;", " "))
+    assert prevu and ("de plus" in prevu[1] or (autre in prevu[1] and seance in prevu[1]))
     client.post("/equipe/repondre", data={f"rep_{a}": "accepter", f"rep_{deja}": "accepter", "signature_data": signature_tracee()})
     assert _lue(app, "DemandeRecuperation", a, "statut") == ("soumise",)
     client.post("/equipe/repondre", data={f"rep_{a}": "transmettre", "signature_data": signature_tracee()})

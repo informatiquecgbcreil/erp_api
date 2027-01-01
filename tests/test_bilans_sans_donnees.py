@@ -12,8 +12,35 @@ import pytest
 
 from tests.test_nouvelle_interface import _essayer
 
-VIDE = 2012
+#: Aucune venue ne peut être notée dans le futur : cette année reste vide
+#: quel que soit l'ordre des tests, qui partagent la même base.
+VIDE = 2071
 PLEINE = 2013
+
+
+@pytest.fixture(autouse=True)
+def annees_pour_ce_fichier(app):
+    """Met de côté les séances que d'autres tests ont datées de ces années-là."""
+    from app.extensions import db
+    from app.models import SessionActivite
+
+    def des_annees():
+        return SessionActivite.query.filter(SessionActivite.date_session >= date(PLEINE, 1, 1),
+                                            SessionActivite.date_session <= date(PLEINE + 1, 12, 31),
+                                            SessionActivite.is_deleted.is_(False))
+
+    with app.app_context():
+        ailleurs = [s.id for s in des_annees()]
+        for s in des_annees():
+            s.is_deleted = True
+        db.session.commit()
+    yield
+    with app.app_context():
+        for s in des_annees():          # celles de ce fichier partent à leur tour
+            s.is_deleted = True
+        for s in SessionActivite.query.filter(SessionActivite.id.in_(ailleurs)):
+            s.is_deleted = False
+        db.session.commit()
 
 
 def _page(client, adresse):
