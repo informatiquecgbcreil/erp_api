@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from flask import current_app, render_template, url_for
+from flask import render_template, url_for
 from flask_login import current_user
 
 from app.aide.contenu import AIDE_NOUVELLE
@@ -356,12 +356,10 @@ QPV = (("oui", "Oui"), ("non", "Non"), ("inconnu", "Je ne sais pas"))
 
 
 def _secteurs_a_cocher(saisie) -> list[dict]:
-    from app.secteurs import SECTEURS_PROPOSES, _cle, nb_fiches
+    from app.secteurs import SECTEURS_PROPOSES, _cle, nb_fiches, poses_d_office
 
     en_place = {_cle(s.label): s for s in Secteur.query.order_by(Secteur.label)}
-    d_office = {_cle(nom) for nom in current_app.config.get("SECTEURS") or ()}
-    # Les six posés d'office par une ancienne version : personne ne les a choisis.
-    choisis = {} if set(en_place) == d_office else en_place
+    choisis = {} if poses_d_office() else en_place
     envoyes = [" ".join(v.split()) for v in saisie.getlist("secteurs")] if saisie is not None else []
     coches = {_cle(nom) for nom in envoyes} if saisie is not None else {c for c, s in choisis.items() if s.is_active} or {_cle(SECTEURS_PROPOSES[0])}
     noms = {_cle(nom): nom for nom in SECTEURS_PROPOSES}

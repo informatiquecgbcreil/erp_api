@@ -57,6 +57,13 @@ def bootstrap_secteurs_from_config() -> None:
         current_app.logger.exception("bootstrap_secteurs_from_config failed")
 
 
+def poses_d_office() -> bool:
+    """Les secteurs en place sont-ils exactement ceux qu'une ancienne version
+    posait d'elle-même ? Alors personne ne les a choisis."""
+    from app.models import Secteur
+    return {_cle(nom) for (nom,) in db.session.query(Secteur.label)} == {_cle(nom) for nom in current_app.config.get("SECTEURS") or ()}
+
+
 def get_secteur_labels(active_only: bool = True) -> list[str]:
     """
     Retourne la liste des labels secteurs (compat avec Projet.secteur, Subvention.secteur, etc.)
