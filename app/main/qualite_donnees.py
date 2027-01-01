@@ -14,6 +14,8 @@ from flask_login import login_required, current_user
 from app.rbac import require_perm, can, can_access_secteur
 from app.secteurs import get_secteurs_filtre
 
+from sqlalchemy.orm import joinedload, lazyload, selectinload
+
 from app.extensions import db
 from app.models import (
     Subvention,
@@ -27,6 +29,7 @@ from app.models import (
     OrientationAccesDroit,
     SuiviRappel,
     Participant,
+    PresenceActivite,
 )
 
 
@@ -113,10 +116,14 @@ def _quality_add_issue(
     })
 
 
+# Les listes ci-dessous chargent d'un bloc ce que les contrôles regardent ensuite
+# ligne par ligne. Sans cela, l'écran posait 1 600 questions à la base, et
+# davantage à mesure que le centre grossissait.
+
 def _quality_scope_participants():
     if not (can("participants:view") or can("participants:view_all")):
         return []
-    q = Participant.query
+    q = Participant.query.options(joinedload(Participant.quartier), lazyload(Participant.inscriptions_annuelles))
     if not can("participants:view_all"):
         q = q.filter(Participant.created_secteur == getattr(current_user, "secteur_assigne", None))
     return q.order_by(Participant.created_at.desc()).all()
@@ -125,7 +132,9 @@ def _quality_scope_participants():
 def _quality_scope_orientations():
     if not can("partenaires:view"):
         return []
-    q = OrientationAccesDroit.query.filter(~OrientationAccesDroit.statut.in_(["resolu", "non_abouti"]))
+    q = OrientationAccesDroit.query.options(
+        joinedload(OrientationAccesDroit.participant).lazyload(Participant.inscriptions_annuelles),
+    ).filter(~OrientationAccesDroit.statut.in_(["resolu", "non_abouti"]))
     if not can("scope:all_secteurs"):
         q = q.filter(db.or_(
             OrientationAccesDroit.secteur.is_(None),
@@ -137,14 +146,14 @@ def _quality_scope_orientations():
 def _quality_scope_projects():
     if not can("projets:view"):
         return []
-    return _suivi_projects_for_scope()
+    return _suivi_projects_for_scope(None, selectinload(Projet.ateliers), selectinload(Projet.indicateurs))
 
 
 def _quality_scope_sessions():
     if not can("emargement:view"):
         return []
     q = (
-        SessionActivite.query
+        SessionActivite.query.options(joinedload(SessionActivite.atelier))
         .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
         .filter(SessionActivite.is_deleted.is_(False), AtelierActivite.is_deleted.is_(False))
     )
@@ -153,10 +162,20 @@ def _quality_scope_sessions():
     return q.order_by(SessionActivite.created_at.desc()).limit(500).all()
 
 
+def _quality_sessions_avec_presence(sessions) -> set[int]:
+    """Savoir S'IL Y A des présences suffit : les charger toutes coûtait des milliers de lignes."""
+    return {sid for (sid,) in db.session.query(PresenceActivite.session_id)
+            .filter(PresenceActivite.session_id.in_([s.id for s in sessions])).distinct()}
+
+
 def _quality_scope_depenses():
     if not can("depenses:view"):
         return []
-    q = Depense.query.filter(Depense.est_supprimee.is_(False))
+    q = Depense.query.options(
+        joinedload(Depense.budget_source).joinedload(LigneBudget.source_sub),
+        joinedload(Depense.charge_projet).joinedload(ChargeProjet.projet),
+        selectinload(Depense.documents), selectinload(Depense.affectations),
+    ).filter(Depense.est_supprimee.is_(False))
     if not can("scope:all_secteurs"):
         user_secteur = getattr(current_user, "secteur_assigne", None)
         q = (
@@ -337,6 +356,7 @@ def _quality_build_issues() -> list[dict]:
 
     sessions = _quality_scope_sessions()
     if sessions:
+        pointees = _quality_sessions_avec_presence(sessions)
         no_date = []
         no_presence = []
         for session_row in sessions:
@@ -345,7 +365,7 @@ def _quality_build_issues() -> list[dict]:
             if not session_row.date_reference:
                 no_date.append(_quality_item(label, "Séance sans date de référence.", url_for("activite.session_edit_schedule", session_id=session_row.id), secteur=session_row.secteur))
                 continue
-            if session_row.statut == "realisee" and session_row.date_reference <= today and len(session_row.presences or []) == 0:
+            if session_row.statut == "realisee" and session_row.date_reference <= today and session_row.id not in pointees:
                 no_presence.append(_quality_item(label, f"{session_row.date_reference.strftime('%d/%m/%Y')} · aucune présence saisie.", url_for("activite.emargement", session_id=session_row.id), secteur=session_row.secteur))
         _quality_add_issue(issues, family="activites", severity="bad", title="Séances réalisées sans présence", why="Ces séances peuvent fausser les volumes et les exports stats-impact.", items=no_presence)
         _quality_add_issue(issues, family="activites", severity="warn", title="Séances sans date", why="Sans date, la séance devient difficile à filtrer et exporter.", items=no_date)
