@@ -653,6 +653,15 @@ def inventaire():
 # Bilan SENACS (bilan structure annuel CAF)
 # ---------------------------------------------------------------------
 
+def _annee_senacs(annees: list[int]) -> int:
+    """L'année du bilan à préparer. La plus récente de la liste pouvait être
+    une année à venir, dès qu'une séance y était déjà programmée."""
+    from app.services.contexte import annee_du_bilan
+
+    voulue = annee_du_bilan()
+    return voulue if voulue in annees else annees[0]
+
+
 @bp.route("/bilans/senacs")
 @login_required
 @require_perm("bilans:view")
@@ -675,9 +684,9 @@ def bilan_senacs():
 
     annees = annees_disponibles()
     try:
-        annee = int(request.args.get("annee") or annees[0])
+        annee = int(request.args.get("annee") or _annee_senacs(annees))
     except (TypeError, ValueError):
-        annee = annees[0]
+        annee = _annee_senacs(annees)
 
     return render_template(
         "bilans/senacs.html",
@@ -752,9 +761,9 @@ def bilan_senacs_export():
 
     annees = annees_disponibles()
     try:
-        annee = int(request.args.get("annee") or annees[0])
+        annee = int(request.args.get("annee") or _annee_senacs(annees))
     except (TypeError, ValueError):
-        annee = annees[0]
+        annee = _annee_senacs(annees)
 
     wb = construire_export_senacs(annee)
     sortie = BytesIO()

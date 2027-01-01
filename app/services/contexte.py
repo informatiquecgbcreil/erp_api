@@ -62,6 +62,25 @@ def annee_travail(defaut: int | None = None) -> int:
     return _borner(defaut) or date.today().year
 
 
+#: Dernier mois où l'on prépare encore le bilan de l'année d'avant : l'enquête
+#: SENACS et les comptes rendus de subvention se remettent au premier semestre.
+DERNIER_MOIS_DES_BILANS = 6
+
+
+def annee_du_bilan(aujourd_hui: date | None = None) -> int:
+    """L'année proposée pour un bilan quand personne n'en a choisi.
+
+    Jusqu'à fin juin, celle qui vient de finir, si le centre y a noté des
+    présences. Ouvrir sur l'année en cours montrait un bilan vide en janvier.
+    """
+    from app.services.senacs import annee_avec_presences
+
+    jour = aujourd_hui or date.today()
+    if jour.month <= DERNIER_MOIS_DES_BILANS and annee_avec_presences(jour.year - 1):
+        return jour.year - 1
+    return jour.year
+
+
 def secteur_travail(defaut: str = "") -> str:
     """Le secteur sur lequel on travaille, ou le repli fourni."""
     valeur = session.get(CLE_SECTEUR)

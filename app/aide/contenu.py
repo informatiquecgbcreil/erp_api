@@ -280,8 +280,8 @@ AIDE_NOUVELLE = {
         "titre": "Préparer un bilan",
         "resume": "Pour qui, ce qui manque encore, et les documents à envoyer.",
         "etapes": [
-            "Choisissez l'année, puis à qui le bilan est destiné.",
-            "« Avant d'envoyer » : réglez ce qui n'est pas coché.",
+            "Vérifiez l'année (jusqu'à fin juin, l'écran propose celle qui vient de finir), puis choisissez à qui le bilan est destiné.",
+            "« Avant d'envoyer » : réglez ce qui n'est pas coché. Un tiret veut dire qu'il n'y a rien à vérifier, faute de données.",
             "Ouvrez ou téléchargez les documents, en bas.",
         ],
         "astuce": "Vous ne voyez que les bilans que vos droits vous permettent d'ouvrir. Rien n'empêche d'envoyer un bilan incomplet : l'écran prévient, il ne bloque pas. Les chiffres sont ceux des documents eux-mêmes.",

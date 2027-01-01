@@ -5,7 +5,7 @@ from flask import (
     render_template, request, url_for, abort, current_app, Response, flash, redirect
 )
 from flask_login import login_required, current_user
-from app.services.contexte import annee_travail
+from app.services.contexte import annee_du_bilan, annee_travail
 from app.questionnaires.saisie import avis_rempli
 from app.rbac import can, require_perm
 from app.secteurs import get_secteurs_filtre
@@ -165,7 +165,7 @@ def hub_bilans():
     """« Pour qui est ce bilan ? » : l'entrée unique vers les bilans."""
     from app.services.bilans_destinataires import portes
 
-    annee = _documents_selected_year()
+    annee = _documents_selected_year(annee_du_bilan)
     from app.nouvelle_interface import bilans as simple
     if simple.demandee():
         return simple.repondre(annee)
@@ -183,13 +183,13 @@ def _documents_compact_args(**kwargs) -> dict:
     return {key: value for key, value in kwargs.items() if value not in (None, "")}
 
 
-def _documents_selected_year() -> int:
+def _documents_selected_year(defaut=None) -> int:
     try:
         year = int((request.args.get("year") or "").strip())
     except Exception:
         # Repli sur l'année de travail plutôt que sur l'année courante :
         # on reprend là où on en était au lieu de tout rechoisir.
-        year = annee_travail()
+        year = annee_travail(defaut() if defaut else None)
     return max(2000, min(2100, year))
 
 
