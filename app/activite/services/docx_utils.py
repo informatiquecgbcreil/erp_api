@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
+import tempfile
 from datetime import date
+from pathlib import Path
 
 from app.utils.dates import utcnow
 from typing import Any
@@ -232,89 +235,119 @@ def _docxtpl_inline(template: Any, signature_path: str | None):
 # LibreOffice conversion
 # ---------------------------------------------------------------------
 
-def _try_docx_to_pdf(app, docx_path: str) -> str | None:
-    """
-    Convert DOCX to PDF using LibreOffice headless.
-    Returns PDF path or None.
+# Au-delà, LibreOffice est bloqué (fenêtre de récupération, antivirus…) : sans
+# limite, la page tournerait sans fin et garderait un poste du serveur occupé.
+DELAI_CONVERSION_PDF_S = 120
 
-    We log failures with useful context instead of swallowing everything silently.
+
+def libreoffice_disponible() -> bool:
+    """LibreOffice est-il installé sur l'ordinateur qui héberge l'application ?"""
+    return _find_soffice() is not None
+
+
+def message_pdf_absent() -> str:
+    """Pourquoi il n'y a pas de PDF, et quoi faire, en français courant."""
+    if not libreoffice_disponible():
+        return (
+            "Pas de PDF : LibreOffice, un logiciel gratuit, doit être installé "
+            "sur l'ordinateur qui héberge l'application. En attendant, prenez la version Word."
+        )
+    return "Le PDF n'a pas pu être fabriqué. Prenez la version Word, et signalez-le à l'administrateur."
+
+
+def _arreter_conversion(processus) -> None:
+    """Arrête LibreOffice et ce qu'il a lancé.
+
+    Le programme appelé n'est qu'un lanceur : l'arrêter seul laisserait le vrai
+    LibreOffice tourner en arrière-plan.
+    """
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(processus.pid)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15,
+            )
+        else:
+            os.killpg(processus.pid, signal.SIGKILL)
+    except Exception:  # noqa: BLE001 - déjà arrêté, ou droits insuffisants
+        processus.kill()
+    try:
+        processus.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def _try_docx_to_pdf(app, docx_path: str) -> str | None:
+    """Convertit un .docx en PDF, à côté de lui. ``None`` si c'est impossible.
+
+    Tout se passe dans un dossier temporaire : le profil de LibreOffice (les
+    réglages qu'il écrit à chaque lancement) n'encombre plus les archives, deux
+    conversions simultanées ne se bloquent plus, et un PDF d'hier n'est jamais
+    pris pour celui d'aujourd'hui quand la conversion échoue.
     """
     if not docx_path or not os.path.exists(docx_path):
         return None
 
     soffice = _find_soffice()
     if not soffice:
-        # Useful info for Windows services
-        try:
-            app.logger.warning("LibreOffice not found (PATH/ENV). Set %s or install LO.", ENV_LIBREOFFICE_PATH)
-        except Exception:
-            pass
+        app.logger.warning("PDF impossible : LibreOffice introuvable (variable %s ou installation).",
+                           ENV_LIBREOFFICE_PATH)
         return None
 
-    out_dir = os.path.dirname(docx_path)
     base = os.path.splitext(os.path.basename(docx_path))[0]
-    pdf_path = os.path.join(out_dir, f"{base}.pdf")
+    pdf_path = os.path.join(os.path.dirname(docx_path), f"{base}.pdf")
 
-    # Dedicated headless profile (avoid AppData locks under services)
-    profile_dir = os.path.join(out_dir, "_lo_profile")
-    os.makedirs(profile_dir, exist_ok=True)
-    profile_uri = "file:///" + profile_dir.replace("\\", "/")
-
-    cmd = [
-        soffice,
-        "--headless",
-        "--nologo",
-        "--nolockcheck",
-        "--norestore",
-        f"--env:UserInstallation={profile_uri}",
-        "--convert-to",
-        "pdf",
-        "--outdir",
-        out_dir,
-        docx_path,
-    ]
+    def _signaler(raison: str, sortie: str = "") -> None:
+        # Le nom d'un bilan individuel contient celui de la personne : il ne
+        # part pas dans le journal.
+        app.logger.error("Conversion en PDF échouée (%s). %s", raison,
+                         sortie.replace(base, "<document>")[:800])
 
     try:
-        res = subprocess.run(
-            cmd,
-            check=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-        if os.path.exists(pdf_path):
+        with tempfile.TemporaryDirectory(prefix="pdf_", ignore_cleanup_errors=True) as travail:
+            source = os.path.join(travail, "document.docx")
+            shutil.copyfile(docx_path, source)
+            journal = os.path.join(travail, "sortie.txt")
+            cmd = [
+                soffice,
+                # UN SEUL tiret : LibreOffice refuse « --env » et s'arrête
+                # aussitôt. as_uri() encode les accents et les espaces.
+                f"-env:UserInstallation={Path(travail, 'profil').as_uri()}",
+                "--headless",
+                "--nologo",
+                "--nolockcheck",
+                "--norestore",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                travail,
+                source,
+            ]
+            # La sortie va dans un fichier : un tube resterait ouvert tant que
+            # le vrai LibreOffice tourne, et l'attente dépasserait la limite.
+            with open(journal, "wb") as flux:
+                processus = subprocess.Popen(
+                    cmd, stdin=subprocess.DEVNULL, stdout=flux, stderr=subprocess.STDOUT,
+                    start_new_session=(os.name != "nt"),
+                )
+                try:
+                    code = processus.wait(timeout=DELAI_CONVERSION_PDF_S)
+                except subprocess.TimeoutExpired:
+                    _arreter_conversion(processus)
+                    _signaler(f"aucune réponse après {DELAI_CONVERSION_PDF_S} s")
+                    return None
+
+            with open(journal, encoding="utf-8", errors="replace") as flux:
+                sortie = flux.read()
+            produit = os.path.join(travail, "document.pdf")
+            # LibreOffice peut dire que tout va bien sans avoir rien écrit.
+            if code != 0 or not os.path.exists(produit):
+                _signaler(f"code {code}", sortie)
+                return None
+            shutil.copyfile(produit, pdf_path)
             return pdf_path
-
-        # LO sometimes generates slightly different casing/extension behaviour; try to locate any pdf with same base
-        candidates = [f for f in os.listdir(out_dir) if f.lower() == f"{base}.pdf".lower()]
-        if candidates:
-            found = os.path.join(out_dir, candidates[0])
-            return found if os.path.exists(found) else None
-
-        # Conversion “succeeded” but file missing: log outputs
-        try:
-            app.logger.warning(
-                "LibreOffice conversion reported success but PDF missing. docx=%s stdout=%s stderr=%s",
-                docx_path, (res.stdout or "")[:800], (res.stderr or "")[:800]
-            )
-        except Exception:
-            pass
-        return None
-
-    except subprocess.CalledProcessError as e:
-        try:
-            app.logger.error(
-                "LibreOffice conversion failed. docx=%s cmd=%s stdout=%s stderr=%s",
-                docx_path, cmd, (e.stdout or "")[:800], (e.stderr or "")[:800]
-            )
-        except Exception:
-            pass
-        return None
-    except Exception as e:
-        try:
-            app.logger.exception("LibreOffice conversion crashed: %s (docx=%s cmd=%s)", e, docx_path, cmd)
-        except Exception:
-            pass
+    except Exception as erreur:  # noqa: BLE001 - la version Word reste disponible
+        _signaler(type(erreur).__name__)
         return None
 
 
