@@ -11,6 +11,8 @@
 
 {% macro coche(fait) %}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{% if fait %}<path d="M4 13l5 5L20 6"></path>{% else %}<circle cx="12" cy="12" r="8"></circle>{% endif %}</svg>{% endmacro %}
 
+{% macro tiret() %}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"></path></svg>{% endmacro %}
+
 {% macro joindre(nom="facture") %}<input class="ni-fichier" type="file" name="{{ nom }}" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="Photo ou fichier de la facture">{% endmacro %}
 
 {% macro pied(liens) %}<nav class="ni-bloc--trait no-print" aria-label="Aller plus loin"><ul class="ni-suites">{% for nom, lien in liens %}<li><a class="ni-lien" href="{{ lien }}">{{ nom }}</a></li>{% endfor %}{{ caller() if caller }}</ul></nav>{% endmacro %}

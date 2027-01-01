@@ -93,6 +93,11 @@ def _venues_annee(annee: int, *colonnes):
     )
 
 
+def annee_avec_presences(annee: int) -> bool:
+    """Le centre a-t-il noté au moins une venue cette année-là ?"""
+    return _venues_annee(annee, PresenceActivite.id).first() is not None
+
+
 def _age_au_31_decembre(naissance: date | None, annee: int) -> int | None:
     if not naissance:
         return None

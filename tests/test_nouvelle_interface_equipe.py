@@ -602,7 +602,8 @@ def test_chaque_destinataire_a_ses_points_et_ses_documents(app):
         page = _lire(client.get(f"/bilans-hub?pour={pour}&year={AUJOURD_HUI.year}"))
         assert titre in page and "Avant d'envoyer" in page and "Les documents à joindre" in page
         manque = _vu(page).count("(à faire)")
-        assert (f"Il manque {manque} choses" if manque > 1 else "Il manque une chose" if manque else "Tout est prêt") in page
+        vide = f"Aucune présence notée en {AUJOURD_HUI.year}" in page   # le 1er janvier, par exemple
+        assert vide or (f"Il manque {manque} choses" if manque > 1 else "Il manque une chose" if manque else "Tout est prêt") in page
         assert not re.search(r"masse salariale|\bsalaires?\b", _ecran(page), re.I)
     assert "ni-moi" not in _lire(client.get("/bilans-hub?vue=complete"))
 

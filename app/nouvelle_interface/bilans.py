@@ -39,6 +39,15 @@ def _point(ok: bool, nom: str, dit: str, geste: str = "", lien: str = "") -> dic
     return {"ok": ok, "nom": nom, "dit": dit, "geste": geste if lien and not ok else "", "lien": lien}
 
 
+def _rien(nom: str, dit: str) -> dict:
+    """Rien à contrôler : ni fait, ni à faire. « Tous les âges sont connus »
+    sur une année sans personne rassurait à tort."""
+    return {"ok": None, "nom": nom, "dit": dit, "geste": "", "lien": ""}
+
+
+SANS_PRESENCE = "Rien à vérifier : aucune présence notée cette année."
+
+
 def _barres(paires) -> list[dict]:
     paires = list(paires)
     haut = max([n for _, n in paires] or [1]) or 1
@@ -64,8 +73,10 @@ def _caf(annee: int) -> dict:
     sans_heure = sum(a["heures_inconnues"] for a in actions)
     fiches = url_for("main.qualite_bilans") if can("dashboard:view") else ""
     points = [
+        _rien("Les dates de naissance", SANS_PRESENCE) if not qui["participants_uniques"] else
         _point(not sans_age, compter(sans_age, "personne sans date de naissance", "personnes sans date de naissance") if sans_age
                else "Les dates de naissance", "La CAF demande les âges." if sans_age else "Tous les âges sont connus.", "Compléter", fiches),
+        _rien("Les horaires des séances", SANS_PRESENCE) if not actions else
         _point(not sans_heure, compter(sans_heure, "séance sans horaire", "séances sans horaire") if sans_heure else "Les horaires des séances",
                "Leurs heures ne sont pas comptées." if sans_heure else "Toutes les heures sont comptées.", "Compléter",
                url_for("activite.index") if can("emargement:view") else "")]
@@ -81,7 +92,7 @@ def _caf(annee: int) -> dict:
                              else "Aucune heure notée cette année.", "Noter des heures" if can("participants:edit") else "", url_for("main.benevolat")))
     heures = sum(a["heures_face_public"] for a in actions)
     return {"points": points, "barres_titre": "Leur âge", "barres": _barres((nom, n) for nom, n in qui["ages"].items() if n),
-            "chiffres": [(qui["participants_uniques"], "personnes différentes"), (duree(round(heures * 60)), "d'activité")]}
+            "chiffres": [(qui["participants_uniques"], "personnes différentes"), (duree(round(heures * 60)), "d'activité")], "vide": not qui["participants_uniques"]}
 
 
 # ----------------------------------------------------------- un financeur
@@ -116,6 +127,8 @@ def _financeur(annee: int) -> dict:
                    else f"À choisir pour {compter(len(sans_atelier), 'financement')} : sans eux, on ne peut pas dire ce qui a été fait.",
                    "Choisir", url_for("main.subvention_pilotage", subvention_id=sans_atelier[0].id, vue="complete", _anchor="ateliers")
                    if sans_atelier and can("subventions:edit") else ""),
+            _rien("Les factures", "Rien à vérifier : aucune dépense notée cette année.")
+            if can("depenses:view") and not depenses.requete(annee).count() else
             _point(not sans_facture, compter(sans_facture, "facture manquante", "factures manquantes") if sans_facture else "Les factures",
                    "Le financeur peut les demander." if sans_facture else "Toutes les dépenses ont la leur.", "Voir",
                    url_for("budget.depenses_list", annee=annee, filtre="sans_facture")),
@@ -152,8 +165,10 @@ def _ca(annee: int) -> dict:
                    _point(photos > 0, "Les photos", compter(photos, "photo choisie", "photos choisies") + "." if photos else "Aucune photo choisie.",
                           "Choisir", recit)]
     if can("subventions:view"):
-        reste = compute_kpis(annee, scope)["a_ventiler"]
-        points.append(_point(reste < 1, "Le bilan financier", "Toutes les dépenses sont rattachées à un financement." if reste < 1
+        argent = compute_kpis(annee, scope)
+        reste = argent["a_ventiler"]
+        points.append(_rien("Le bilan financier", "Rien à vérifier : aucune dépense notée cette année.")
+                      if not argent["depenses"] and not argent["nb_factures"] else _point(reste < 1, "Le bilan financier", "Toutes les dépenses sont rattachées à un financement." if reste < 1
                              else f"{euros(reste)} de factures ne sont rattachés à aucun financement.", "Voir", url_for("bilans.qualite", year=annee)))
     flt, aujourd_hui = _filtre(annee), date.today()
     ici, avant = mesurer(flt)["personnes"], un_an_plus_tot(flt, aujourd_hui)
@@ -165,7 +180,7 @@ def _ca(annee: int) -> dict:
                          "en un an" if annee < aujourd_hui.year else "par rapport à l'an dernier, à la même date"))
     par_secteur = [(s or "Sans secteur", n) for s, n in venues_comptees(
         flt, SessionActivite.secteur, func.count(func.distinct(PresenceActivite.participant_id))).group_by(SessionActivite.secteur)]
-    return {"points": points, "chiffres": chiffres, "barres_titre": "Personnes par secteur",
+    return {"points": points, "vide": not ici, "chiffres": chiffres, "barres_titre": "Personnes par secteur",
             "barres": _barres(sorted(par_secteur, key=lambda x: (-x[1], x[0]))[:MAX_BARRES + 2])}
 
 
@@ -186,20 +201,24 @@ def _equipe(annee: int) -> dict:
                    .filter(SessionActivite.atelier_id.in_(noms or {0}), Evaluation.date_evaluation >= flt.date_from,
                            Evaluation.date_evaluation <= flt.date_to).with_entities(SessionActivite.atelier_id).distinct()}
         sans = sorted((nom for i, nom in noms.items() if i not in evalues), key=str.lower)
-        points.append(_point(not sans, compter(len(sans), "atelier sans évaluation", "ateliers sans évaluation") if sans else "Les évaluations",
+        points.append(_rien("Les évaluations", SANS_PRESENCE) if not noms else
+                      _point(not sans, compter(len(sans), "atelier sans évaluation", "ateliers sans évaluation") if sans else "Les évaluations",
                              (", ".join(sans[:2]) + (f" et {len(sans) - 2} de plus" if len(sans) > 2 else "") + " : on ne sait pas ce qui a été appris.")
                              if sans else "Chaque atelier a la sienne.", "Voir", url_for("pedagogie.index")))
     if can("emargement:view"):
         partout, secteur = can("scope:all_secteurs"), own_sector()
-        n = (seances_sans_presence_query(None if partout else secteur).join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
-             .filter(AtelierActivite.is_deleted.is_(False), date_seance() >= flt.date_from, date_seance() <= flt.date_to)
+        # Depuis le 1er janvier de l'année du bilan : la liste habituelle s'arrête
+        # à douze mois, et disait « toutes remplies » d'un début d'année oublié.
+        n = (seances_sans_presence_query(None if partout else secteur, depuis=flt.date_from)
+             .join(AtelierActivite, AtelierActivite.id == SessionActivite.atelier_id)
+             .filter(AtelierActivite.is_deleted.is_(False), date_seance() <= flt.date_to)
              .count()) if partout or secteur else 0
-        points.append(_point(not n, "Les présences", f"{compter(n, 'séance')} sans appel." if n else "Toutes les séances sont remplies.",
+        points.append(_rien("Les présences", "Rien à vérifier : aucune séance passée cette année.") if not n and not venus else _point(not n, "Les présences", f"{compter(n, 'séance')} sans appel." if n else "Toutes les séances sont remplies.",
                              "Faire l'appel", url_for("nouvelle.seances")))
     lignes = ateliers(flt, None)
     fideles = sum(1 for _, n in venus if n > 1)
     moyennes = sorted(((x["nom"], round(x["nb"] / x["seances"], 1)) for x in lignes if x["seances"] and x["nb"]), key=lambda x: (-x[1], x[0]))
-    return {"points": points, "barres_titre": "Présents en moyenne à chaque séance",
+    return {"points": points, "vide": not venus, "barres_titre": "Présents en moyenne à chaque séance",
             "barres": _barres((nom, int(n) if n == int(n) else n) for nom, n in moyennes[:MAX_BARRES]),
             "chiffres": ([(f"{round(fideles / len(venus) * 100)} %", "sont revenus au moins une fois")] if venus else [])
             + [(len(lignes), "ateliers" if len(lignes) != 1 else "atelier")]}
@@ -238,13 +257,20 @@ def page_bilans(annee: int) -> dict:
     if not pour:
         return page
     c, documents = CALCULS[pour](annee), _documents(groupes[pour])
-    reste, premier = sum(1 for p in c["points"] if not p["ok"]), documents[0]
+    reste, premier = sum(1 for p in c["points"] if p["ok"] is False), documents[0]
     fichier = next((x["lien"] for x in premier["fichiers"]), "")
     page.update(c, documents=documents, lire=LIRE[pour],
                 titre="Les documents sont en bas" if not c["points"] else f"Il manque {reste} choses" if reste > 1 else "Il manque une chose" if reste else "Tout est prêt",
                 sous="Choisissez celui qu'il vous faut." if not c["points"] else "Vous pouvez déjà regarder le bilan, mais complétez-le avant de l'envoyer." if reste else "Vous pouvez l'envoyer.",
                 geste="Télécharger le bilan" if fichier and not reste else "Voir le bilan",
                 ou=fichier if fichier and not reste else premier["lien"])
+    if c.get("vide"):
+        from app.services.senacs import annee_avec_presences
+
+        page.update(titre=f"Aucune présence notée en {annee}", sous="Pour l'instant, ce bilan serait presque vide.")
+        if annee_avec_presences(annee - 1):
+            page.update(sous=f"{page['sous']} Vous prépariez peut-être celui de {annee - 1} ?",
+                        geste=f"Préparer {annee - 1}", ou=url_for(PAGE, year=annee - 1, pour=pour))
     return page
 
 

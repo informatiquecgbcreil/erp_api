@@ -11,7 +11,7 @@
   <section class="ni-suite ni-suite--ligne" aria-label="Où en est ce bilan"><div><h2>{{ page.titre }}</h2><p>{{ page.sous }}</p></div><a class="ni-bouton ni-bouton--fort" href="{{ page.ou }}">{{ page.geste }}</a></section>
   {% if page.points or page.chiffres or page.barres %}<div class="ni-deux">
     {% if page.points %}<section class="ni-bloc" aria-labelledby="ni-avant"><h2 id="ni-avant">Avant d'envoyer</h2>
-      <ul class="ni-points ni-points--bilan">{% for p in page.points %}<li>{{ f.coche(p.ok) }}<div><strong>{{ p.nom }}</strong>{% if not p.ok %}<span class="sr-only"> (à faire)</span>{% endif %}<br>{{ p.dit }}{% if p.geste %}<br><a class="ni-lien" href="{{ p.lien }}" aria-label="{{ p.geste }} : {{ p.nom }}">{{ p.geste }}</a>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
+      <ul class="ni-points ni-points--bilan">{% for p in page.points %}<li>{% if p.ok is none %}{{ f.tiret() }}{% else %}{{ f.coche(p.ok) }}{% endif %}<div><strong>{{ p.nom }}</strong>{% if p.ok is sameas false %}<span class="sr-only"> (à faire)</span>{% endif %}<br>{{ p.dit }}{% if p.geste %}<br><a class="ni-lien" href="{{ p.lien }}" aria-label="{{ p.geste }} : {{ p.nom }}">{{ p.geste }}</a>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
     {% if page.chiffres or page.barres %}<section class="ni-bloc" aria-labelledby="ni-lire"><h2 id="ni-lire">{{ page.lire }}</h2>
       {% if page.chiffres %}{{ moi.gros(page.chiffres) }}{% endif %}
       {% if page.barres %}<div><h3>{{ page.barres_titre }}</h3>{{ moi.barres(page.barres) }}</div>{% endif %}</section>{% endif %}

@@ -263,8 +263,8 @@ def saisie_grille():
 # Émargements en attente (feuilles papier pas encore saisies)
 # ---------------------------------------------------------------------------
 
-def seances_sans_presence_query(secteur: str | None):
-    """Séances passées (12 derniers mois) sans aucune présence saisie."""
+def seances_sans_presence_query(secteur: str | None, depuis: date | None = None):
+    """Séances passées sans aucune présence saisie, depuis ``depuis`` (12 derniers mois par défaut)."""
     today = date.today()
     eff = _session_effective_date_expr()
     q = (
@@ -274,7 +274,7 @@ def seances_sans_presence_query(secteur: str | None):
             SessionActivite.is_deleted.is_(False),
             db.func.lower(db.func.coalesce(SessionActivite.statut, "")) != "annulee",
             eff < today,
-            eff >= today - timedelta(days=365),
+            eff >= (depuis or today - timedelta(days=365)),
             PresenceActivite.id.is_(None),
         )
     )
