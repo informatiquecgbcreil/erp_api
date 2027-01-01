@@ -31,7 +31,7 @@ from app.services.presences_comptees import non_comptee, seance_tenue, venue_ree
 from app.services.quartiers import normalize_quartier_for_ville
 from app.secteurs import get_secteur_labels
 from sqlalchemy import select, exists, func
-from sqlalchemy.orm import joinedload, lazyload
+from sqlalchemy.orm import joinedload
 from app.utils.delete_guard import commit_delete
 from app.services.insertion import (
     CHAMPS_FICHE as CHAMPS_INSERTION,
@@ -545,7 +545,7 @@ def list_participants():
                                                          Participant.email, Participant.telephone])
 
     participants_q = participants_q.options(
-        joinedload(Participant.foyer), joinedload(Participant.quartier), lazyload(Participant.inscriptions_annuelles),
+        joinedload(Participant.foyer), joinedload(Participant.quartier),
     ).order_by(*cles_de_tri(Participant.nom, Participant.prenom), Participant.id)
 
     # Les liens du tableau de bord filtrent sur des regroupements calculés ici
