@@ -165,6 +165,11 @@ def test_sans_javascript_tout_marche_encore(app, jeu, ouvrir):  # noqa: F811
 
 @pytest.mark.parametrize("chemin", ["/caisse", f"/inscriptions-annuelles/nouvelle?annee={ANNEE}", f"/impayes?annee={ANNEE}&i="])
 def test_en_tres_grand_sur_un_telephone_rien_ne_deborde(app, caisse, jeu, ouvrir, chemin):  # noqa: F811
+    from app.extensions import db
+    from app.models import AtelierActivite
+    with app.app_context():  # un nom d'atelier fait d'un seul très long mot
+        db.session.add(AtelierActivite(nom="Accompagnementsocioprofessionnel" + jeu["tag"], secteur="Long-" + jeu["tag"]))
+        db.session.commit()
     page = ouvrir(chemin + (f"p{jeu['p_jean']}" if chemin.endswith("i=") else ""), 390, 844)
     page.evaluate("() => { const d = document.documentElement.dataset; d.textSize = 'xlarge'; d.ecriture = 'large'; }")
     if "caisse" in chemin:
