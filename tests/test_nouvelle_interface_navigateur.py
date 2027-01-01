@@ -117,6 +117,31 @@ def test_chercher_une_page_avec_ctrl_k(ouvrir):
     assert "aujourdhui" not in page.url and page.erreurs == []
 
 
+@pytest.mark.parametrize("tape, attendue", [
+    ("faire l'appel", "Séances et appel"), ("appel", "Séances et appel"), ("inscrire une famille", "Inscriptions annuelles"),
+    ("ajouter un atelier", "Ateliers"), ("note de frais", "Mes frais kilométriques"), ("planning des salles", "Planning des salles"),
+    ("changer mon mot de passe", "Changer mon mot de passe")])
+def test_chercher_avec_ses_mots(ouvrir, tape, attendue):
+    page = ouvrir("responsable_secteur")
+    page.click('[data-ni-ouvrir="ni-chercher"]')
+    page.fill("#global-search-input", tape)
+    page.wait_for_selector(".ni-pages-trouvees a")
+    assert page.locator(".ni-pages-trouvees a").first.inner_text() == attendue
+
+
+def test_entree_ouvre_la_page_trouvee(ouvrir):
+    page = ouvrir("accueil")
+    page.click('[data-ni-ouvrir="ni-chercher"]')
+    page.fill("#global-search-input", "émargement")
+    page.wait_for_selector("[data-aucune-fiche]")
+    # Rien ne contredit plus les pages trouvées juste en dessous.
+    assert "Aucun résultat" not in page.inner_text("#ni-chercher")
+    page.wait_for_selector(".ni-pages-trouvees a")
+    page.press("#global-search-input", "Enter")
+    page.wait_for_url("**/seances")
+    assert page.erreurs == []
+
+
 def test_filtrer_toutes_les_pages(ouvrir):
     page = ouvrir()
     page.goto("http://erp.test/toutes-les-pages")

@@ -114,7 +114,19 @@
     var texte = simplifier(lien.textContent + ' ' + (lien.getAttribute('data-mots') || ''));
     return mots.every(function (mot) { return texte.indexOf(mot) >= 0; });
   }
-  var decouper = function (texte) { return simplifier(texte).split(/\s+/).filter(Boolean); };
+  // « faire l'appel » et « note de frais » doivent trouver comme « appel » et « frais ».
+  var PETITS_MOTS = ' a au aux ce ces comment d dans de des du en et faire je l la le les leur leurs ma mes mon nos notre ou ouvrir par pour qu que sa ses son sur un une veux voir vos votre ';
+  function decouper(texte) {
+    var mots = simplifier(texte).split(/\s+/).filter(Boolean);
+    var utiles = mots.filter(function (mot) { return PETITS_MOTS.indexOf(' ' + mot + ' ') < 0; });
+    return utiles.length ? utiles : mots;
+  }
+  // D'abord les pages dont le NOM commence un mot par ce qui est tapé :
+  // « appel » mène à « Séances et appel » avant « À traiter » (rappel).
+  function rang(lien, mots) {
+    var nom = ' ' + simplifier(lien.textContent);
+    return mots.reduce(function (total, mot) { return total + (nom.indexOf(' ' + mot) >= 0 ? 0 : nom.indexOf(mot) >= 0 ? 1 : 2); }, 0);
+  }
 
   document.querySelectorAll('[data-ni-filtre]').forEach(function (champ) {
     var zone = parId(champ.getAttribute('data-ni-filtre')), compte = document.querySelector('[data-ni-compte]');
@@ -141,7 +153,8 @@
   function montrerPages() {
     if (!bloc || !pages) { return; }
     var mots = decouper(parId('global-search-input').value), liste = bloc.querySelector('ul');
-    var trouvees = mots.length && mots.join('').length > 1 ? pages.filter(function (a) { return correspond(a, mots); }).slice(0, 6) : [];
+    var trouvees = mots.length && mots.join('').length > 1 ? pages.filter(function (a) { return correspond(a, mots); })
+      .sort(function (a, b) { return rang(a, mots) - rang(b, mots); }).slice(0, 6) : [];
     liste.replaceChildren.apply(liste, trouvees.map(function (a) {
       var li = document.createElement('li'); li.appendChild(a.cloneNode(true)); return li;
     }));
@@ -155,5 +168,12 @@
       montrerPages();
     }).catch(function () { /* la recherche de personnes marche quand même */ });
   }
-  if (bloc && parId('global-search-input')) { parId('global-search-input').addEventListener('input', montrerPages); }
+  if (bloc && parId('global-search-input')) {
+    parId('global-search-input').addEventListener('input', montrerPages);
+    // Entrée ouvre la première page, seulement quand la recherche a fini et n'a trouvé aucune fiche.
+    parId('global-search-input').addEventListener('keydown', function (ev) {
+      var page = bloc.querySelector('a');
+      if (ev.key === 'Enter' && page && !bloc.hidden && parId('global-search-results').querySelector('[data-aucune-fiche]')) { ev.preventDefault(); page.click(); }
+    });
+  }
 })();
