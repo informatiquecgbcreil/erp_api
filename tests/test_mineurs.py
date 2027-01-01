@@ -178,7 +178,7 @@ def test_l_animateur_lit_la_consigne_des_enfants_de_ses_ateliers_et_d_eux_seuls(
         db.session.add(a)
         db.session.flush()
         # Une année qu'aucun autre test ne compte : la base est partagée, et SENACS totalise 2025.
-        s = SessionActivite(atelier_id=a.id, secteur=ailleurs, date_session=date(2011, 11, 3), session_type="COLLECTIF",
+        s = SessionActivite(atelier_id=a.id, secteur=ailleurs, date_session=date(1993, 11, 3), session_type="COLLECTIF",
                             statut="realisee")
         db.session.add(s)
         db.session.flush()
