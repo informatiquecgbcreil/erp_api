@@ -97,6 +97,9 @@ def wizard():
         if role:
             u.roles.append(role)
 
+        from app import nouvelle_interface
+
+        nouvelle_interface.pour_un_nouveau_compte(u)
         db.session.add(u)
         db.session.commit()
         territoire_service.oublier()

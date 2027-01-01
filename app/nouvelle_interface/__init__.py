@@ -1,4 +1,7 @@
-"""Nouvelle interface, à l'essai : personne n'y passe sans l'avoir demandé.
+"""Nouvelle interface : celle des nouveaux comptes, au choix pour les autres.
+
+Un compte ouvert aujourd'hui y arrive directement (``pour_un_nouveau_compte``).
+Ceux qui existaient avant ne changent pas d'écran sans l'avoir demandé.
 
 Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 ``app/static/nouvelle``. L'interface habituelle n'est pas modifiée : dans
@@ -29,7 +32,7 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
   sauvegardes, messages, historique) ;
 - ``coups_de_pouce`` : écrire au groupe, appel au stylo, qui ne vient plus, qui est
   là maintenant, affiches de la semaine et du Wi-Fi, mot du jour, anniversaires ;
-- ``routes`` : les pages et le bouton d'essai.
+- ``routes`` : les pages et le bouton pour changer d'interface.
 """
 from __future__ import annotations
 
@@ -52,6 +55,19 @@ def active() -> bool:
         return bool(pref is not None and pref.interface == NOUVELLE)
     except Exception:  # noqa: BLE001
         return False
+
+
+def pour_un_nouveau_compte(user) -> None:
+    """À appeler quand on crée un compte, et seulement là. Ne valide rien.
+
+    La préférence est écrite sur le compte, au lieu de changer le sens d'une
+    préférence vide : vide reste « l'habituelle ». Sinon, la mise à jour
+    changerait d'un coup l'écran de tous les comptes existants.
+    """
+    from app.models import UserDashboardPreference
+    from app.services.dashboard_customization import DEFAULT_UI_MODE
+
+    user.dashboard_pref = UserDashboardPreference(interface=NOUVELLE, ui_mode=DEFAULT_UI_MODE)
 
 
 def choisir(user, nouvelle: bool) -> None:

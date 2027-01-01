@@ -143,6 +143,7 @@ def creer_base(conn, nom) -> None:
 def bootstrap_account(app, c):
     from app.extensions import db
     from app.models import User, Role, InstanceSettings
+    from app.nouvelle_interface import pour_un_nouveau_compte
     from app.services.modules import normalize
     with app.app_context():
         if User.query.first():
@@ -150,6 +151,7 @@ def bootstrap_account(app, c):
         user = User(email=c["admin_email"], nom=c["admin_name"])
         user.set_password(c["admin_password"])
         user.roles.append(Role.query.filter_by(code="direction").one())
+        pour_un_nouveau_compte(user)
         db.session.add(user)
         settings = InstanceSettings.query.first() or InstanceSettings()
         settings.app_name = "Mon Centre Social"

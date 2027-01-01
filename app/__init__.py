@@ -980,7 +980,7 @@ def create_app():
         except Exception:
             # Un guide cassé ne doit jamais casser une page.
             guide_actif = None
-        # Nouvelle interface à l'essai : vrai seulement pour qui l'a choisie.
+        # Nouvelle interface : vrai pour les comptes qui l'ont (nouveaux, ou l'ayant choisie).
         from app import nouvelle_interface
         from app.nouvelle_interface.menu import contexte as menu_nouveau
         from app.nouvelle_interface.coups_de_pouce import DUREES, mot_du_jour

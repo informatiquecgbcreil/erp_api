@@ -55,6 +55,8 @@ def ensure_user(email: str, password: str, role_code: str, nom: str, secteur: st
     if not u:
         u = User(email=email, nom=nom or "Utilisateur")
         created = True
+        from app.nouvelle_interface import pour_un_nouveau_compte
+        pour_un_nouveau_compte(u)
 
     if secteur is not None:
         u.secteur_assigne = secteur

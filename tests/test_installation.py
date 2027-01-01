@@ -41,4 +41,5 @@ def test_premier_demarrage_complet(fresh_app, monkeypatch):
     r = c.post("/", data={"email": "premier@example.org", "password": "motdepasse-tests"})
     assert r.status_code == 302
     assert "/dashboard" in r.headers["Location"]
-    assert c.get("/dashboard").status_code == 200
+    accueil = c.get("/dashboard", follow_redirects=True)
+    assert accueil.status_code == 200 and accueil.request.path == "/aujourdhui"

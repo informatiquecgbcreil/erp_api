@@ -1,4 +1,4 @@
-"""Nouvelle interface à l'essai.
+"""Nouvelle interface.
 
 Trois promesses : l'ancienne interface ne bouge pas tant qu'on ne demande rien ;
 le menu ne propose que des pages ouvertes ; et rien de l'ancien menu ne se perd.
@@ -61,9 +61,9 @@ def test_rien_ne_change_sans_l_avoir_demande(app):
     assert '<html lang="fr" data-theme="light">' in page
     assert '<header class="topbar">' in page
     assert "ni-menu" not in page and "nouvelle/nouvelle.css" not in page
-    assert "Essayer la nouvelle interface" in page
+    assert "Passer à la nouvelle interface" in page
     # Une seule invitation, sur l'accueil : pas de réclame sur chaque page.
-    assert "Essayer la nouvelle interface" not in _texte(client.get("/activite/"))
+    assert "Passer à la nouvelle interface" not in _texte(client.get("/activite/"))
 
 
 def test_essayer_puis_revenir(app):
