@@ -738,6 +738,10 @@ La nouvelle interface est à l'essai : chaque personne la choisit pour elle
   « Qui doit payer » regroupe une famille en une ligne et montre aussi les
   inscriptions sans fiche ; une somme supérieure au reste dû y est refusée
   (l'écran habituel l'accepte, comme trop-perçu).
+- **Bilan des salles** (`services/bilan_salles.py`) : « convenu » = prix des
+  dates de la période ; « encaissé » = argent reçu, à la date du paiement ; une
+  réservation sur plusieurs mois compte pour ses dates dans chacun (règles
+  validées en janvier 2027).
 - **Chèques** : `depot_id` (encaissements, dons) dit avec quel dépôt un chèque
   est parti. Un dépôt global (avant ce suivi, ou depuis l'écran habituel) ne
   dit pas lesquels : `caisse.cheques_a_deposer` suppose les plus anciens partis.

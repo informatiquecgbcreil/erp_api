@@ -2007,6 +2007,8 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Choisissez la période (l'année scolaire en cours est proposée d'office) et les espaces à compter.",
             "Lisez le taux avec prudence : il compare les heures occupées aux heures d'ouverture de vos bâtiments.",
+            "« Convenu » est le prix fixé pour les dates de la période, payé ou non. « Encaissé » est l'argent vraiment reçu pendant la période. Les deux peuvent être très différents : une location de juin se paie parfois en mai.",
+            "Une réservation sur plusieurs mois compte dans chacun, pour ses dates à lui.",
             "Recopiez la phrase toute prête dans votre bilan, ou exportez le tableau.",
         ],
         "astuce": "Pour un financeur, gardez « Espaces d'activité ». Compter aussi les bureaux fait chuter le taux, qui ne veut alors plus dire grand-chose.",
