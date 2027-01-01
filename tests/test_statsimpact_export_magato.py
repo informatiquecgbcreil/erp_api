@@ -30,13 +30,15 @@ def _jeu_de_donnees(app, *, tag, avec_corbeille=False):
         db.session.add(atelier)
         db.session.flush()
 
-        # Dates dans l'année civile courante (période par défaut des exports).
-        annee = dt.date.today().year
+        # Aujourd'hui : la seule date toujours dans l'année en cours (période
+        # par défaut des exports) ET jamais à venir. Une date fixe en mars
+        # faisait échouer la suite, donc bloquait l'installateur, de janvier à mars.
+        aujourd_hui = dt.date.today()
         seances = []
-        for jour in (10, 17):
+        for debut, fin in (("09:00", "11:00"), ("14:00", "16:00")):
             s = SessionActivite(
                 atelier_id=atelier.id, secteur=secteur, session_type="COLLECTIF",
-                date_session=dt.date(annee, 3, jour), heure_debut="14:00", heure_fin="16:00",
+                date_session=aujourd_hui, heure_debut=debut, heure_fin=fin,
                 capacite=10, statut="realisee",
             )
             db.session.add(s)
@@ -60,9 +62,9 @@ def _jeu_de_donnees(app, *, tag, avec_corbeille=False):
         if avec_corbeille:
             fantome = SessionActivite(
                 atelier_id=atelier.id, secteur=secteur, session_type="COLLECTIF",
-                date_session=dt.date(annee, 3, 24), heure_debut="14:00", heure_fin="16:00",
+                date_session=aujourd_hui, heure_debut="17:00", heure_fin="19:00",
                 capacite=10, statut="realisee",
-                is_deleted=True, deleted_at=dt.datetime(annee, 3, 25),
+                is_deleted=True, deleted_at=dt.datetime.now(),
             )
             db.session.add(fantome)
             db.session.flush()
@@ -168,7 +170,7 @@ def test_magatomatique_dedoublonne_synthese_genre_et_provenance(app, admin_clien
     from app.models import AtelierActivite, Participant, PresenceActivite, SessionActivite
     tag = uuid.uuid4().hex[:6]
     secteur, a_nom = _jeu_de_donnees(app, tag=tag, avec_corbeille=True)
-    date_seance = dt.date(dt.date.today().year, 3, 21)
+    date_seance = dt.date.today()
     with app.app_context():
         a = AtelierActivite(nom="Autre" + tag, secteur=secteur, type_atelier="COLLECTIF")
         db.session.add(a)

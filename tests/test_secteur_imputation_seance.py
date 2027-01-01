@@ -53,14 +53,15 @@ def _atelier(app, *, secteur, nom):
         return at.id
 
 
-def _seance(app, atelier_id, *, secteur_impute, jour=10, presences=0):
+def _seance(app, atelier_id, *, secteur_impute, presences=0):
     from app.extensions import db
     from app.models import Participant, PresenceActivite, SessionActivite
-    annee = dt.date.today().year
     with app.app_context():
+        # Aujourd'hui, jamais une date fixe de l'année : une séance à venir ne
+        # compte pas, et le test échouerait tant que cette date n'est pas passée.
         s = SessionActivite(
             atelier_id=atelier_id, secteur=secteur_impute, session_type="COLLECTIF",
-            date_session=dt.date(annee, 3, jour), heure_debut="14:00", heure_fin="16:00",
+            date_session=dt.date.today(), heure_debut="14:00", heure_fin="16:00",
             capacite=10, statut="realisee",
         )
         db.session.add(s)
@@ -191,8 +192,8 @@ def test_seance_imputee_ailleurs_sort_de_mes_stats(app):
     tag = uuid.uuid4().hex[:6]
     mon_secteur, autre_secteur = f"Num{tag}", f"Fam{tag}"
     atelier_id = _atelier(app, secteur=mon_secteur, nom=f"Atelier{tag}")
-    _seance(app, atelier_id, secteur_impute=mon_secteur, jour=10, presences=2)
-    _seance(app, atelier_id, secteur_impute=autre_secteur, jour=17, presences=3)
+    _seance(app, atelier_id, secteur_impute=mon_secteur, presences=2)
+    _seance(app, atelier_id, secteur_impute=autre_secteur, presences=3)
 
     annee = dt.date.today().year
     args = {"date_from": f"{annee}-01-01", "date_to": f"{annee}-12-31"}
@@ -230,8 +231,8 @@ def test_export_detaille_suit_l_imputation(app, admin_client):
     tag = uuid.uuid4().hex[:6]
     mon_secteur, autre_secteur = f"Num{tag}", f"Fam{tag}"
     atelier_id = _atelier(app, secteur=mon_secteur, nom=f"Atelier{tag}")
-    _seance(app, atelier_id, secteur_impute=mon_secteur, jour=10, presences=2)
-    _seance(app, atelier_id, secteur_impute=autre_secteur, jour=17, presences=3)
+    _seance(app, atelier_id, secteur_impute=mon_secteur, presences=2)
+    _seance(app, atelier_id, secteur_impute=autre_secteur, presences=3)
 
     def _ligne(secteur):
         r = admin_client.get(f"/stats-impact/magatomatique.xlsx?export_mode=complete&secteur={secteur}")

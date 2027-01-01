@@ -969,6 +969,10 @@ s'il manque Chromium (Playwright) ou Pebble (certificat reconnu).
   elle-même) : pas d'installateur issu d'un commit aux tests rouges.
 - **Ne jamais déployer un commit rouge en CI**, sur l'un ou l'autre
   workflow.
+- **Jamais de date fixe dans l'année en cours** : une séance qui doit compter
+  se date d'aujourd'hui (`date.today()`). Au 1er janvier 2027, neuf tests qui
+  la posaient en mars ou demandaient le bilan « 2026 » ont échoué d'un coup,
+  ce qui aurait bloqué tout installateur jusqu'à fin mars.
 - Pièges connus des tests : une suite verte en local sur SQLite ne dit rien
   de PostgreSQL — dès qu'on touche au SQL (booléens, fonctions, `ILIKE`,
   accents), attendre la CI ou lancer la variante PostgreSQL ; les

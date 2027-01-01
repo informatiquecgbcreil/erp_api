@@ -1,5 +1,6 @@
 """Lot 4 — Bilans financeurs (page rebranchée) + bouton PDF du bilan lourd."""
 import uuid
+from datetime import date
 
 
 def test_compute_bilans_financeurs(app):
@@ -42,6 +43,8 @@ def test_page_financeurs_rendue(admin_client):
 
 
 def test_bilan_lourd_bouton_pdf(admin_client):
-    r = admin_client.get("/bilans/lourds?year=2026")
+    # L'année en cours est toujours proposée ; une année écrite en dur cesse de
+    # l'être au 1er janvier suivant, et la page renvoie alors ailleurs.
+    r = admin_client.get(f"/bilans/lourds?year={date.today().year}")
     assert r.status_code == 200
     assert "Imprimer / PDF" in r.get_data(as_text=True)
