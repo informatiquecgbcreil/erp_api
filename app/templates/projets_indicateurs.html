@@ -85,7 +85,7 @@
             {% else %}
               <strong>{% if row.display_value %}{{ row.display_value }}{% elif row.value is not none %}{{ row.value }}{{ ' ' ~ row.unit if row.unit else '' }}{% else %}—{% endif %}</strong>
               {% if row.target is not none %}<span class="muted"> / {{ row.target_symbol }} {{ row.target }}</span>{% endif %}
-              {% if row.detail %}<span class="muted">{{ row.detail }}</span>{% endif %}
+              {% if row.detail %}<br><span class="muted">{{ row.detail }}</span>{% endif %}
             {% endif %}
           </div>
         </div>

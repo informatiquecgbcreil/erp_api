@@ -116,7 +116,7 @@
 
   <section aria-labelledby="ni-publics">
     <h2 id="ni-publics">Qui vient ?</h2>
-    <p>{{ page.nombre(p.total) }} personne{{ 's' if p.total > 1 }}, chacune comptée une seule fois. <a class="ni-lien" href="{{ page.completer }}">Compléter les informations manquantes</a></p>
+    <p>{{ page.nombre(p.total) }} personne{{ 's' if p.total > 1 }}, chacune comptée une seule fois. Les pourcentages ci-dessous portent sur tout le monde, inconnus compris. <a class="ni-lien" href="{{ page.completer }}">Compléter les informations manquantes</a></p>
     <div class="ni-publics">
       <div><h3>Quartiers</h3>{{ barres(p.quartiers) }}</div>
       <div><h3>Âges</h3>{{ barres(p.ages) }}</div>

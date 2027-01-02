@@ -69,7 +69,8 @@ def _resultats(p: Projet, annee: int) -> list[dict]:
             atteint = r["status"] == "ok"
             but = ("dans la limite de " if atteint else "au-dessus de la limite : ") + dire(cible) if plafond else \
                 "objectif atteint" if atteint else f"objectif : {dire(cible)}"
-        but = ". ".join(x for x in (but, r["detail"]) if x)
+        if r["detail"]:
+            but = ". ".join(x[:1].upper() + x[1:] for x in (r["detail"], but) if x)
         jauge = indicator_gauge_pct(r)
         lignes.append({"nb": dire(valeur) if valeur is not None else "À remplir", "nom": r["label"], "but": but,
                        "part": round(jauge / 100, 4) if jauge is not None else None})

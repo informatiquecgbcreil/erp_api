@@ -338,6 +338,8 @@ def dire_nouvelles_du_secteur(flt, au_centre: int) -> str:
     n = nouvelles_venues(flt, secteur)
     if not n:
         return ""
+    if n == au_centre:
+        return f"Et autant dans le secteur {secteur}"
     ailleurs = n - au_centre
     return f"{n} dans le secteur {secteur}" + (
         f", dont {ailleurs} déjà venue{'s' if ailleurs > 1 else ''} ailleurs au centre" if ailleurs > 0 else "")

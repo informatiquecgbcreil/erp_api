@@ -158,6 +158,11 @@ def test_nouvelles_au_centre_et_dans_le_secteur(app, jeu):
     client, _ = _essayer(app, "responsable_secteur", secteur=jeu["secteur"])
     page = _texte(client.get(f"/stats-impact/dashboard?{PERIODE}"))
     assert re.search(rf"Nouvelles au centre 3 .{{0,60}}4 dans le secteur {jeu['secteur']}, dont 1 déjà venue ailleurs au centre", page)
+    page = _texte(client.get(f"/stats-impact/dashboard?{PERIODE}&atelier_ids={jeu['ateliers'][0]}"))
+    assert "dont 1 déjà venue ailleurs" in page
+    client, _ = _essayer(app, "responsable_secteur", secteur=jeu["secteur"].replace("Num", "Fam"))
+    page = _texte(client.get(f"/stats-impact/dashboard?date_from={AN - 1}-01-01&date_to={AN - 1}-12-31"))
+    assert f"Et autant dans le secteur {jeu['secteur'].replace('Num', 'Fam')}" in page
     client, _ = _essayer(app, "direction", secteur=None)
     page = _texte(client.get(f"/stats-impact/dashboard?{PERIODE}"))
     assert "Leur toute première venue" in page and "dans le secteur" not in page
