@@ -120,6 +120,14 @@ dans `app/` (plus ~36 000 lignes de tests), 284 templates, ~560 routes,
   (Flask-Migrate), appliquées automatiquement au démarrage
   (`DB_AUTO_UPGRADE_ON_START=1`). La suite de tests tourne sur SQLite en
   local et, en CI, **aussi sur PostgreSQL 16 et 18** (§8.2).
+- **Un seul processus, obligatoirement.** Ne pas lancer l'application avec
+  Gunicorn ou uWSGI à plusieurs « workers », ni deux copies derrière un
+  répartiteur. Les freins contre les essais en boucle (codes du kiosque,
+  recherche de noms, mots de passe : `app/utils/limiteur.py`) et les tâches
+  quotidiennes comptent dans la mémoire du processus : avec quatre, un automate
+  a jusqu'à quatre fois plus d'essais, et une tâche peut partir en double. Pour
+  plus de monde, augmenter `ERP_THREADS` (12 par défaut), sans dépasser 15 : la
+  réserve de connexions à la base n'en compte pas plus.
 - **Serveur d'application : Waitress** (`run_waitress.py`). Deux façons de
   l'exploiter sous Windows :
   - **Installateur Windows (méthode de distribution actuelle)** :
@@ -988,6 +996,10 @@ kiosque partagent. À ne pas casser :
 - **La personne suivante** (`data-k-suivante`, ou 20 secondes sans geste après
   « C'est fait ») repart d'un écran vierge : ni prénom, ni réglages de lecture,
   ni retour arrière possible.
+- **Aucun nom sur la tablette** : les noms trouvés restent dans la mémoire de
+  la page, jamais dans `localStorage` ni `sessionStorage`, et toutes les réponses
+  du kiosque portent `Cache-Control: private, no-store`. Une tablette volée,
+  même éteinte, ne doit rien livrer.
 - **Un écran abandonné** s'efface après deux minutes sans geste
   (`oublierSiAbandon`), avec un avertissement 20 secondes avant. Seule exception :
   une signature faite qui attend le réseau.

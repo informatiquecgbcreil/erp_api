@@ -20,7 +20,7 @@
 
   {#- 1. Qui êtes-vous ? -#}
   <section class="k-ecran" data-k-ecran="nom"{% if ecran != 'nom' %} hidden{% endif %}>
-    <p id="offlineBanner" class="k-hors" role="status" data-k-hors hidden><strong>Le réseau est coupé pour l'instant.</strong>Cherchez votre nom parmi ceux déjà affichés sur cette tablette. Vous pourrez valider dès que le réseau revient.</p>
+    <p id="offlineBanner" class="k-hors" role="status" data-k-hors hidden><strong>Le réseau est coupé pour l'instant.</strong>Si votre nom vient d'être trouvé, vous pouvez encore le choisir. Sinon, patientez : vous pourrez valider dès que le réseau revient.</p>
     <div class="k-tete-ecran">
       <h1 class="k-titre" data-k-dire><label for="search">Quel est votre nom ?</label></h1>
       <p class="k-texte" id="aide-nom" data-k-dire>Écrivez les premières lettres, puis touchez votre nom.</p>
@@ -237,40 +237,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if(motifs.length) $('motifSuite').addEventListener('click', () => aller('signer'));
 
   /* ---------- Chercher son nom ----------
-     Cache local des résultats déjà vus (réseau coupé ou lent). Noms de personnes
-     sur une tablette partagée : le cache ne vit que le temps de la séance (12 h
-     au plus) et ceux des séances passées sont effacés dès l'ouverture d'une
-     autre séance. */
-  const CACHE_KEY = 'kiosk_search_cache_' + token;
-  const CACHE_DUREE_MS = 12 * 3600 * 1000;
-  try {
-    for(let i = localStorage.length - 1; i >= 0; i--){
-      const cle = localStorage.key(i);
-      if(cle && cle.indexOf('kiosk_search_cache_') === 0 && cle !== CACHE_KEY){ localStorage.removeItem(cle); }
-    }
-  } catch(e){}
-  function lireCache(){
-    try {
-      const brut = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-      if(!brut || !Array.isArray(brut.items) || !(Date.now() - (brut.t || 0) < CACHE_DUREE_MS)){
-        localStorage.removeItem(CACHE_KEY);
-        return null;
-      }
-      return brut;
-    } catch(e){ return null; }
-  }
+     Les noms déjà trouvés restent dans la mémoire de CETTE page, pour dépanner
+     si le réseau se coupe. Jamais dans le stockage du navigateur : une tablette
+     volée, même éteinte, les aurait encore. */
+  const dejaVus = new Map();
   function garder(items){
-    try {
-      const brut = lireCache(), map = {};
-      ((brut && brut.items) || []).concat(items).forEach(it => { if(it && it.id != null) map[it.id] = it; });
-      localStorage.setItem(CACHE_KEY, JSON.stringify({t: (brut && brut.t) || Date.now(), items: Object.values(map).slice(-500)}));
-    } catch(e){}
+    items.forEach(it => { if(it && it.id != null) dejaVus.set(it.id, it); });
   }
   const net = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function chercherIci(q){
     const mots = net(q).split(/\s+/).filter(Boolean);
-    const brut = lireCache();
-    return ((brut && brut.items) || []).filter(it => mots.every(m => net(it.label).includes(m))).slice(0, 12);
+    return Array.from(dejaVus.values()).filter(it => mots.every(m => net(it.label).includes(m))).slice(0, 12);
   }
 
   function montrerNoms(liste){

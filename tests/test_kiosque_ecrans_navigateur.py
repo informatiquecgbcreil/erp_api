@@ -345,3 +345,18 @@ def test_un_avis_abandonne_ne_garde_ni_nom_ni_reponse(app, tablette, borne):  # 
         with app.app_context():
             db.session.delete(db.session.get(Questionnaire, qid))
             db.session.commit()
+
+
+def test_aucun_nom_dans_la_memoire_du_navigateur(app, tablette, borne):  # noqa: F811
+    page = tablette
+    page.goto(f"{BASE}/kiosk/")
+    page.evaluate("localStorage.setItem('kiosk_search_cache_ancien', 'Dupont'); localStorage.setItem('theme', 'dark')")
+    _choisir(page, borne)
+    page.click("#motifSuite")
+    _signer(page)
+    page.click("text=Valider ma présence")
+    page.wait_for_selector("text=C'est fait, Nadia")
+    garde = page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])")
+    assert borne["nom"] not in garde and "Nadia" not in garde
+    assert "Dupont" not in garde, "les noms gardés par l'ancienne version sont effacés"
+    assert "theme" in garde, "et rien d'autre"

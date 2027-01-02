@@ -8,6 +8,8 @@ User=appgestion
 Group=appgestion
 WorkingDirectory=/opt/app-gestion
 EnvironmentFile=/opt/app-gestion/.env
+# Un seul processus : ne pas remplacer par Gunicorn à plusieurs workers. Les freins
+# contre les essais en boucle comptent en mémoire (docs/PASSATION.md, §2).
 ExecStart=/opt/app-gestion/.venv/bin/python /opt/app-gestion/run_waitress.py
 Restart=always
 RestartSec=5

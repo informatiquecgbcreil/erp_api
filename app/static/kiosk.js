@@ -7,6 +7,12 @@ window.Kiosque = (function () {
   function tous(quoi, ou) { return Array.prototype.slice.call((ou || document).querySelectorAll(quoi)); }
   function visible(e) { return !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length); }
 
+  /* Jusqu'en janvier 2027, les noms cherchés étaient gardés dans le navigateur.
+     Une tablette déjà en service les a peut-être encore : on les efface. */
+  try {
+    Object.keys(localStorage).forEach(function (cle) { if (cle.indexOf('kiosk_search_cache_') === 0) { localStorage.removeItem(cle); } });
+  } catch (e) {}
+
   /* ---------- Mieux lire ----------
      Gardé le temps d'une personne (sessionStorage), jamais pour la suivante. */
   var CLE = 'kiosk-lecture';
