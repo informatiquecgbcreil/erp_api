@@ -1,42 +1,30 @@
 {% extends 'kiosk/base.html' %}
 {% block title %}Programme du jour{% endblock %}
-{% block header_title %}Programme du jour{% endblock %}
+{% block entete %}En ce moment{% endblock %}
 {% block body %}
-
-  <div class="k-card">
-    <h1 class="k-card__title">Programme en direct <span aria-hidden="true">📋</span></h1>
-    <p class="k-card__sub">Les ateliers ouverts en ce moment. Cette page se met à jour toute seule.</p>
+  <h1 class="k-lu">Les ateliers ouverts en ce moment</h1>
+  {% if sessions %}
+  <ul class="k-programme">
+    {% for it in sessions %}
+    <li>
+      <strong class="k-programme__heure">{{ it.heure or 'Ouvert' }}</strong>
+      <span class="k-programme__quoi" data-k-dire="{{ it.atelier }}, {{ it.quand }}"><strong>{{ it.atelier }}</strong><span>{{ it.suite }}</span></span>
+      <a class="k-btn" href="{{ url_for('kiosk.kiosk_session', token=it.token) }}" aria-label="Je participe : {{ it.atelier }}">Je participe</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="k-texte" data-k-dire>{% if liste_masquee %}Le programme n'est pas affiché depuis cette adresse, pour protéger les noms.{% else %}Aucun atelier n'est ouvert pour le moment.{% endif %}</p>
+  {% endif %}
+  <div class="k-actions">
+    <p class="k-petit" style="align-self:center">Cette page se met à jour toute seule.</p>
+    <a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_home') }}">Noter ma présence</a>
   </div>
-
-  <div class="k-card">
-    {% if sessions %}
-      <div class="k-sessions">
-        {% for it in sessions %}
-          <a class="k-session" href="{{ url_for('kiosk.kiosk_session', token=it.token) }}">
-            <span class="k-chip">{{ it.secteur }}</span>
-            <span class="k-session__atelier">{{ it.atelier }}</span>
-            <span class="k-session__meta">
-              {% if it.debut %}<span aria-hidden="true">🕒</span> {{ it.debut }}{% if it.fin %} – {{ it.fin }}{% endif %}{% endif %}
-              {% if it.type != 'COLLECTIF' %} · rendez-vous{% endif %}
-            </span>
-            <span class="k-session__go">Je participe <span aria-hidden="true">→</span></span>
-          </a>
-        {% endfor %}
-      </div>
-    {% else %}
-      <p class="k-hint">{% if liste_masquee %}Le programme n'est pas affiché depuis cette adresse (protection de l'annuaire).{% else %}Aucun atelier ouvert pour le moment.{% endif %}</p>
-    {% endif %}
-  </div>
-
-  <div class="k-card">
-    <a class="k-btn k-btn--block k-btn--lg" href="{{ url_for('kiosk.kiosk_home') }}">Pointer ma présence <span aria-hidden="true">→</span></a>
-  </div>
-
 {% endblock %}
 {% block scripts %}
 <script>
-  /* Rafraîchissement automatique du programme en direct (toutes les 60 s),
-     utile pour un affichage mural dans le hall. */
-  setTimeout(function(){ window.location.reload(); }, 60000);
+  /* Mise à jour toutes les 60 s, utile pour un écran au mur. Réseau coupé : on
+     garde la page affichée au lieu de laisser une erreur du navigateur au mur. */
+  setInterval(() => window.Kiosque.joignable().then(ok => { if(ok && !window.Kiosque.parle()) location.reload(); }), 60000);
 </script>
 {% endblock %}

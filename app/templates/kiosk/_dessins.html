@@ -1,0 +1,11 @@
+{#- Dessins au trait : ils suivent la couleur du texte, dans toutes les ambiances. -#}
+{% macro fleche() %}<svg class="k-fleche" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>{% endmacro %}
+{% macro coche() %}<span class="k-coche"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span>{% endmacro %}
+{#- « Êtes-vous toujours là ? » : montré par kiosk.js avant d'effacer un écran
+    abandonné. N'importe quel geste suffit, le bouton rassure. -#}
+{% macro encore_la(adresse) -%}
+<div class="k-encore" role="alert" data-k-oubli="{{ adresse }}" hidden>
+  <p class="k-texte"><strong>Êtes-vous toujours là&nbsp;?</strong> Sans réponse, cet écran s'efface dans 20 secondes.</p>
+  <button class="k-btn" type="button">Je suis là</button>
+</div>
+{%- endmacro %}

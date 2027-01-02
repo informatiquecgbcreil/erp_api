@@ -1,6 +1,6 @@
 import os
-import base64
-from datetime import datetime
+import re
+from datetime import date, datetime
 
 from app.utils.dates import utcnow
 
@@ -86,6 +86,8 @@ _CREATIONS = Limiteur(maximum=30, fenetre_secondes=600)
 # ne bloque pas tous les participants hors les murs (PIN à 6 chiffres et
 # séances fermées après 12 h : 50 essais par 10 minutes restent négligeables).
 _ECHECS_PIN_PARTAGE = Limiteur(maximum=50, fenetre_secondes=600)
+# Regarder si l'on est déjà connu, avant de créer sa fiche.
+_VERIFICATIONS = Limiteur(maximum=60, fenetre_secondes=600)
 _POINTAGES = Limiteur(maximum=60, fenetre_secondes=60)
 _AVIS = Limiteur(maximum=30, fenetre_secondes=600)
 # Réponses au questionnaire d'une séance : deux par personne émargée, au
@@ -175,6 +177,14 @@ def _est_offert(s, participant_id) -> bool:
     return int(participant_id) in ((browser_session.get(_OFFERTS) or {}).get(str(s.id)) or [])
 
 
+def _candidats_a_proposer(s, nom: str, prenom: str) -> list:
+    """Les fiches qui ressemblent à ce nom, retenues pour ce navigateur."""
+    candidats = [p for p in _candidats_doublons(nom, prenom)
+                 if not (p.nom or "").upper().startswith("ANONYME")]
+    _marquer_offerts(s, [c.id for c in candidats])
+    return candidats
+
+
 def _filtre_nom(query, texte):
     """Chaque mot tapé doit apparaître dans le nom ou le prénom (voir
     ``recherche_texte.filtre_mots`` : accents, apostrophes, ligatures)."""
@@ -211,26 +221,43 @@ def _get_open_session_by_token(token: str):
     )
 
 
-def _session_label(s: SessionActivite):
-    atelier = db.session.get(AtelierActivite, s.atelier_id)
-    secteur = s.secteur
-    nom = atelier.nom if atelier else "Atelier"
+def _heure(brut: str | None) -> str:
+    """« 09:30 » s'écrit « 9 h 30 » : ce que les gens lisent sur une affiche."""
+    heures, _, minutes = (brut or "").strip().partition(":")
+    if not heures.isdigit():
+        return (brut or "").strip()
+    # Espaces insécables : « 9 h 30 » ne se coupe pas en bout de ligne.
+    return f"{int(heures)}\u00a0h" + (f"\u00a0{minutes[:2]}" if minutes[:2].strip("0") else "")
+
+
+def _horaires(s: SessionActivite) -> tuple[str, str]:
+    """Début et fin, que la séance soit collective ou sur rendez-vous."""
     if s.session_type == "COLLECTIF":
-        d = label_date_fr(s.date_session) if s.date_session else ""
-        h = ""
-        if s.heure_debut:
-            h = s.heure_debut
-            if s.heure_fin:
-                h += f"-{s.heure_fin}"
-        return f"{secteur} — {nom} — {d} {h}".strip()
-    else:
-        d = label_date_fr(s.rdv_date) if s.rdv_date else ""
-        h = ""
-        if s.rdv_debut:
-            h = s.rdv_debut
-            if s.rdv_fin:
-                h += f"-{s.rdv_fin}"
-        return f"{secteur} — {nom} — RDV {d} {h}".strip()
+        return _heure(s.heure_debut), _heure(s.heure_fin)
+    return _heure(s.rdv_debut), _heure(s.rdv_fin)
+
+
+def _plage(debut: str, fin: str) -> str:
+    if debut and fin:
+        return f"de {debut} à {fin}"
+    return f"à {debut}" if debut else ""
+
+
+def _majuscule(texte: str) -> str:
+    return texte[:1].upper() + texte[1:]
+
+
+def _quand(s: SessionActivite) -> str:
+    """« Aujourd'hui, de 14 h à 16 h », sous le nom de l'atelier ; la date en
+    toutes lettres pour une séance d'un autre jour, restée ouverte."""
+    jour = s.date_session or s.rdv_date
+    dit = "aujourd'hui" if jour == date.today() else f"le {label_date_fr(jour)}" if jour else ""
+    morceaux = [
+        "rendez-vous" if s.session_type != "COLLECTIF" else "",
+        dit,
+        _plage(*_horaires(s)),
+    ]
+    return _majuscule(", ".join(m for m in morceaux if m))
 
 
 def _questionnaires_for_session(session: SessionActivite) -> list[Questionnaire]:
@@ -273,16 +300,22 @@ def _open_sessions_today() -> list[dict]:
     entries = []
     for s in sessions:
         atelier = db.session.get(AtelierActivite, s.atelier_id)
+        debut, fin = _horaires(s)
+        jour = s.date_session or s.rdv_date
+        # Une séance d'un autre jour peut rester ouverte : le dire, sinon on
+        # pointe la veille en croyant pointer aujourd'hui.
+        autre_jour = f"le {label_date_fr(jour)}" if jour and jour != date.today() else ""
+        rdv = "sur rendez-vous" if s.session_type != "COLLECTIF" else ""
+
+        def _dire(*morceaux):
+            return _majuscule(", ".join(m for m in morceaux if m))
+
         entries.append({
             "token": s.kiosk_token,
-            "pin": s.kiosk_pin,
-            "label": _session_label(s),
-            "secteur": s.secteur,
             "atelier": atelier.nom if atelier else "Atelier",
-            "type": s.session_type,
-            "date": (s.date_session or s.rdv_date),
-            "debut": s.heure_debut or s.rdv_debut,
-            "fin": s.heure_fin or s.rdv_fin,
+            "heure": debut,
+            "quand": _dire(autre_jour, _plage(debut, fin), f"secteur {s.secteur}" if s.secteur else "", rdv),
+            "suite": _dire(s.secteur, rdv, autre_jour, f"jusqu'à {fin}" if fin else ""),
         })
     return entries
 
@@ -309,7 +342,7 @@ def kiosk_home():
         # ne bloque pas l'accueil (audit, mineur sécurité).
         if _compteur_pin(cle).depasse(cle) or (public and _ECHECS_PIN_TOTAL.depasse("*")):
             flash("Trop de codes erronés. Patientez quelques minutes ou demandez à l'animateur.", "danger")
-            return redirect(url_for("kiosk.kiosk_home"))
+            return redirect(url_for("kiosk.kiosk_home", code=1))
         pin = (request.form.get("pin") or "").strip()
         s = _get_open_session_by_pin(pin)
         if not s:
@@ -317,12 +350,13 @@ def kiosk_home():
             if public:
                 _ECHECS_PIN_TOTAL.noter("*")
             flash("Code invalide ou atelier fermé. Vérifiez les chiffres, ou demandez le code à l'animateur.", "danger")
-            return redirect(url_for("kiosk.kiosk_home"))
+            return redirect(url_for("kiosk.kiosk_home", code=1))
         return redirect(url_for("kiosk.kiosk_session", token=s.kiosk_token))
 
     masquee = _via_facade_publique()
     sessions = [] if masquee else _open_sessions_today()
-    return render_template("kiosk/index.html", sessions=sessions, liste_masquee=masquee)
+    return render_template("kiosk/index.html", sessions=sessions, liste_masquee=masquee,
+                           par_code=masquee or request.args.get("code") == "1")
 
 
 @bp.route("/programme")
@@ -332,6 +366,53 @@ def kiosk_programme():
     masquee = _via_facade_publique()
     sessions = [] if masquee else _open_sessions_today()
     return render_template("kiosk/programme.html", sessions=sessions, liste_masquee=masquee)
+
+
+def _prenom_nom(p: Participant) -> str:
+    return " ".join(x for x in (p.prenom, p.nom) if x)
+
+
+def _lire_date_naissance(brut: str | None) -> date | None:
+    """« 24/03/1962 », « 24-3-1962 » ou « 1962-03-24 ». ``ValueError`` sinon :
+    une date mal tapée était oubliée sans un mot, et la personne restait « sans
+    âge » dans les bilans."""
+    brut = (brut or "").strip()
+    if not brut:
+        return None
+    propre = re.sub(r"[\s./-]+", "/", brut)
+    for forme in ("%d/%m/%Y", "%Y/%m/%d"):
+        try:
+            lue = datetime.strptime(propre, forme).date()
+        except ValueError:
+            continue
+        if 1900 <= lue.year and lue <= date.today():
+            return lue
+    raise ValueError(brut)
+
+
+def _page_session(s, atelier, token, *, ecran="nom", **variables):
+    """La page de pointage, ouverte sur l'écran voulu (un seul à la fois)."""
+    valeurs = {"highlight": None, "highlight_label": None, "doublons_candidats": None, "saisie": {}}
+    valeurs.update(variables)
+    return render_template(
+        "kiosk/session.html",
+        session=s,
+        atelier=atelier,
+        quand=_quand(s),
+        motifs=atelier.motifs() or [],
+        quartiers=Quartier.query.order_by(Quartier.ville.asc(), Quartier.nom.asc()).all(),
+        avis_possible=bool(_questionnaires_for_session(s)),
+        token=token,
+        # Adresse propre : sans elle, un formulaire repart avec « ?highlight=… ».
+        adresse=url_for("kiosk.kiosk_session", token=token),
+        ecran=ecran,
+        **valeurs,
+    )
+
+
+def _page_deja(s, atelier, token):
+    return render_template("kiosk/deja.html", atelier=atelier, quand=_quand(s), token=token,
+                           avis_possible=bool(_questionnaires_for_session(s)))
 
 
 @bp.route("/session/<token>/search")
@@ -362,7 +443,8 @@ def kiosk_search(token: str):
 
     _marquer_offerts(s, [p.id for p in candidates])
     # Nom et prénom seulement : rien d'autre de la fiche n'est affiché.
-    res = [{"id": p.id, "label": f"{p.nom} {p.prenom}"} for p in candidates]
+    # « dit » : comme on se présente, « Prénom Nom ».
+    res = [{"id": p.id, "label": f"{p.nom} {p.prenom}", "dit": _prenom_nom(p)} for p in candidates]
     return jsonify({"results": res})
 
 
@@ -377,14 +459,24 @@ def kiosk_session(token: str):
         return render_template("kiosk/ferme.html"), 404
 
     atelier = db.get_or_404(AtelierActivite, s.atelier_id)
-    motifs = atelier.motifs() or []
-    quartiers = Quartier.query.order_by(Quartier.ville.asc(), Quartier.nom.asc()).all()
-
-    message_ok = None
-    recu = None
 
     if request.method == "POST":
         action = request.form.get("action")
+
+        if action == "add_participant" and request.form.get("etape") == "nom":
+            # Premier écran : rien n'est créé, on regarde seulement si la
+            # personne est déjà connue. Compteur à part : une inscription passe
+            # par ici puis par la création, elle ne doit pas compter double.
+            if not _VERIFICATIONS.autoriser(f"{_adresse_client()}|{s.id}"):
+                abort(429)
+            nom = (request.form.get("nom") or "").strip()
+            prenom = (request.form.get("prenom") or "").strip()
+            if not nom or not prenom:
+                flash("Écrivez votre nom et votre prénom.", "danger")
+                return _page_session(s, atelier, token, ecran="creer", saisie=request.form)
+            candidats = _candidats_a_proposer(s, nom, prenom)
+            return _page_session(s, atelier, token, ecran="doublon" if candidats else "plus",
+                                 doublons_candidats=candidats, saisie={"nom": nom, "prenom": prenom})
 
         if action == "add_participant":
             if not _CREATIONS.autoriser(f"{_adresse_client()}|{s.id}"):
@@ -400,8 +492,11 @@ def kiosk_session(token: str):
             from app.services.genre import normaliser as normaliser_genre
 
             genre = normaliser_genre(request.form.get("genre"))
-            date_naissance = request.form.get("date_naissance") or None
+            date_naissance = request.form.get("date_naissance")
             quartier_id = request.form.get("quartier_id") or None
+            if request.form.get("passer"):  # « Passer » : le nom et le prénom, rien d'autre
+                ville = email = telephone = genre = date_naissance = quartier_id = None
+                type_public = "H"
 
             if not nom or not prenom:
                 flash("Pour créer votre fiche, indiquez au moins votre nom et votre prénom.", "danger")
@@ -410,35 +505,19 @@ def kiosk_session(token: str):
             # Anti-doublons : avant de créer, proposer les personnes proches
             # (sauf si la personne a confirmé « créer quand même »).
             if request.form.get("force_creation") != "1":
-                candidats = [p for p in _candidats_doublons(nom, prenom)
-                             if not (p.nom or "").upper().startswith("ANONYME")]
+                candidats = _candidats_a_proposer(s, nom, prenom)
                 if candidats:
-                    _marquer_offerts(s, [c.id for c in candidats])
-                    return render_template(
-                        "kiosk/session.html",
-                        session=s,
-                        atelier=atelier,
-                        session_label=_session_label(s),
-                        motifs=motifs,
-                        quartiers=quartiers,
-                        message_ok=None,
-                        recu=None,
-                        highlight=None,
-                        highlight_label=None,
-                        token=token,
-                        feedback_url=url_for("kiosk.kiosk_feedback", token=token, _external=True),
-                        doublons_candidats=candidats,
-                        pending=request.form,
-                    )
+                    return _page_session(s, atelier, token, ecran="doublon", doublons_candidats=candidats,
+                                         saisie=request.form)
+
+            try:
+                dn = _lire_date_naissance(date_naissance)
+            except ValueError:
+                flash("Nous ne comprenons pas la date de naissance. Écrivez-la comme ceci : 24/03/1962. "
+                      "Vous pouvez aussi l'effacer.", "danger")
+                return _page_session(s, atelier, token, ecran="plus", saisie=request.form)
 
             qid = normalize_quartier_for_ville(ville, quartier_id)
-
-            dn = None
-            if date_naissance:
-                try:
-                    dn = datetime.strptime(date_naissance, "%Y-%m-%d").date()
-                except Exception:
-                    dn = None
 
             p = Participant(
                 nom=nom,
@@ -456,7 +535,6 @@ def kiosk_session(token: str):
             db.session.commit()
             browser_session["kiosk_highlight"] = [s.id, p.id]
             _marquer_offerts(s, [p.id])
-            flash("Votre fiche est créée. Vérifiez votre nom ci-dessous, puis signez dans le cadre.", "success")
             return redirect(url_for("kiosk.kiosk_session", token=token, highlight=p.id))
 
         if action == "emarger":
@@ -488,8 +566,7 @@ def kiosk_session(token: str):
 
             existante = PresenceActivite.query.filter_by(session_id=s.id, participant_id=participant.id).first()
             if existante is not None and existante.signature_path:
-                flash("Votre présence est déjà enregistrée pour cet atelier. Merci !", "warning")
-                return redirect(url_for("kiosk.kiosk_session", token=token))
+                return _page_deja(s, atelier, token)
 
             if not signature_data:
                 flash("Signez dans le cadre avant de valider.", "danger")
@@ -533,8 +610,7 @@ def kiosk_session(token: str):
                     Path(sig_path).unlink(missing_ok=True)
                 from sqlalchemy.exc import IntegrityError
                 if isinstance(error, IntegrityError) and PresenceActivite.query.filter_by(session_id=s.id, participant_id=participant.id).first():
-                    flash("Votre présence est déjà enregistrée pour cet atelier. Merci !", "warning")
-                    return redirect(url_for("kiosk.kiosk_session", token=token))
+                    return _page_deja(s, atelier, token)
                 current_app.logger.warning("Pointage kiosque interrompu (%s).", type(error).__name__)
                 abort(503)
 
@@ -543,8 +619,9 @@ def kiosk_session(token: str):
                 _ensure_month_capacity(atelier, s)
                 generate_individuel_mensuel_docx(app=current_app, atelier=atelier, annee=s.rdv_date.year, mois=s.rdv_date.month)
 
-            message_ok = "Merci, c’est bon !"
-            recu = pr.id
+            return render_template("kiosk/fini.html", atelier=atelier, quand=_quand(s), token=token,
+                                   prenom=participant.prenom or participant.nom, recu=pr.id,
+                                   avis_possible=bool(_questionnaires_for_session(s)))
 
     highlight = request.args.get("highlight", type=int)
     if highlight is not None and browser_session.get("kiosk_highlight") != [s.id, highlight] \
@@ -555,26 +632,14 @@ def kiosk_session(token: str):
         try:
             hp = db.session.get(Participant, int(highlight))
             if hp:
-                highlight_label = f"{hp.nom} {hp.prenom}"
+                highlight_label = _prenom_nom(hp)
         except Exception:
             highlight = None
 
-    label = _session_label(s)
-
-    return render_template(
-        "kiosk/session.html",
-        session=s,
-        atelier=atelier,
-        session_label=label,
-        motifs=motifs,
-        quartiers=quartiers,
-        message_ok=message_ok,
-        recu=recu,
-        highlight=highlight,
-        highlight_label=highlight_label,
-        token=token,
-        feedback_url=url_for("kiosk.kiosk_feedback", token=token, _external=True),
-    )
+    ecran = "nom"
+    if highlight_label:
+        ecran = "motif" if atelier.motifs() else "signer"
+    return _page_session(s, atelier, token, ecran=ecran, highlight=highlight, highlight_label=highlight_label)
 
 
 @bp.route("/session/<token>/feedback", methods=["GET", "POST"])
@@ -608,13 +673,17 @@ def kiosk_feedback(token: str):
     if selected_questionnaire:
         questions, options_map = questions_et_options(selected_questionnaire)
 
+    # « pointage » : la personne vient de signer, l'écran y retournera.
+    suite = "pointage" if request.values.get("suite") == "pointage" else ""
+    vers = {"questionnaire_id": selected_questionnaire.id if selected_questionnaire else None, "suite": suite or None}
+
     def _page(participant_id=None, saisies=None, oubliees=()):
         return render_template(
             "kiosk/feedback.html",
             token=token,
-            session=s,
             atelier=atelier,
-            session_label=_session_label(s),
+            quand=_quand(s),
+            suite=suite,
             questionnaires=questionnaires,
             selected_questionnaire=selected_questionnaire,
             questions=questions,
@@ -654,11 +723,11 @@ def kiosk_feedback(token: str):
             questionnaire_id=selected_questionnaire.id, session_id=s.id).filter(avis_rempli())
         if participant_id is not None and deja.filter_by(participant_id=participant_id).first():
             flash("Votre avis sur ce questionnaire est déjà enregistré. Merci !", "info")
-            return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id))
+            return redirect(url_for("kiosk.kiosk_feedback", token=token, **vers))
         if deja.count() >= max(_AVIS_PLANCHER, 2 * len(presences)):
             flash("Le nombre de réponses prévu pour cette séance est atteint. "
                   "Si vous souhaitez encore donner votre avis, adressez-vous à l'animateur.", "warning")
-            return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id))
+            return redirect(url_for("kiosk.kiosk_feedback", token=token, **vers))
 
         group = QuestionnaireResponseGroup(
             questionnaire_id=selected_questionnaire.id,
@@ -673,8 +742,7 @@ def kiosk_feedback(token: str):
 
         enregistrer_reponses(group, questions, saisies)
         db.session.commit()
-        flash("Merci ! Votre ressenti a bien été enregistré.", "success")
-        return redirect(url_for("kiosk.kiosk_feedback", token=token, questionnaire_id=selected_questionnaire.id, merci=1))
+        return redirect(url_for("kiosk.kiosk_feedback", token=token, merci=1, **vers))
 
     return _page()
 
@@ -717,7 +785,7 @@ def signer(token: str):
         pr.signature_token = None  # usage unique : le lien meurt ici
         db.session.commit()
         return render_template("kiosk/signer.html", presence=pr, session=s,
-                               atelier=atelier, participant=participant, signe=True)
+                               atelier=atelier, quand=_quand(s), participant=participant, signe=True)
 
     return render_template("kiosk/signer.html", presence=pr, session=s,
-                           atelier=atelier, participant=participant, signe=False)
+                           atelier=atelier, quand=_quand(s), participant=participant, signe=False)

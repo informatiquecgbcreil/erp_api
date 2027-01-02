@@ -1,0 +1,10 @@
+{% extends 'kiosk/base.html' %}
+{% block title %}Présence déjà notée{% endblock %}
+{% block body %}
+  <h1 class="k-titre" role="status" data-k-dire>Votre présence est déjà notée</h1>
+  <p class="k-texte" data-k-dire>Votre signature est déjà enregistrée pour cet atelier. Il n'y a rien d'autre à faire.</p>
+  <div class="k-actions">
+    {% if avis_possible %}<a class="k-btn" href="{{ url_for('kiosk.kiosk_feedback', token=token, suite='pointage') }}">Donner mon avis</a>{% endif %}
+    <a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_session', token=token) }}" data-k-suivante>Personne suivante</a>
+  </div>
+{% endblock %}

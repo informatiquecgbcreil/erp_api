@@ -147,7 +147,7 @@ def test_deja_signe_reste_refuse(app, monde):
     kiosque_emarger(client, monde["token"], monde["pid"], monde["nom"])
     premiere = _presence(app, monde["sid"], monde["pid"]).signature_path
     r = kiosque_emarger(client, monde["token"], monde["pid"], monde["nom"])
-    assert r.status_code == 302
+    assert "Votre présence est déjà notée" in r.get_data(as_text=True)
     assert _presence(app, monde["sid"], monde["pid"]).signature_path == premiere
 
 

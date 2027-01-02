@@ -1,0 +1,12 @@
+{#- Le cadre, le bandeau « réseau coupé », le rappel et les deux boutons : mêmes
+    gestes au kiosque et sur le lien personnel reçu par téléphone. À placer dans
+    le formulaire, qui porte un champ caché « signature_data ». -#}
+{% macro cadre(valider="Valider ma présence") %}
+<p class="k-hors" role="status" data-k-hors hidden><strong>Le réseau est coupé pour l'instant.</strong>Votre signature est gardée. Le bouton « Valider » reviendra avec le réseau.</p>
+<div class="k-cadre"><canvas id="sig" class="k-sig-canvas" role="img" aria-label="Cadre de signature"></canvas></div>
+<p class="k-rappel" role="alert" data-k-rappel></p>
+<div class="k-actions">
+  <button class="k-btn" type="button" id="clearSig">Effacer</button>
+  <button class="k-btn k-btn--actif" type="submit" data-k-valider>{{ valider }}</button>
+</div>
+{% endmacro %}

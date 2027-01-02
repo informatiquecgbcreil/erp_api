@@ -1,44 +1,85 @@
 <!doctype html>
+{% from "kiosk/_visages.html" import haut_parleur %}
 <html lang="fr">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-  <meta name="theme-color" content="#2563eb"/>
+  <meta name="theme-color" content="#0B4F5C"/>
   {#- Titre d'onglet propre à chaque page (bloc « title »), suivi de la structure. -#}
-  <title>{% block title %}{{ title or 'Émargement' }}{% endblock %} · {{ ORGANIZATION_NAME }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='kiosk.css') }}?v=20270112">
+  <title>{% block title %}Noter ma présence{% endblock %} · {{ ORGANIZATION_NAME }}</title>
+  <script>
+  /* « Mieux lire » : posé avant le premier affichage, pour qu'un écran sombre ne
+     s'allume pas en blanc. Sans choix, on suit le réglage de l'appareil. Un choix
+     abandonné depuis plus de dix minutes n'est pas celui de la personne présente. */
+  (function(){
+    var r = document.documentElement, amb = 'clair', v = null;
+    try{
+      if(matchMedia('(prefers-color-scheme: dark)').matches){ amb = 'sombre'; }
+      if(matchMedia('(prefers-contrast: more)').matches){ amb = 'contraste'; }
+    }catch(e){}
+    r.setAttribute('data-ambiance-depart', amb);
+    try{
+      v = JSON.parse(sessionStorage.getItem('kiosk-lecture') || 'null');
+      if(v && !(Date.now() - v.t < 600000)){ v = null; sessionStorage.removeItem('kiosk-lecture'); }
+    }catch(e){}
+    v = v || {};
+    r.setAttribute('data-ambiance', v.ambiance || amb);
+    if(v.ecriture){ r.setAttribute('data-ecriture', v.ecriture); }
+    if(v.taille){ r.setAttribute('data-taille', v.taille); }
+  })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='kiosk.css') }}?v=20270102">
+  <script src="{{ url_for('static', filename='kiosk.js') }}?v=20270102" defer></script>
 </head>
-<body class="k-body">
-  <div class="k-wrap {% block wrap_class %}{% endblock %}">
-    <header class="k-header">
-      {% if ORGANIZATION_LOGO_URL %}
-        <img class="k-header__logo" src="{{ ORGANIZATION_LOGO_URL }}" alt="">
-      {% elif APP_LOGO_URL %}
-        <img class="k-header__logo" src="{{ APP_LOGO_URL }}" alt="">
-      {% endif %}
-      <div>
-        <div class="k-header__org">{{ ORGANIZATION_NAME }}</div>
-        <div class="k-header__title">{% block header_title %}Émargement{% endblock %}</div>
+<body class="k-body"{% block corps %}{% endblock %}>
+  <header class="k-tete">
+    <div class="k-tete__qui">
+      <div class="k-tete__structure">
+        {% if ORGANIZATION_LOGO_URL or APP_LOGO_URL %}<img class="k-tete__logo" src="{{ ORGANIZATION_LOGO_URL or APP_LOGO_URL }}" alt="">{% endif %}
+        <span>{{ ORGANIZATION_NAME }}</span>
       </div>
-    </header>
+      {% if atelier %}
+        <span class="k-tete__atelier">{{ atelier.nom }}</span>
+        {% if quand %}<span>{{ quand }}</span>{% endif %}
+      {% else %}
+        <span class="k-tete__bonjour">{% block entete %}Bonjour{% endblock %}</span>
+      {% endif %}
+    </div>
+    <div class="k-tete__aides">
+      <button class="k-aide" type="button" data-k-ecouter aria-pressed="false" hidden>{{ haut_parleur() }}<span data-k-mot>Écouter</span></button>
+      <button class="k-aide" type="button" data-k-lecture aria-expanded="false" aria-controls="k-lecture" hidden><span class="k-aide__aa" aria-hidden="true">Aa</span><span data-k-mot>Mieux lire</span></button>
+    </div>
+  </header>
 
-    <main>
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          {% for cat, msg in messages %}
-            {#- Erreurs lues tout de suite par les lecteurs d'écran, le reste poliment. -#}
-            <div class="k-flash {{ cat }}" role="{{ 'alert' if cat in ('danger', 'error', 'warning') else 'status' }}">{{ msg }}</div>
-          {% endfor %}
-        {% endif %}
-      {% endwith %}
+  <section class="k-lecture" id="k-lecture" aria-label="Mieux lire cet écran" hidden>
+    {% for titre, regle, choix in [
+        ('Taille du texte', 'taille', [('', 'Normale'), ('grande', 'Grande'), ('tres-grande', 'Très grande')]),
+        ("Couleurs de l'écran", 'ambiance', [('clair', 'Claires'), ('doux', 'Douces'), ('sombre', 'Sombres'), ('contraste', 'Très contrastées')]),
+        ('Forme des lettres', 'ecriture', [('', 'Habituelle'), ('aeree', 'Espacée'), ('large', 'Espacée et large')])] %}
+    <fieldset class="k-groupe">
+      <legend>{{ titre }}</legend>
+      <div class="k-choices">
+        {% for valeur, nom in choix %}<button class="k-pastille" type="button" data-k-regle="{{ regle }}" data-k-valeur="{{ valeur }}" aria-pressed="false">{{ nom }}</button>{% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <p class="k-petit">Ces réglages s'effacent pour la personne suivante.</p>
+  </section>
 
-      {% block body %}{% endblock %}
-    </main>
+  <main class="k-main {% block main_class %}{% endblock %}">
+    {% block messages %}
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      {#- Erreurs lues tout de suite par les lecteurs d'écran, le reste poliment. -#}
+      <p class="k-flash {{ cat }}" role="{{ 'alert' if cat in ('danger', 'error', 'warning') else 'status' }}" data-k-dire>{{ msg }}</p>
+    {% endfor %}
+    {% endblock %}
+    {% block body %}{% endblock %}
+  </main>
 
-    <footer class="k-footer">Espace d'émargement · {{ ORGANIZATION_NAME }}<br>
-      <a href="{{ SOURCE_URL }}">Code source · AGPL-3.0</a>
-    </footer>
-  </div>
+  <footer class="k-pied">
+    <span>{% block pied %}{% endblock %}</span>
+    <a href="{{ SOURCE_URL }}">Code source, AGPL-3.0</a>
+  </footer>
   {% block scripts %}{% endblock %}
 </body>
 </html>
