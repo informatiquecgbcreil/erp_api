@@ -1246,7 +1246,7 @@ Un repreneur honnête doit savoir où sont les faiblesses :
 | Façade kiosque hors les murs | `docs/kiosque-hors-les-murs.md` |
 | Intégration portail apprenants | `docs/INTEGRATION_PORTAIL.md` |
 | Ancienne installation (servisa, avant bascule) | `installation/Installer.ps1`, `deploy/windows/` (service NSSM, tâche de sauvegarde) ; raccourcis `backup_now.bat`, `restore_now.bat` à la racine |
-| Variantes Linux (systemd, nginx, cron) | `deploy/linux/` |
+| Installation sous Linux (services, nginx, sauvegarde) | `docs/GUIDE-LINUX.md`, fichiers dans `deploy/linux/` |
 | Diagnostic avant/après déploiement | `tools/preflight_deploy.py`, `tools/run_reliability_checks.py` ; sur l'installateur, Administration → Santé du système |
 | Migration SQLite → PostgreSQL | `migrate_sqlite_to_postgres.py` |
 | Aide utilisateur | dans l'application : menu Aide, glossaire, guides, parcours par métier |

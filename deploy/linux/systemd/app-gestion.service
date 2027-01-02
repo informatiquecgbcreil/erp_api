@@ -1,23 +1,33 @@
 [Unit]
-Description=App Gestion (Waitress)
-After=network.target
+Description=Mon Centre Social
+Wants=network-online.target
+After=network-online.target postgresql.service
 
 [Service]
 Type=simple
 User=appgestion
 Group=appgestion
 WorkingDirectory=/opt/app-gestion
-EnvironmentFile=/opt/app-gestion/.env
+# Pas d'EnvironmentFile : l'application lit elle-même /opt/app-gestion/.env, comme
+# les outils lancés à la main. Un seul lecteur, donc jamais deux réglages différents.
+#
 # Un seul processus : ne pas remplacer par Gunicorn à plusieurs workers. Les freins
 # contre les essais en boucle comptent en mémoire (docs/PASSATION.md, §2).
 ExecStart=/opt/app-gestion/.venv/bin/python /opt/app-gestion/run_waitress.py
 Restart=always
 RestartSec=5
-TimeoutStopSec=15
+TimeoutStopSec=30
 
-# Logs systemd/journalctl
-StandardOutput=journal
-StandardError=journal
+# Fichiers du centre lisibles par l'application seule, pas par les autres comptes.
+UMask=0077
+StateDirectory=app-gestion
+StateDirectoryMode=0750
+LogsDirectory=app-gestion
+LogsDirectoryMode=0750
+NoNewPrivileges=yes
+PrivateTmp=yes
+# « full » et non « strict » : la copie hors serveur s'écrit sur un disque monté ailleurs.
+ProtectSystem=full
 
 [Install]
 WantedBy=multi-user.target

@@ -148,7 +148,7 @@ L'application est une application Flask structurée en blueprints.
 
 Technologies principales :
 
-- Python 3.13 recommandé en CI.
+- Python 3.12 au minimum ; 3.13 en CI et dans l'installateur Windows.
 - Flask.
 - Flask-SQLAlchemy.
 - Flask-Migrate / Alembic.
@@ -173,7 +173,7 @@ Points techniques importants :
 
 ### Obligatoires
 
-- Python 3.11 ou plus récent. Python 3.13 est utilisé par la CI.
+- Python 3.12 ou plus récent (Ubuntu 24.04, Debian 13). Python 3.13 est utilisé par la CI.
 - `pip`.
 - Un shell compatible : PowerShell / CMD sous Windows, Bash sous Linux/macOS.
 
@@ -343,7 +343,10 @@ Si aucune URL de base n'est fournie, l'application utilise SQLite dans `instance
 
 | Variable | Exemple | Description |
 |---|---|---|
-| `APP_UPLOAD_DIR` | `/srv/app-gestion/uploads` | Dossier de stockage des pièces jointes, logos et médias. |
+| `APP_UPLOAD_DIR` | `/var/lib/app-gestion/uploads` | Dossier de stockage des pièces jointes, logos et médias. |
+| `APP_DATA_DIR` | `/var/lib/app-gestion` | Registres tenus hors de la base (numéros de reçus, effacements). Vide = non tenus. |
+| `MCS_INSTANCE_DIR` | `/var/lib/app-gestion/instance` | Archives d'émargement, modèles et base SQLite éventuelle. Défaut : `instance`. |
+| `MCS_BACKUP_DIR` | `/var/lib/app-gestion/backups` | Dossier des sauvegardes. Défaut : `backups`. |
 
 Par défaut, les uploads sont stockés dans `static/uploads`.
 
@@ -513,63 +516,13 @@ Deux workflows GitHub Actions :
 
 ## Déploiement
 
-### Déploiement simple sur serveur interne ou LAN
+- **Windows** : l'installateur fait tout, voir [`docs/GUIDE-WINDOWS.md`](docs/GUIDE-WINDOWS.md).
+- **Linux** (Ubuntu 24.04, Debian 13) : [`docs/GUIDE-LINUX.md`](docs/GUIDE-LINUX.md),
+  pas à pas : PostgreSQL, service, HTTPS par nginx, sauvegarde chaque nuit, mise à
+  jour et restauration. Les fichiers prêts à copier sont dans `deploy/linux/`.
 
-1. Installer Python.
-2. Cloner le dépôt.
-3. Créer un environnement virtuel.
-4. Installer `requirements.txt`.
-5. Définir les variables d'environnement.
-6. Lancer le préflight.
-7. Lancer l'application avec Waitress.
-8. Configurer un service système pour garder l'application active.
-
-Exemple de variables pour un serveur LAN en HTTP :
-
-```env
-ERP_ENV=production
-SECRET_KEY=remplacer-par-une-cle-tres-longue-et-aleatoire
-ERP_HOST=0.0.0.0
-ERP_PORT=8000
-ERP_PUBLIC_BASE_URL=http://192.168.1.10:8000
-APP_UPLOAD_DIR=/srv/app-gestion/uploads
-ERP_LOG_DIR=/srv/app-gestion/logs
-DB_AUTO_UPGRADE_ON_START=1
-```
-
-### Déploiement avec PostgreSQL
-
-Exemple :
-
-```env
-ERP_ENV=production
-SECRET_KEY=remplacer-par-une-cle-tres-longue-et-aleatoire
-DATABASE_URL=postgresql://app_gestion:motdepasse@127.0.0.1:5432/app_gestion
-ERP_HOST=127.0.0.1
-ERP_PORT=8000
-ERP_PUBLIC_BASE_URL=https://erp.example.org
-SESSION_COOKIE_SECURE=1
-APP_UPLOAD_DIR=/srv/app-gestion/uploads
-ERP_LOG_DIR=/var/log/app-gestion
-DB_AUTO_UPGRADE_ON_START=1
-```
-
-### Avec reverse proxy HTTPS
-
-Pour une exposition hors LAN, placer l'application derrière un reverse proxy HTTPS :
-
-- Nginx ;
-- Apache ;
-- Caddy ;
-- Traefik ;
-- proxy d'hébergement équivalent.
-
-Dans ce cas :
-
-- `ERP_HOST` peut rester à `127.0.0.1` ;
-- le proxy écoute publiquement en HTTPS ;
-- `ERP_PUBLIC_BASE_URL` doit commencer par `https://` ;
-- `SESSION_COOKIE_SECURE=1` est recommandé.
+L'application complète ne s'expose jamais sur Internet. Hors du centre, passer par un
+VPN (Réglages > Travailler hors du centre).
 
 ### Préflight avant mise en production
 
@@ -585,6 +538,8 @@ Le script vérifie notamment :
 - la présence d'une clé secrète ;
 - le type de base ;
 - l'URL publique ;
+- la version de Python ;
+- l'adresse du proxy, les registres hors base et la copie hors serveur ;
 - l'accessibilité du dossier d'uploads.
 
 ---
@@ -805,6 +760,7 @@ desktop/                      # distribution Windows : installateur, service, re
 docs/
   PASSATION.md                # reprise / passation, procédures d'urgence
   GUIDE-WINDOWS.md            # installation, reprise, sauvegarde avec l'installateur
+  GUIDE-LINUX.md              # installation, sauvegarde, mise à jour sous Linux
   navigation/                 # notes UX/navigation/responsive
   pedagogie/                  # notes pédagogie
 

@@ -2,7 +2,7 @@
 """Sauvegarde complète de l'instance : base + pièces jointes, rotation, copie hors serveur.
 
 Script appelé par la tâche planifiée quotidienne (Windows :
-``AppGestionBackupDaily``, Linux : ``deploy/linux/cron/backup.cron``).
+``AppGestionBackupDaily``, Linux : ``app-gestion-sauvegarde.timer``).
 
 Déroulé :
 1. création du lot (dump base + archive des pièces jointes + empreintes) ;
