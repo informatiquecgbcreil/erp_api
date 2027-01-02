@@ -115,14 +115,20 @@ def test_la_tablette_une_question_a_la_fois(app, anim, classe, ouvrir):  # noqa:
 
 
 def test_la_lecture_a_voix_haute(app, anim, classe, ouvrir):  # noqa: F811
-    """Le Chromium des tests n'a pas de voix : on écoute ce qui lui est demandé."""
+    """Le Chromium des tests n'a pas de voix : on lui en donne une, et on écoute ce
+    qui lui est demandé."""
     qid = _creer(app, anim, classe, "envies")
     borne = anim.post(f"/questionnaires/{qid}/faire-repondre", data={"session_id": classe["hier"], "moyen": "tablette"}).location
     page = ouvrir(borne)
-    page.evaluate("() => { window.dit = []; speechSynthesis.speak = p => window.dit.push([p.lang, p.text]); }")
-    page.click("[data-k-question]:not([hidden]) [data-k-lire]")
+    assert page.is_hidden("[data-k-ecouter]")  # aucune voix installée : pas de bouton qui ne fait rien
+    page.evaluate("""() => { window.dit = [];
+        window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+        speechSynthesis.getVoices = () => [{lang: 'fr-FR', localService: true}];
+        speechSynthesis.speak = p => window.dit.push([p.lang, p.text]);
+        speechSynthesis.dispatchEvent(new Event('voiceschanged')); }""")
+    page.click("[data-k-ecouter]")
     assert page.evaluate("dit") == [["fr-FR", "Qu'aimeriez-vous faire ? Sorties, Cuisine, Numérique, Couture."]]
-    _dit(page, "[data-k-question]:not([hidden])", "Arrêter la lecture")
+    _dit(page, "[data-k-ecouter]", "Arrêter")
     page.click("[data-k-apres]")
     assert page.erreurs == []
 

@@ -1,51 +1,95 @@
 {% extends 'kiosk/base.html' %}
-{% block title %}Pointer ma présence{% endblock %}
-{% block header_title %}Pointer ma présence{% endblock %}
+{% from "kiosk/_dessins.html" import fleche %}
+{#- Trois visages : la liste des ateliers, le code à taper, rien d'ouvert. -#}
+{% block title %}{% if par_code %}Le code de mon atelier{% else %}Noter ma présence{% endif %}{% endblock %}
 {% block body %}
-
-  <div class="k-card">
-    <h1 class="k-card__title">Bienvenue <span aria-hidden="true">👋</span></h1>
-    <p class="k-card__sub">Choisissez votre atelier ci-dessous, ou entrez le code affiché par l'animateur.</p>
-    <a class="k-btn k-btn--ghost" href="{{ url_for('kiosk.kiosk_programme') }}"><span aria-hidden="true">📋</span> Voir le programme du jour</a>
-  </div>
-
-  <div class="k-card">
-    <h2 class="k-card__title"><span class="k-step">1.</span> Choisir mon atelier</h2>
-    <p class="k-card__sub">Les ateliers ouverts aujourd'hui.</p>
-    {% if sessions %}
-      <div class="k-sessions">
-        {% for it in sessions %}
-          <a class="k-session" href="{{ url_for('kiosk.kiosk_session', token=it.token) }}">
-            <span class="k-chip">{{ it.secteur }}</span>
-            <span class="k-session__atelier">{{ it.atelier }}</span>
-            <span class="k-session__meta">
-              {% if it.debut %}<span aria-hidden="true">🕒</span> {{ it.debut }}{% if it.fin %} – {{ it.fin }}{% endif %}{% endif %}
-              {% if it.type != 'COLLECTIF' %} · rendez-vous{% endif %}
-            </span>
-            <span class="k-session__go">Je participe <span aria-hidden="true">→</span></span>
-          </a>
-        {% endfor %}
-      </div>
+{% if par_code %}
+  <div class="k-tete-ecran">
+    <h1 class="k-titre" data-k-dire><label for="pin">Le code de votre atelier</label></h1>
+    {% if liste_masquee %}
+      {#- Adresse « hors les murs » (tunnel) : liste volontairement masquée. -#}
+      <p class="k-texte" data-k-dire>Depuis cette adresse, la liste des ateliers n'est pas affichée, pour protéger les noms.
+        Scannez le QR code de l'atelier, ou écrivez son code ici.</p>
     {% else %}
-      {% if liste_masquee %}
-        {# Adresse « hors les murs » (tunnel) : liste volontairement masquée. #}
-        <p class="k-hint">Depuis cette adresse, la liste des ateliers n'est pas affichée (protection de l'annuaire).
-          Scannez le QR code de l'atelier ou entrez son code ci-dessous.</p>
-      {% else %}
-        <p class="k-hint">Aucun atelier ouvert pour le moment. Demandez le code à l'animateur, puis entrez-le ci-dessous.</p>
-      {% endif %}
+      <p class="k-texte" data-k-dire>Demandez-le à l'équipe. Il a 6 chiffres au plus.</p>
     {% endif %}
   </div>
-
-  <div class="k-card">
-    <h2 class="k-card__title"><span class="k-step">2.</span> Ou entrer le code</h2>
-    <form method="post" class="stack">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label class="k-label" for="pin">Code de l'atelier (affiché par l'animateur)</label>
-      <input class="k-input k-pin" id="pin" name="pin" placeholder="000000" inputmode="numeric"
-             pattern="[0-9]*" maxlength="6" required>
-      <button class="k-btn k-btn--block k-btn--lg k-mt" type="submit">Continuer <span aria-hidden="true">→</span></button>
-    </form>
+  <form method="post" class="k-ecran-form" id="k-form-code">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="k-ecran-form k-code-bloc">
+      <div class="k-code" data-k-code>
+        <input class="k-input k-pin" id="pin" name="pin" inputmode="numeric" autocomplete="off" pattern="[0-9]*" maxlength="6" required>
+      </div>
+      <div class="k-pave" data-k-pave hidden>
+        {% for n in '123456789' %}<button class="k-touche" type="button" data-k-chiffre="{{ n }}">{{ n }}</button>{% endfor %}
+        <button class="k-touche k-touche--mot" type="button" data-k-chiffre="tout">Tout effacer</button>
+        <button class="k-touche" type="button" data-k-chiffre="0">0</button>
+        <button class="k-touche k-touche--mot" type="button" data-k-chiffre="un" aria-label="Effacer le dernier chiffre">Corriger</button>
+      </div>
+    </div>
+    <div class="k-actions">
+      {% if liste_masquee %}<a class="k-btn" href="{{ url_for('kiosk.kiosk_programme') }}">Le programme du jour</a>
+      {% else %}<a class="k-btn" href="{{ url_for('kiosk.kiosk_home') }}">Retour</a>{% endif %}
+      <button class="k-btn k-btn--actif" type="submit">Ouvrir mon atelier</button>
+    </div>
+  </form>
+{% elif sessions %}
+  <h1 class="k-titre" data-k-dire>Quel est votre atelier ?</h1>
+  <ul class="k-sessions" aria-label="Ateliers ouverts">
+    {% for it in sessions %}
+    <li><a class="k-session" href="{{ url_for('kiosk.kiosk_session', token=it.token) }}">
+      <span data-k-dire="{{ it.atelier }}, {{ it.quand }}"><span class="k-session__atelier">{{ it.atelier }}</span><span class="k-session__quand">{{ it.quand }}</span></span>{{ fleche() }}</a></li>
+    {% endfor %}
+  </ul>
+  <div class="k-actions">
+    <p class="k-texte" style="flex-basis:100%" data-k-dire>Vous ne voyez pas votre atelier ?</p>
+    <a class="k-btn" href="{{ url_for('kiosk.kiosk_home', code=1) }}">J'ai un code</a>
+    <a class="k-btn" href="{{ url_for('kiosk.kiosk_programme') }}">Le programme du jour</a>
   </div>
-
+{% else %}
+  <h1 class="k-titre" data-k-dire>Aucun atelier n'est ouvert</h1>
+  <p class="k-texte" data-k-dire>La liste apparaîtra ici dès que l'équipe ouvrira un atelier. Si on vous a donné un code, vous pouvez déjà l'écrire.</p>
+  <div class="k-actions">
+    <a class="k-btn" href="{{ url_for('kiosk.kiosk_programme') }}">Le programme du jour</a>
+    <a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_home', code=1) }}">J'ai un code</a>
+  </div>
+{% endif %}
 {% endblock %}
+{% block scripts %}{% if par_code %}
+<script>
+/* Le pavé de chiffres. Il écrit dans le vrai champ, qui reste utilisable au clavier. */
+(() => {
+  const champ = document.getElementById('pin'), bloc = document.querySelector('[data-k-code]'), pave = document.querySelector('[data-k-pave]');
+  const cases = [];
+  for(let i = 0; i < champ.maxLength; i++){
+    const c = document.createElement('span');
+    c.className = 'k-code__case'; c.setAttribute('aria-hidden', 'true');
+    bloc.appendChild(c); cases.push(c);
+  }
+  bloc.classList.add('k-code--pret');
+  champ.inputMode = 'none';  // le clavier de la tablette cacherait le pavé
+  pave.hidden = false;
+  const peindre = () => cases.forEach((c, i) => { c.textContent = champ.value[i] || ''; c.classList.toggle('est-rempli', !!champ.value[i]); });
+  champ.addEventListener('input', () => { champ.value = champ.value.replace(/\D/g, ''); peindre(); });
+  pave.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-k-chiffre]');
+    if(!t) return;
+    const c = t.dataset.kChiffre;
+    champ.value = c === 'tout' ? '' : c === 'un' ? champ.value.slice(0, -1) : (champ.value + c).slice(0, champ.maxLength);
+    champ.setCustomValidity('');
+    peindre();
+  });
+  // Sans réseau, la page peut ressortir du cache avec l'ancien code dedans.
+  champ.value = ''; peindre();
+})();
+</script>
+{% else %}
+<script>
+/* L'atelier que l'équipe vient d'ouvrir apparaît tout seul ; jamais pendant
+   qu'une personne règle la lecture, et jamais quand le réseau est coupé. */
+setInterval(() => {
+  if(!document.getElementById('k-lecture').hidden || window.Kiosque.parle()) return;
+  window.Kiosque.joignable().then(ok => { if(ok) location.reload(); });
+}, 60000);
+</script>
+{% endif %}{% endblock %}

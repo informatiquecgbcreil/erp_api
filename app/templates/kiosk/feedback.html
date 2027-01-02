@@ -1,122 +1,120 @@
 {% extends 'kiosk/base.html' %}
-{% from "kiosk/_visages.html" import visage, haut_parleur, NOTES %}
+{% from "kiosk/_visages.html" import visage, NOTES %}
+{#- Ouvert depuis le pointage (« suite »), l'écran y revient pour la personne
+    suivante. Ouvert par l'équipe pour un questionnaire de groupe, il reste sur
+    le questionnaire : la tablette passe de main en main. -#}
 {% block title %}Donner mon avis{% if atelier %} — {{ atelier.nom }}{% endif %}{% endblock %}
-{% block header_title %}Donner mon avis{% endblock %}
 {% block body %}
 
-  {% if merci %}
-  <div class="k-card k-merci">
-    <h1 class="k-merci__titre">Merci&nbsp;!</h1>
-    <p>Vos réponses sont enregistrées. Si vous êtes sur une tablette, passez-la à la personne suivante.</p>
-    <a class="k-btn k-btn--lg" href="{{ url_for('kiosk.kiosk_feedback', token=token, questionnaire_id=selected_questionnaire.id) }}">Répondre à mon tour</a>
+{% if merci %}
+  <h1 class="k-titre" role="status" data-k-dire>Merci pour votre avis</h1>
+  <p class="k-texte k-merci" data-k-dire>Vos réponses sont enregistrées.</p>
+  <div class="k-actions">
+    {% if suite %}
+    <a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_session', token=token) }}" data-k-suivante>Personne suivante</a>
+    {% else %}
+    <a class="k-btn" href="{{ url_for('kiosk.kiosk_session', token=token) }}" data-k-suivante>Noter ma présence</a>
+    <a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_feedback', token=token, questionnaire_id=selected_questionnaire.id) }}" data-k-suivante>Répondre à mon tour</a>
+    {% endif %}
   </div>
-  {% else %}
-  <div class="k-card k-avis-tete" data-k-debut>
-    <h1 class="k-card__title">Votre ressenti <span aria-hidden="true">💬</span></h1>
-    <p class="k-card__sub">{{ session_label }}</p>
-    <a class="k-btn k-btn--ghost" href="{{ url_for('kiosk.kiosk_session', token=token) }}"><span aria-hidden="true">←</span> Retour à l'émargement</a>
-  </div>
+{% elif questionnaires %}
+  <h1 class="k-lu">Donner mon avis</h1>
+  <form method="post" id="feedbackForm" class="k-avis" data-k-avis{% if oubliees %} data-k-oublis{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="questionnaire_id" value="{{ selected_questionnaire.id }}">
+    {% if suite %}<input type="hidden" name="suite" value="{{ suite }}">{% endif %}
 
-  {% if questionnaires %}
-    <form method="post" id="feedbackForm" data-k-avis{% if oubliees %} data-k-oublis{% endif %}>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input type="hidden" name="questionnaire_id" value="{{ selected_questionnaire.id }}">
-
-      <div class="k-card k-avis-qui" data-k-debut>
-        <div class="k-grid2">
-          <div>
-            <label class="k-label" for="fb_questionnaire">Questionnaire</label>
-            {#- Changer de questionnaire OUVRE l'autre, sans rien envoyer : le
-                formulaire partait tel quel et enregistrait un avis vide, puis la
-                personne s'entendait dire qu'elle avait déjà répondu. -#}
-            <select class="k-select" id="fb_questionnaire" autocomplete="off"
-                    data-adresse="{{ url_for('kiosk.kiosk_feedback', token=token) }}"
-                    onchange="window.location.href = this.dataset.adresse + '?questionnaire_id=' + encodeURIComponent(this.value)">
-              {% for q in questionnaires %}
-                <option value="{{ q.id }}" {% if selected_questionnaire and selected_questionnaire.id == q.id %}selected{% endif %}>{{ q.nom }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="k-label" for="fb_participant">Votre nom (facultatif)</label>
-            <select class="k-select" id="fb_participant" name="participant_id">
-              <option value="">Réponse anonyme</option>
-              {% for p in presences %}
-                <option value="{{ p.id }}" {% if selected_participant_id == p.id %}selected{% endif %}>{{ p.nom }} {{ p.prenom }}</option>
-              {% endfor %}
-            </select>
-            {% if selected_questionnaire.type_questionnaire == 'avant_apres' %}<p class="k-hint">Avec votre nom, nous pourrons voir ce qui a changé la prochaine fois.</p>{% endif %}
-          </div>
-        </div>
-      </div>
-
-      {% for question in questions %}
-        {% set saisie = saisies.get(question.id, {}) %}
-        {% set oubliee = question.id in oubliees %}
-        {% set focus = 'autofocus' if oubliee and question.id == oubliees[0] else '' %}
-        {% set decrit = [('fb_aide_%d' % question.id) if question.kind == 'scale' else '', ('fb_erreur_%d' % question.id) if oubliee else '']|select|join(' ') %}
-        <div class="k-card{% if oubliee %} k-card--oubli{% endif %}" data-k-question>
-          <div class="k-rang" data-k-rang hidden><span>Question {{ loop.index }} sur {{ loop.length }}</span>
-            <button class="k-btn k-btn--ghost" type="button" data-k-lire="{{ question.label }}{{ "" if question.label[-1:] in "?!." else "." }}{% if question.kind == 'scale' %} De pas du tout, à tout à fait.{% elif question.kind == 'multi' %} {{ options_map.get(question.id, []) | join(', ') }}.{% endif %}" hidden>{{ haut_parleur() }}<span>Écouter</span></button></div>
-          {% if question.kind in ['scale', 'yesno', 'multi'] %}
-            {#- Choix tactiles : un groupe (fieldset) dont la question est la légende. -#}
-            <fieldset class="k-fieldset"{% if decrit %} aria-describedby="{{ decrit }}"{% endif %}>
-              <legend class="k-label k-label--question">{{ question.label }}{% if question.is_required %} <span class="k-obligatoire">(obligatoire)</span>{% endif %}</legend>
-              {% if oubliee %}<p class="k-oubli" id="fb_erreur_{{ question.id }}">Choisissez une réponse, ou « Je ne souhaite pas répondre ».</p>{% endif %}
+    {% for question in questions %}
+      {% set saisie = saisies.get(question.id, {}) %}
+      {% set oubliee = question.id in oubliees %}
+      {% set focus = 'autofocus' if oubliee and question.id == oubliees[0] else '' %}
+      {% set decrit = [('fb_aide_%d' % question.id) if question.kind == 'scale' else '', ('fb_erreur_%d' % question.id) if oubliee else '']|select|join(' ') %}
+      <div class="k-question" data-k-question
+           data-k-dire="{{ question.label }}{{ "" if question.label[-1:] in "?!." else "." }}{% if question.kind == 'scale' %} De pas du tout, à tout à fait.{% elif question.kind == 'multi' %} {{ options_map.get(question.id, []) | join(', ') }}.{% endif %}">
+        <p class="k-texte" data-k-rang hidden>Question {{ loop.index }} sur {{ loop.length }}</p>
+        {% if question.kind in ['scale', 'yesno', 'multi'] %}
+          {#- Choix tactiles : un groupe (fieldset) dont la question est la légende. -#}
+          <fieldset class="k-groupe"{% if decrit %} aria-describedby="{{ decrit }}"{% endif %}>
+            <legend class="k-titre">{{ question.label }}{% if question.is_required %} <span class="k-obligatoire">(obligatoire)</span>{% endif %}</legend>
+            {% if oubliee %}<p class="k-oubli" id="fb_erreur_{{ question.id }}">Choisissez une réponse, ou « Je ne souhaite pas répondre ».</p>{% endif %}
+            {% if question.kind == 'scale' %}
+              <p class="k-lu" id="fb_aide_{{ question.id }}">De «&nbsp;pas du tout&nbsp;» à «&nbsp;tout à fait&nbsp;»</p>
+            {% endif %}
+            <div class="k-choices{% if question.kind == 'scale' %} k-choices--visages{% elif question.kind == 'yesno' %} k-choices--deux{% else %} k-choices--liste{% endif %}">
               {% if question.kind == 'scale' %}
-                <p class="k-hint k-hint--before" id="fb_aide_{{ question.id }}">De «&nbsp;pas du tout&nbsp;» à «&nbsp;tout à fait&nbsp;»</p>
+                {% for i in ['1', '2', '3', '4', '5'] %}
+                  <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="{{ i }}" {% if saisie.valeur == i %}checked{% endif %} {{ focus if loop.first }}><span>{{ visage(loop.index) }}{{ NOTES[loop.index0] }}<span class="k-lu">, {{ i }} sur 5</span></span></label>
+                {% endfor %}
+              {% elif question.kind == 'yesno' %}
+                <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="oui" {% if saisie.valeur == 'oui' %}checked{% endif %} {{ focus }}><span>Oui</span></label>
+                <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="non" {% if saisie.valeur == 'non' %}checked{% endif %}><span>Non</span></label>
+              {% else %}
+                {% for opt in options_map.get(question.id, []) %}
+                  <label class="k-choice"><input type="checkbox" name="question_{{ question.id }}" value="{{ opt }}" {% if opt in saisie.get('valeur', []) %}checked{% endif %} {{ focus if loop.first }}><span>{{ opt }}</span></label>
+                {% endfor %}
               {% endif %}
-              <div class="k-choices{% if question.kind == 'scale' %} k-choices--visages{% elif question.kind == 'multi' %} k-choices--liste{% endif %}">
-                {% if question.kind == 'scale' %}
-                  {% for i in ['1', '2', '3', '4', '5'] %}
-                    <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="{{ i }}" {% if saisie.valeur == i %}checked{% endif %} {{ focus if loop.first }}><span>{{ visage(loop.index) }}{{ NOTES[loop.index0] }}<span class="k-lu">, {{ i }} sur 5</span></span></label>
-                  {% endfor %}
-                {% elif question.kind == 'yesno' %}
-                  <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="oui" {% if saisie.valeur == 'oui' %}checked{% endif %} {{ focus }}><span><span aria-hidden="true">👍</span> Oui</span></label>
-                  <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="non" {% if saisie.valeur == 'non' %}checked{% endif %}><span><span aria-hidden="true">👎</span> Non</span></label>
-                {% else %}
-                  {% for opt in options_map.get(question.id, []) %}
-                    <label class="k-choice"><input type="checkbox" name="question_{{ question.id }}" value="{{ opt }}" {% if opt in saisie.get('valeur', []) %}checked{% endif %} {{ focus if loop.first }}><span>{{ opt }}</span></label>
-                  {% endfor %}
-                {% endif %}
-              </div>
-              {% if question.is_required %}
-                <div class="k-choices k-choices--refus">
-                  {% if question.kind == 'multi' %}
-                    <label class="k-choice"><input type="checkbox" name="refus_{{ question.id }}" value="1" {% if saisie.refus %}checked{% endif %}><span>Je ne souhaite pas répondre</span></label>
-                  {% else %}
-                    <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="{{ refus }}" {% if saisie.refus %}checked{% endif %}><span>Je ne souhaite pas répondre</span></label>
-                  {% endif %}
-                </div>
-              {% endif %}
-            </fieldset>
-          {% else %}
-            <label class="k-label k-label--question" for="fb_question_{{ question.id }}">{{ question.label }}{% if question.is_required %} <span class="k-obligatoire">(obligatoire)</span>{% endif %}</label>
-            {% if oubliee %}<p class="k-oubli" id="fb_erreur_{{ question.id }}">Écrivez une réponse, ou choisissez « Je ne souhaite pas répondre ».</p>{% endif %}
-            <textarea class="k-textarea" id="fb_question_{{ question.id }}" name="question_{{ question.id }}" rows="3" placeholder="Votre réponse…"{% if oubliee %} aria-invalid="true" aria-describedby="{{ decrit }}"{% endif %} {{ focus }}>{{ saisie.valeur }}</textarea>
+            </div>
             {% if question.is_required %}
               <div class="k-choices k-choices--refus">
-                <label class="k-choice"><input type="checkbox" name="refus_{{ question.id }}" value="1" {% if saisie.refus %}checked{% endif %}><span>Je ne souhaite pas répondre</span></label>
+                {% if question.kind == 'multi' %}
+                  <label class="k-choice"><input type="checkbox" name="refus_{{ question.id }}" value="1" {% if saisie.refus %}checked{% endif %}><span>Je ne souhaite pas répondre</span></label>
+                {% else %}
+                  <label class="k-choice"><input type="radio" name="question_{{ question.id }}" value="{{ refus }}" {% if saisie.refus %}checked{% endif %}><span>Je ne souhaite pas répondre</span></label>
+                {% endif %}
               </div>
             {% endif %}
+          </fieldset>
+        {% else %}
+          <label class="k-titre" for="fb_question_{{ question.id }}">{{ question.label }}{% if question.is_required %} <span class="k-obligatoire">(obligatoire)</span>{% endif %}</label>
+          {% if oubliee %}<p class="k-oubli" id="fb_erreur_{{ question.id }}">Écrivez une réponse, ou choisissez « Je ne souhaite pas répondre ».</p>{% endif %}
+          <textarea class="k-input" id="fb_question_{{ question.id }}" name="question_{{ question.id }}" rows="3" placeholder="Votre réponse…"{% if oubliee %} aria-invalid="true" aria-describedby="{{ decrit }}"{% endif %} {{ focus }}>{{ saisie.valeur }}</textarea>
+          {% if question.is_required %}
+            <div class="k-choices k-choices--refus">
+              <label class="k-choice"><input type="checkbox" name="refus_{{ question.id }}" value="1" {% if saisie.refus %}checked{% endif %}><span>Je ne souhaite pas répondre</span></label>
+            </div>
           {% endif %}
-        </div>
-      {% endfor %}
-
-      <p class="k-oubli" role="alert" data-k-manque hidden></p>
-      <div class="k-actionbar">
-        <button class="k-btn k-btn--lg k-btn--ghost" type="button" data-k-avant hidden>Précédent</button>
-        <button class="k-btn k-btn--lg" type="button" data-k-apres hidden>Suivant</button>
-        <button class="k-btn k-btn--lg" type="submit" data-k-envoyer>Envoyer mon avis</button>
+        {% endif %}
       </div>
-      <p class="k-lu" role="status" data-k-annonce></p>
-    </form>
-  {% else %}
-    <div class="k-card">
-      <p class="k-card__sub" style="margin:0;">Aucun questionnaire n'est proposé pour cette séance.</p>
+    {% endfor %}
+
+    {#- À la fin, pour ne pas repousser la première question hors de l'écran. -#}
+    <div class="k-champs" data-k-debut>
+      {% if questionnaires|length > 1 %}
+      <div class="k-champ">
+        <label class="k-label" for="fb_questionnaire">Questionnaire</label>
+        {#- Changer de questionnaire OUVRE l'autre, sans rien envoyer : le
+            formulaire partait tel quel et enregistrait un avis vide, puis la
+            personne s'entendait dire qu'elle avait déjà répondu. -#}
+        <select class="k-input" id="fb_questionnaire" autocomplete="off"
+                data-adresse="{{ url_for('kiosk.kiosk_feedback', token=token, suite=suite or none) }}"
+                onchange="window.location.href = this.dataset.adresse + (this.dataset.adresse.indexOf('?') < 0 ? '?' : '&') + 'questionnaire_id=' + encodeURIComponent(this.value)">
+          {% for q in questionnaires %}<option value="{{ q.id }}" {% if selected_questionnaire.id == q.id %}selected{% endif %}>{{ q.nom }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="k-champ">
+        <label class="k-label" for="fb_participant">Votre nom (facultatif)</label>
+        <select class="k-input" id="fb_participant" name="participant_id">
+          <option value="">Réponse anonyme</option>
+          {% for p in presences %}<option value="{{ p.id }}" {% if selected_participant_id == p.id %}selected{% endif %}>{{ p.prenom }} {{ p.nom }}</option>{% endfor %}
+        </select>
+        {% if selected_questionnaire.type_questionnaire == 'avant_apres' %}<p class="k-petit">Avec votre nom, nous pourrons voir ce qui a changé la prochaine fois.</p>{% endif %}
+      </div>
     </div>
-  {% endif %}
-  {% endif %}
+
+    <p class="k-oubli" role="alert" data-k-manque hidden></p>
+    <div class="k-actions">
+      <a class="k-btn" href="{{ url_for('kiosk.kiosk_session', token=token) }}" data-k-debut>Revenir au pointage</a>
+      <button class="k-btn" type="button" data-k-avant hidden>Précédent</button>
+      <button class="k-btn k-btn--actif" type="button" data-k-apres hidden>Suivant</button>
+      <button class="k-btn k-btn--actif" type="submit" data-k-envoyer>Envoyer mon avis</button>
+    </div>
+    <p class="k-lu" role="status" data-k-annonce></p>
+  </form>
+{% else %}
+  <h1 class="k-titre" data-k-dire>Pas de questionnaire pour cet atelier</h1>
+  <div class="k-actions"><a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_session', token=token) }}">Revenir au pointage</a></div>
+{% endif %}
 
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='kiosk-avis.js') }}?v=20270112" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='kiosk-avis.js') }}?v=20270102" defer></script>{% endblock %}

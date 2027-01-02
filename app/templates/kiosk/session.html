@@ -1,192 +1,233 @@
 {% extends 'kiosk/base.html' %}
-{% import "_genre.html" as genre %}
-{% block title %}Émargement — {{ atelier.nom if atelier else 'atelier' }}{% endblock %}
-{% block wrap_class %}k-wrap--wide{% endblock %}
-{% block header_title %}{{ atelier.nom if atelier else 'Émargement' }}{% endblock %}
+{% from "kiosk/_dessins.html" import fleche %}
+{% from "kiosk/_signature.html" import cadre %}
+{#- Une seule page, un écran à la fois : chercher son nom, (créer sa fiche), dire
+    ce qui amène, signer. Rester sur la même page permet de continuer à chercher
+    et à signer quand le réseau est coupé. -#}
+{% block title %}{{ atelier.nom }}{% endblock %}
+{% block corps %} data-k-essai="{{ url_for('kiosk.kiosk_search', token=token) }}"{% endblock %}
+{% block pied %}{% if session.kiosk_pin %}Code de l'atelier : <strong>{{ session.kiosk_pin }}</strong>{% endif %}{% endblock %}
+{% macro texte(nom, libelle, type="text", exemple="", attributs="") %}
+  <div class="k-champ">
+    <label class="k-label" for="np_{{ nom }}" data-k-dire>{{ libelle }}</label>
+    <input class="k-input" type="{{ type }}" id="np_{{ nom }}" name="{{ nom }}" value="{{ saisie.get(nom, '') }}" autocomplete="off"{% if exemple %} aria-describedby="np_{{ nom }}_ex"{% endif %} {{ attributs|safe }}>
+    {% if exemple %}<span class="k-petit" id="np_{{ nom }}_ex">{{ exemple }}</span>{% endif %}
+  </div>
+{% endmacro %}
 {% block body %}
 
-  <div id="offlineBanner" class="k-card" role="status" style="display:none; background:#fde2e1; color:#7a1f1c; border:1px solid #f5b5b2;">
-    <span aria-hidden="true">⚠️</span> <strong>Hors connexion</strong> — la recherche utilise les noms déjà chargés. Attendez le retour de la connexion avant de valider une signature.
-  </div>
-
-  <div class="k-card">
-    <span class="k-chip">{{ session.secteur }}</span>
-    <h1 class="k-card__title k-mt">{{ session_label }}</h1>
-    <p class="k-card__sub">Code de la séance : <strong>{{ session.kiosk_pin or '—' }}</strong></p>
-    <div class="k-row">
-      <a class="k-btn k-btn--ghost" href="{{ url_for('kiosk.kiosk_home') }}"><span aria-hidden="true">←</span> Changer d'atelier</a>
-      <a class="k-btn k-btn--ghost" href="{{ url_for('kiosk.kiosk_feedback', token=token) }}"><span aria-hidden="true">💬</span> Donner mon avis</a>
+  {#- 1. Qui êtes-vous ? -#}
+  <section class="k-ecran" data-k-ecran="nom"{% if ecran != 'nom' %} hidden{% endif %}>
+    <p id="offlineBanner" class="k-hors" role="status" data-k-hors hidden><strong>Le réseau est coupé pour l'instant.</strong>Cherchez votre nom parmi ceux déjà affichés sur cette tablette. Vous pourrez valider dès que le réseau revient.</p>
+    <div class="k-tete-ecran">
+      <h1 class="k-titre" data-k-dire><label for="search">Quel est votre nom ?</label></h1>
+      <p class="k-texte" id="aide-nom" data-k-dire>Écrivez les premières lettres, puis touchez votre nom.</p>
+      <input class="k-input" id="search" type="text" placeholder="Nom ou prénom" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="aide-nom">
     </div>
-  </div>
-
-  {% if message_ok %}
-    <div class="k-card k-bigok" role="status">
-      <div class="k-bigok__emoji" aria-hidden="true">✅</div>
-      <div class="k-bigok__title">{{ message_ok }}</div>
-      <p class="k-card__sub">Votre présence est enregistrée.{% if recu %} Reçu n° <strong>{{ recu }}</strong>.{% endif %}<br>
-        Vous pouvez fermer cette page, ou faire signer une autre personne.</p>
+    <p class="k-texte" id="trouves" role="status" data-k-dire></p>
+    <ul id="results" class="k-results" aria-label="Personnes trouvées" hidden></ul>
+    <div class="k-actions">
+      <a class="k-btn" href="{{ url_for('kiosk.kiosk_home') }}">Changer d'atelier</a>
+      {% if avis_possible %}<a class="k-btn" href="{{ url_for('kiosk.kiosk_feedback', token=token, suite='pointage') }}">Donner mon avis</a>{% endif %}
+      <button class="k-btn k-btn--large" type="button" data-k-vers="creer">Je viens pour la première fois</button>
     </div>
-  {% endif %}
+  </section>
 
-  {% if doublons_candidats %}
-  <div class="k-card" style="border:2px solid #f2bd6b;">
-    <h2 class="k-card__title"><span aria-hidden="true">🤔</span> On a trouvé des personnes qui vous ressemblent</h2>
-    <p class="k-card__sub">Pour éviter d'avoir deux fiches : est-ce vous ? Touchez « C'est moi » à côté de votre nom.</p>
-    {% for c in doublons_candidats %}
-      <div class="k-row" style="justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid #eee; flex-wrap:wrap;">
-        <strong>{{ c.nom }} {{ c.prenom }}</strong>
-        <a class="k-btn" href="{{ url_for('kiosk.kiosk_session', token=token, highlight=c.id) }}" aria-label="C'est moi : {{ c.nom }} {{ c.prenom }}"><span aria-hidden="true">✔</span> C'est moi</a>
-      </div>
-    {% endfor %}
-    <form method="post" style="margin-top:12px;">
+  {#- 2. Première venue : le nom d'abord, pour reconnaître une fiche existante. -#}
+  <section class="k-ecran" data-k-ecran="creer"{% if ecran != 'creer' %} hidden{% endif %}>
+    <form method="post" action="{{ adresse }}" class="k-ecran-form" autocomplete="off">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="add_participant">
-      <input type="hidden" name="force_creation" value="1">
-      {% for champ in ['nom','prenom','ville','email','telephone','type_public','genre','date_naissance','quartier_id'] %}
-        <input type="hidden" name="{{ champ }}" value="{{ pending.get(champ, '') }}">
-      {% endfor %}
-      <button class="k-btn k-btn--ghost" type="submit">Non, ce n'est pas moi — créer ma fiche</button>
+      <input type="hidden" name="etape" value="nom">
+      <div class="k-tete-ecran">
+        <h1 class="k-titre" data-k-dire>Bienvenue ! Comment vous appelez-vous ?</h1>
+        <p class="k-texte" data-k-dire>Votre nom et votre prénom suffisent.</p>
+      </div>
+      {{ texte('nom', 'Votre nom', attributs='required maxlength="120"') }}
+      {{ texte('prenom', 'Votre prénom', attributs='required maxlength="120"') }}
+      <div class="k-actions">
+        <button class="k-btn" type="button" data-k-vers="nom">Retour</button>
+        <button class="k-btn k-btn--actif" type="submit">Continuer</button>
+      </div>
     </form>
-  </div>
+  </section>
+
+  {% if doublons_candidats %}
+  <section class="k-ecran" data-k-ecran="doublon"{% if ecran != 'doublon' %} hidden{% endif %}>
+    <div class="k-tete-ecran">
+      <h1 class="k-titre" data-k-dire>Êtes-vous l'une de ces personnes ?</h1>
+      <p class="k-texte" data-k-dire>Ces noms ressemblent au vôtre. Si vous êtes déjà venu, touchez votre nom.</p>
+    </div>
+    <ul class="k-results" aria-label="Les personnes qui vous ressemblent">
+      {% for c in doublons_candidats %}
+      <li><a class="k-nom k-nom--moi" href="{{ url_for('kiosk.kiosk_session', token=token, highlight=c.id) }}"><span>{{ c.prenom }} {{ c.nom }}</span> <span class="k-nom__moi">C'est moi</span></a></li>
+      {% endfor %}
+    </ul>
+    <div class="k-actions">
+      <button class="k-btn" type="button" data-k-vers="creer">Retour</button>
+      <button class="k-btn k-btn--large" type="button" data-k-vers="plus">Non, créer ma fiche</button>
+    </div>
+  </section>
   {% endif %}
 
-  <form method="post" id="emargeForm" autocomplete="off">
+  {% if ecran in ('doublon', 'plus') %}
+  <section class="k-ecran" data-k-ecran="plus"{% if ecran != 'plus' %} hidden{% endif %}>
+    <form method="post" action="{{ adresse }}" class="k-ecran-form" id="newParticipantForm" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="add_participant">
+      <input type="hidden" name="nom" value="{{ saisie.get('nom', '') }}">
+      <input type="hidden" name="prenom" value="{{ saisie.get('prenom', '') }}">
+      {#- La personne a vu les noms proches et dit que ce n'est pas elle. -#}
+      {% if doublons_candidats or saisie.get('force_creation') == '1' %}<input type="hidden" name="force_creation" value="1">{% endif %}
+      <div class="k-tete-ecran">
+        <h1 class="k-titre" data-k-dire>Pour mieux vous connaître</h1>
+        <p class="k-texte" data-k-dire>Rien n'est obligatoire. Vous pouvez passer.</p>
+      </div>
+      <div class="k-champs">
+        {#- Villes déjà enregistrées : on choisit au lieu de retaper, et
+            « Nogent sur Oise » cesse de cohabiter avec « Nogent-sur-Oise ». -#}
+        <datalist id="villes-saisies">{% for v in valeurs_deja_saisies('Participant', 'ville') %}<option value="{{ v }}">{% endfor %}</datalist>
+        {{ texte('ville', 'Votre ville', attributs='list="villes-saisies"') }}
+        <div class="k-champ">
+          <label class="k-label" for="np_quartier" data-k-dire>Votre quartier</label>
+          <select class="k-input" id="np_quartier" name="quartier_id">
+            <option value="">Je ne sais pas</option>
+            {% for q in quartiers %}<option value="{{ q.id }}" data-ville="{{ q.ville }}"{% if saisie.get('quartier_id') == q.id|string %} selected{% endif %}>{{ q.nom }} ({{ q.ville }})</option>{% endfor %}
+          </select>
+        </div>
+        {{ texte('date_naissance', 'Date de naissance', exemple='Exemple : 24/03/1962', attributs='inputmode="numeric" maxlength="10" data-k-date') }}
+        {{ texte('telephone', 'Téléphone', type='tel') }}
+        {{ texte('email', 'Adresse e-mail', type='email') }}
+      </div>
+      <fieldset class="k-groupe">
+        <legend data-k-dire>Vous êtes</legend>
+        <div class="k-choices" data-k-retirable>
+          {% for code, libelle in genre_choix(none) %}<label class="k-choice"><input type="radio" name="genre" value="{{ code }}"{% if saisie.get('genre') == code %} checked{% endif %}><span>{{ libelle }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="k-groupe" aria-describedby="np_type_public_aide">
+        <legend data-k-dire>Vous venez comme</legend>
+        <p class="k-petit" id="np_type_public_aide" data-k-dire>Si vous ne savez pas, laissez « Habitant ».</p>
+        <div class="k-choices">
+          {% for code, libelle in [('H', 'Habitant'), ('S', 'Salarié'), ('B', 'Bénévole'), ('P', 'Partenaire'), ('A', 'Autre')] %}<label class="k-choice"><input type="radio" name="type_public" value="{{ code }}"{% if (saisie.get('type_public') or 'H') == code %} checked{% endif %}><span>{{ libelle }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <div class="k-actions">
+        {#- « Passer » crée la fiche avec le nom et le prénom seulement. -#}
+        <button class="k-btn" type="submit" name="passer" value="1" formnovalidate>Passer</button>
+        <button class="k-btn k-btn--actif" type="submit">Créer ma fiche</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  {#- 3 et 4. Ce qui amène (si l'atelier a des motifs), puis la signature. -#}
+  <form method="post" action="{{ adresse }}" id="emargeForm" class="k-ecran-form" autocomplete="off"{% if ecran not in ('motif', 'signer') %} hidden{% endif %}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="action" value="emarger">
     <input type="hidden" name="signature_data" id="signature_data">
-    <input type="hidden" name="participant_id" id="participant_id">
-
-    <div class="k-card">
-      <h2 class="k-card__title"><span class="k-step">1.</span> Qui êtes-vous ?</h2>
-      <p class="k-card__sub">Tapez les premières lettres de votre nom, puis touchez-le dans la liste.</p>
-      <label class="k-label" for="search">Rechercher mon nom</label>
-      <input class="k-input" id="search" placeholder="Ex : Dupont" autocomplete="off">
-      <div id="results" class="k-results" role="group" aria-label="Noms trouvés" style="display:none;"></div>
-
-      <div class="k-mt">
-        {#- Simple intitulé (pas un champ) ; la zone est annoncée aux lecteurs
-            d'écran dès qu'une personne est choisie. -#}
-        <p class="k-label" id="chosen-titre">Personne sélectionnée</p>
-        <div id="chosen" class="k-chosen is-empty" role="status" aria-live="polite" aria-labelledby="chosen-titre">Aucune personne sélectionnée</div>
-        <p class="k-hint">Vous ne vous trouvez pas dans la liste ?</p>
-        <button type="button" id="toggleNew" class="k-btn k-btn--ghost k-mt-s"
-                aria-expanded="false" aria-controls="newParticipant"><span aria-hidden="true">➕</span> Créer ma fiche</button>
-      </div>
-    </div>
+    <input type="hidden" name="participant_id" id="participant_id" value="{{ highlight or '' }}">
 
     {% if motifs %}
-    <div class="k-card">
-      <h2 class="k-card__title"><span class="k-step">2.</span> Motif (facultatif)</h2>
-      <div class="k-grid2">
-        <div>
-          <label class="k-label" for="motif">Motif de votre venue</label>
-          <select class="k-select" name="motif" id="motif">
-            <option value="">—</option>
-            {% for m in motifs %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
-            <option value="Autre">Autre</option>
-          </select>
-        </div>
-        <div>
-          <label class="k-label" for="motif_autre">Si « Autre », précisez</label>
-          <input class="k-input" type="text" name="motif_autre" id="motif_autre" placeholder="…">
-        </div>
+    <section class="k-ecran" data-k-ecran="motif"{% if ecran != 'motif' %} hidden{% endif %}>
+      <div class="k-tete-ecran">
+        <h1 class="k-titre" data-k-dire>Qu'est-ce qui vous amène ?</h1>
+        <p class="k-texte" data-k-dire>Vous pouvez aussi ne pas répondre.</p>
       </div>
-    </div>
-    {% else %}
-      <input type="hidden" name="motif" id="motif" value="">
-      <input type="hidden" name="motif_autre" id="motif_autre" value="">
+      <div class="k-choices k-choices--liste" role="radiogroup" aria-label="Ce qui vous amène" data-k-retirable>
+        {% for m in motifs %}{% if m != 'Autre' %}<label class="k-choice"><input type="radio" name="motif" value="{{ m }}"><span data-k-dire>{{ m }}</span></label>{% endif %}{% endfor %}
+        <label class="k-choice"><input type="radio" name="motif" value="Autre"><span data-k-dire>Autre chose</span></label>
+      </div>
+      <div class="k-champ" id="bloc_motif_autre" hidden>
+        <label class="k-label" for="motif_autre" data-k-dire>Dites-nous en quelques mots</label>
+        <input class="k-input" type="text" name="motif_autre" id="motif_autre">
+      </div>
+      <div class="k-actions">
+        <button class="k-btn" type="button" data-k-vers="nom">Retour</button>
+        <button class="k-btn k-btn--actif" type="button" id="motifSuite">Passer</button>
+      </div>
+    </section>
     {% endif %}
 
-    <div class="k-card">
-      <h2 class="k-card__title"><span class="k-step">{% if motifs %}3{% else %}2{% endif %}.</span> Votre signature</h2>
-      <p class="k-card__sub">Signez avec le doigt (tablette/mobile) ou la souris (ordinateur).</p>
-      <canvas id="sig" width="700" height="200" class="k-sig-canvas" role="img" aria-label="Cadre de signature"></canvas>
-      <div class="k-row k-mt">
-        <button class="k-btn k-btn--ghost" type="button" id="clearSig"><span aria-hidden="true">↺</span> Effacer et recommencer</button>
+    <section class="k-ecran" data-k-ecran="signer"{% if ecran != 'signer' %} hidden{% endif %}>
+      <div class="k-tete-ecran">
+        {#- Le nom s'affiche mais ne se lit jamais à voix haute. -#}
+        <h1 class="k-titre" data-k-dire="Bonjour.">Bonjour <span id="chosen">{{ highlight_label or '' }}</span></h1>
+        <div class="k-ligne">
+          <p class="k-texte" data-k-dire>Signez dans le cadre, avec le doigt.</p>
+          <button class="k-lien" type="button" data-k-vers="nom">Ce n'est pas moi</button>
+        </div>
       </div>
-    </div>
-
-    <div class="k-actionbar">
-      <button class="k-btn k-btn--lg" type="submit"><span aria-hidden="true">✔</span> Valider ma présence</button>
-    </div>
+      {{ cadre() }}
+    </section>
   </form>
-
-  <div id="newParticipant" style="display:none;">
-    <div class="k-card">
-      <h2 class="k-card__title">Créer ma fiche</h2>
-      <p class="k-card__sub">Renseignez au moins votre nom et votre prénom. Ensuite, vérifiez votre nom en haut de la page et signez.</p>
-      <form method="post" id="newParticipantForm" autocomplete="off">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="action" value="add_participant">
-        <div class="k-grid2">
-          <div><label class="k-label" for="np_nom">Nom</label><input class="k-input" id="np_nom" name="nom" required></div>
-          <div><label class="k-label" for="np_prenom">Prénom</label><input class="k-input" id="np_prenom" name="prenom" required></div>
-          {#- Villes déjà enregistrées : on choisit au lieu de retaper, et
-              « Nogent sur Oise » cesse de cohabiter avec « Nogent-sur-Oise ». -#}
-          <datalist id="villes-saisies">
-            {% for v in valeurs_deja_saisies('Participant', 'ville') %}<option value="{{ v }}">{% endfor %}
-          </datalist>
-          <div><label class="k-label" for="np_ville">Ville</label><input class="k-input" id="np_ville" name="ville" list="villes-saisies" placeholder="{{ VILLE_SIEGE or 'Commune' }}" data-ville-input></div>
-          <div>
-            <label class="k-label" for="np_quartier">Quartier</label>
-            <select class="k-select" id="np_quartier" name="quartier_id" data-quartier-select>
-              <option value="">—</option>
-              {% for q in quartiers %}<option value="{{ q.id }}" data-ville="{{ q.ville }}">{{ q.ville }} — {{ q.nom }}{% if q.is_qpv %} (QPV){% endif %}</option>{% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="k-label" for="np_type_public">Type de public</label>
-            <select class="k-select" id="np_type_public" name="type_public" aria-describedby="np_type_public_aide">
-              <option value="H" selected>Habitant</option>
-              <option value="S">Salarié</option>
-              <option value="B">Bénévole</option>
-              <option value="P">Partenaire</option>
-              <option value="A">Autre</option>
-            </select>
-            <p class="k-hint" id="np_type_public_aide">Si vous ne savez pas : laissez « Habitant ».</p>
-          </div>
-          <div>
-            <label class="k-label" for="np_genre">Genre</label>
-            {{ genre.champ(none, none, classe="k-select", attributs='id="np_genre"') }}
-          </div>
-          <div><label class="k-label" for="np_email">Email (facultatif)</label><input class="k-input" type="email" id="np_email" name="email"></div>
-          <div><label class="k-label" for="np_telephone">Téléphone (facultatif)</label><input class="k-input" type="tel" id="np_telephone" name="telephone"></div>
-          <div><label class="k-label" for="np_date_naissance">Date de naissance (facultatif)</label><input class="k-input" type="date" id="np_date_naissance" name="date_naissance"></div>
-        </div>
-        <div class="k-row k-mt">
-          <button class="k-btn" type="submit">Créer ma fiche</button>
-          <button class="k-btn k-btn--ghost" type="button" id="cancelNew">Annuler</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
 {% endblock %}
 
 {% block scripts %}
 <script>
-(() => {
-  const token = "{{ token }}";
-  const search = document.getElementById('search');
-  const results = document.getElementById('results');
-  const chosen = document.getElementById('chosen');
-  const pid = document.getElementById('participant_id');
-  const toggleNew = document.getElementById('toggleNew');
-  const newBlock = document.getElementById('newParticipant');
-  const cancelNew = document.getElementById('cancelNew');
-
+document.addEventListener('DOMContentLoaded', () => {
+  const K = window.Kiosque;
+  const token = {{ token|tojson }};
+  const adresse = {{ adresse|tojson }};
+  const adresseRecherche = {{ url_for('kiosk.kiosk_search', token=token)|tojson }};
   const highlightId = {{ highlight|tojson }};
   const highlightLabel = {{ highlight_label|tojson }};
-  if(highlightId && highlightLabel){
-    pid.value = highlightId;
-    chosen.textContent = highlightLabel;
-    chosen.classList.remove('is-empty');
-  }
+  const $ = id => document.getElementById(id);
+  const search = $('search'), results = $('results'), trouves = $('trouves');
+  const form = $('emargeForm'), pid = $('participant_id'), chosen = $('chosen');
+  const motifs = Array.from(form.querySelectorAll('[name="motif"]'));
+  let ecran = {{ ecran|tojson }};
 
-  // Cache local des résultats déjà vus (résilience hors-ligne / réseau lent).
-  // Noms de personnes sur une tablette partagée : le cache ne vit que le
-  // temps de la séance (12 h au plus) et ceux des séances passées sont
-  // effacés dès l'ouverture d'une autre séance.
+  const cadre = K.cadreSignature($('sig'), () => envoi.rappeler(''));
+  const envoi = K.formulaireSignature(form, cadre, () => {
+    // « Entrée » dans « Dites-nous en quelques mots » : on avance, on n'envoie pas.
+    if(ecran === 'motif'){ aller('signer'); return false; }
+    return !!pid.value;
+  });
+  $('clearSig').addEventListener('click', () => { cadre.effacer(); envoi.rappeler(''); });
+
+  function aller(vers){
+    ecran = vers;
+    form.hidden = vers !== 'motif' && vers !== 'signer';
+    if(vers === 'nom'){ oublierPersonne(); }
+    K.montrer(vers);
+  }
+  // Retour à la recherche : ni le nom, ni la signature, ni le motif ne restent.
+  function oublierPersonne(){
+    pid.value = ''; chosen.textContent = ''; search.value = '';
+    motifs.forEach(m => { m.checked = false; });
+    if($('motif_autre')) $('motif_autre').value = '';
+    majMotif(); cadre.effacer(); envoi.rappeler(''); montrerNoms([]);
+    if(highlightId) history.replaceState(null, '', adresse);
+  }
+  document.querySelectorAll('[data-k-vers]').forEach(b => b.addEventListener('click', () => aller(b.dataset.kVers)));
+
+  function choisir(personne){
+    oublierPersonne();
+    pid.value = personne.id;
+    chosen.textContent = personne.dit || personne.label;
+    aller(motifs.length ? 'motif' : 'signer');
+  }
+  if(highlightId && highlightLabel){ pid.value = highlightId; chosen.textContent = highlightLabel; }
+
+  /* ---------- Ce qui amène ---------- */
+  function majMotif(){
+    if(!motifs.length) return;
+    const choix = motifs.find(m => m.checked);
+    const autre = !!choix && choix.value === 'Autre';
+    $('bloc_motif_autre').hidden = !autre;
+    if(!autre) $('motif_autre').value = '';
+    $('motifSuite').textContent = choix ? 'Continuer' : 'Passer';
+  }
+  motifs.forEach(m => m.addEventListener('change', majMotif));
+  if(motifs.length) $('motifSuite').addEventListener('click', () => aller('signer'));
+
+  /* ---------- Chercher son nom ----------
+     Cache local des résultats déjà vus (réseau coupé ou lent). Noms de personnes
+     sur une tablette partagée : le cache ne vit que le temps de la séance (12 h
+     au plus) et ceux des séances passées sont effacés dès l'ouverture d'une
+     autre séance. */
   const CACHE_KEY = 'kiosk_search_cache_' + token;
   const CACHE_DUREE_MS = 12 * 3600 * 1000;
   try {
@@ -195,194 +236,101 @@
       if(cle && cle.indexOf('kiosk_search_cache_') === 0 && cle !== CACHE_KEY){ localStorage.removeItem(cle); }
     }
   } catch(e){}
-  function loadCache(){
+  function lireCache(){
     try {
       const brut = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
       if(!brut || !Array.isArray(brut.items) || !(Date.now() - (brut.t || 0) < CACHE_DUREE_MS)){
         localStorage.removeItem(CACHE_KEY);
-        return [];
+        return null;
       }
-      return brut.items;
-    } catch(e){ return []; }
+      return brut;
+    } catch(e){ return null; }
   }
-  function saveCache(items){
+  function garder(items){
     try {
-      const brut = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-      const debut = (brut && brut.t) || Date.now();
-      const map = {};
-      loadCache().concat(items || []).forEach(it => { if(it && it.id != null) map[it.id] = it; });
-      const merged = Object.keys(map).map(k => map[k]).slice(-500);
-      localStorage.setItem(CACHE_KEY, JSON.stringify({t: debut, items: merged}));
+      const brut = lireCache(), map = {};
+      ((brut && brut.items) || []).concat(items).forEach(it => { if(it && it.id != null) map[it.id] = it; });
+      localStorage.setItem(CACHE_KEY, JSON.stringify({t: (brut && brut.t) || Date.now(), items: Object.values(map).slice(-500)}));
     } catch(e){}
   }
-  function localSearch(q){
-    const ql = q.toLowerCase();
-    return loadCache().filter(it => (it.label || '').toLowerCase().indexOf(ql) >= 0).slice(0, 20);
+  const net = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function chercherIci(q){
+    const mots = net(q).split(/\s+/).filter(Boolean);
+    const brut = lireCache();
+    return ((brut && brut.items) || []).filter(it => mots.every(m => net(it.label).includes(m))).slice(0, 12);
   }
 
-  function showResults(list, offline){
+  function montrerNoms(liste){
     results.innerHTML = '';
-    if(!list.length){ results.style.display='none'; return; }
-    results.style.display = 'flex';
-    if(offline){
-      const note = document.createElement('div');
-      note.className = 'k-hint';
-      note.textContent = '💾 Résultats hors-ligne (noms déjà chargés).';
-      results.appendChild(note);
-    }
-    list.forEach(item => {
-      const b = document.createElement('button');
-      b.type='button';
-      b.className='k-btn';
-      b.textContent=item.label;
-      b.addEventListener('click', () => {
-        pid.value = item.id;
-        chosen.textContent = item.label;
-        chosen.classList.remove('is-empty');
-        results.style.display='none';
-        newBlock.style.display='none';
-        toggleNew.setAttribute('aria-expanded', 'false');
-        search.value = '';
-      });
-      results.appendChild(b);
+    results.hidden = !liste.length;
+    trouves.textContent = '';
+    liste.forEach(personne => {
+      const li = document.createElement('li'), b = document.createElement('button'), nom = document.createElement('span');
+      b.type = 'button'; b.className = 'k-nom';
+      nom.textContent = personne.dit || personne.label;
+      b.appendChild(nom);
+      b.insertAdjacentHTML('beforeend', {{ fleche()|string|tojson }});
+      b.addEventListener('click', () => choisir(personne));
+      li.appendChild(b); results.appendChild(li);
     });
   }
+  function annoncer(liste){
+    montrerNoms(liste);
+    const n = liste.length;
+    trouves.textContent = !n ? 'Aucun nom ne correspond. Essayez votre prénom, ou touchez « Je viens pour la première fois ».'
+      : n >= 12 ? 'Beaucoup de noms correspondent. Ajoutez des lettres pour trouver le vôtre.'
+      : n === 1 ? 'Une personne trouvée' : n + ' personnes trouvées';
+  }
 
-  let t = null;
+  let attente = null, tour = 0;
   search.addEventListener('input', () => {
-    const q = search.value.trim();
-    if(t) clearTimeout(t);
-    if(q.length < 2){ showResults([]); return; }
-    t = setTimeout(async () => {
+    const q = search.value.trim(), ici = ++tour;
+    clearTimeout(attente);
+    if(q.length < 2){ montrerNoms([]); return; }
+    attente = setTimeout(async () => {
       try {
-        const r = await fetch(`{{ url_for('kiosk.kiosk_search', token='__TOKEN__') }}`.replace('__TOKEN__', token) + `?q=${encodeURIComponent(q)}`);
+        const r = await fetch(adresseRecherche + '?q=' + encodeURIComponent(q));
+        if(r.status === 429){
+          if(ici === tour){ montrerNoms([]); trouves.textContent = 'Trop de recherches d’un coup. Patientez une minute, puis réessayez.'; }
+          return;
+        }
         if(!r.ok) throw new Error('http');
-        const data = await r.json();
-        const items = data.results || [];
-        saveCache(items);
-        showResults(items, false);
+        const noms = (await r.json()).results || [];
+        garder(noms);
+        if(ici === tour) annoncer(noms);  // une réponse en retard n'écrase pas la suivante
       } catch(e){
-        // Réseau indisponible : on retombe sur le cache local.
-        showResults(localSearch(q), true);
+        K.horsReseau(true);
+        if(ici === tour) annoncer(chercherIci(q));
       }
     }, 250);
   });
+  search.addEventListener('keydown', e => { if(e.key === 'Enter'){ search.blur(); } });  // referme le clavier de la tablette
+  search.value = '';
 
-  // Indicateur hors-ligne
-  const offlineBanner = document.getElementById('offlineBanner');
-  function updateOnline(){ if(offlineBanner) offlineBanner.style.display = navigator.onLine ? 'none' : 'block'; }
-  window.addEventListener('online', updateOnline);
-  window.addEventListener('offline', updateOnline);
-  updateOnline();
-
-  toggleNew.addEventListener('click', (e) => {
-    e.preventDefault();
-    newBlock.style.display = (newBlock.style.display==='none') ? 'block' : 'none';
-    toggleNew.setAttribute('aria-expanded', newBlock.style.display==='block' ? 'true' : 'false');
-    if(newBlock.style.display==='block'){ newBlock.scrollIntoView({behavior:'smooth'}); }
-  });
-  cancelNew.addEventListener('click', () => { newBlock.style.display='none'; toggleNew.setAttribute('aria-expanded', 'false'); });
-
-  // Signature canvas
-  const canvas = document.getElementById('sig');
-  const ctx = canvas.getContext('2d');
-  let drawing = false;
-  let last = null;
-
-  let aTrace = false;
-  function paintSignatureSurface(){
-    aTrace = false;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
-  }
-  function resizeCanvas(){
-    const cssW = Math.round(canvas.clientWidth);
-    if(cssW > 0 && canvas.width !== cssW){ canvas.width = cssW; }
-    paintSignatureSurface();
-  }
-  resizeCanvas();
-  window.addEventListener('resize', () => { clearTimeout(window.__sigRz); window.__sigRz = setTimeout(resizeCanvas, 200); });
-
-  function pos(e){
-    const r = canvas.getBoundingClientRect();
-    // Pointer/souris ont clientX direct ; le tactile ancien passe par touches[].
-    const cx = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
-    const cy = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
-    const x = cx - r.left, y = cy - r.top;
-    return {x: x * (canvas.width/r.width), y: y * (canvas.height/r.height)};
-  }
-  function trace(p){
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111827';
-    ctx.beginPath();
-    ctx.moveTo(last.x, last.y);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    last = p;
-    aTrace = true;
-  }
-
-  if(window.PointerEvent){
-    // Voie moderne : un seul flux pour souris, doigt ET stylet actif.
-    // setPointerCapture + touch-action:none (CSS) garantissent que le geste
-    // reste dans le canvas et NE fait PAS défiler la page.
-    canvas.addEventListener('pointerdown', (e) => {
-      drawing = true; last = pos(e);
-      try { canvas.setPointerCapture(e.pointerId); } catch(_) {}
-      e.preventDefault();
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if(!drawing) return;
-      trace(pos(e));
-      e.preventDefault();
-    });
-    const stopPointer = (e) => {
-      if(!drawing) return;
-      drawing = false; last = null;
-      try { canvas.releasePointerCapture(e.pointerId); } catch(_) {}
-      e.preventDefault();
+  /* ---------- Créer sa fiche ---------- */
+  const ville = $('np_ville'), quartier = $('np_quartier'), naissance = $('np_date_naissance');
+  if(ville && quartier){
+    // Un quartier d'une autre ville que la sienne serait ignoré à l'enregistrement : on ne le propose pas.
+    const tous = Array.from(quartier.options), plat = t => net(t).replace(/[^a-z0-9]/g, '');
+    const trier = () => {
+      const v = plat(ville.value), choisi = quartier.value;
+      const garde = tous.filter(o => !o.value || !v || plat(o.dataset.ville) === v);
+      quartier.replaceChildren(...garde);
+      quartier.value = garde.some(o => o.value === choisi) ? choisi : '';
     };
-    canvas.addEventListener('pointerup', stopPointer);
-    canvas.addEventListener('pointercancel', stopPointer);
-    canvas.addEventListener('pointerleave', stopPointer);
-  } else {
-    // Repli navigateurs anciens : souris + tactile classique.
-    const start = (e) => { drawing = true; last = pos(e); e.preventDefault(); };
-    const move = (e) => { if(!drawing) return; trace(pos(e)); e.preventDefault(); };
-    const end = (e) => { drawing = false; last = null; if(e.cancelable) e.preventDefault(); };
-    canvas.addEventListener('mousedown', start);
-    canvas.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', end);
-    canvas.addEventListener('touchstart', start, {passive:false});
-    canvas.addEventListener('touchmove', move, {passive:false});
-    canvas.addEventListener('touchend', end, {passive:false});
+    ville.addEventListener('input', trier);
+    trier();
   }
-
-  document.getElementById('clearSig').addEventListener('click', paintSignatureSurface);
-
-  const emargeFormEl = document.getElementById('emargeForm');
-  const emargeSubmitBtn = emargeFormEl.querySelector('button[type="submit"]');
-  emargeFormEl.addEventListener('submit', (e) => {
-    if(!pid.value){
-      e.preventDefault();
-      alert('Touchez d’abord votre nom dans la liste.');
-      return;
-    }
-    if(!aTrace){
-      e.preventDefault();
-      alert('Signez d’abord dans le cadre.');
-      return;
-    }
-    document.getElementById('signature_data').value = canvas.toDataURL('image/png');
-    // Garde anti-double-clic : on désactive le bouton après le 1er envoi.
-    if(emargeSubmitBtn){ emargeSubmitBtn.disabled = true; emargeSubmitBtn.textContent = 'Envoi…'; }
-  });
-})();
+  if(naissance){
+    // Le clavier à chiffres des tablettes n'a pas de barre : on la pose à leur place.
+    naissance.addEventListener('input', e => {
+      if(e.inputType && e.inputType.indexOf('delete') === 0) return;
+      const v = naissance.value;
+      if(/^\d{2}(\/\d{2})?$/.test(v)){ naissance.value = v + '/'; }
+      else if(/^\d{8}$/.test(v)){ naissance.value = v.slice(0, 2) + '/' + v.slice(2, 4) + '/' + v.slice(4); }
+      else if(v.indexOf('//') >= 0){ naissance.value = v.replace(/\/+/g, '/'); }
+    });
+  }
+});
 </script>
 {% endblock %}

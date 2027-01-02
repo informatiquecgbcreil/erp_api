@@ -1,13 +1,10 @@
 {% extends 'kiosk/base.html' %}
-{% block title %}Pointage fermé{% endblock %}
-{% block header_title %}Pointer ma présence{% endblock %}
+{% block title %}Pointage terminé{% endblock %}
 {% block body %}
-  <div class="k-card">
-    <h1 class="k-card__title">Ce pointage n'est plus ouvert</h1>
-    <p class="k-card__sub">Le lien ou le QR code de cet atelier a été fermé, ou il a expiré
-      (un pointage reste ouvert 12 heures).</p>
-    <p class="k-card__sub">Demandez à l'animateur·rice le <strong>nouveau code</strong> ou le
-      <strong>nouveau QR code</strong> de l'atelier.</p>
-    <p style="margin-top:14px;"><a class="k-btn" href="{{ url_for('kiosk.kiosk_home') }}">Entrer un code <span aria-hidden="true">→</span></a></p>
+  <h1 class="k-titre" data-k-dire>Le pointage est terminé pour cet atelier</h1>
+  <p class="k-texte" data-k-dire>Vous venez d'arriver ? Prévenez l'équipe : elle peut vous noter présent, ou rouvrir l'atelier et vous donner un nouveau code.</p>
+  <div class="k-actions">
+    <a class="k-btn" href="{{ url_for('kiosk.kiosk_home') }}">Voir les ateliers</a>
+    <a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_home', code=1) }}">J'ai un nouveau code</a>
   </div>
 {% endblock %}

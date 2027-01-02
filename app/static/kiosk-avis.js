@@ -1,5 +1,6 @@
-/* Le questionnaire de la tablette, une question par écran, avec lecture à voix
-   haute. Sans ce fichier : toutes les questions sur la même page. */
+/* Le questionnaire de la tablette, une question par écran (la lecture à voix
+   haute est dans kiosk.js, commune à toutes les pages). Sans ce fichier : toutes
+   les questions sur la même page. */
 (function () {
   'use strict';
   var form = document.querySelector('[data-k-avis]');
@@ -8,33 +9,6 @@
   var questions = tous('[data-k-question]', form), debut = tous('[data-k-debut]');
   var avant = form.querySelector('[data-k-avant]'), apres = form.querySelector('[data-k-apres]'), envoyer = form.querySelector('[data-k-envoyer]');
   var manque = form.querySelector('[data-k-manque]'), annonce = form.querySelector('[data-k-annonce]'), ici = 0;
-
-  /* ---------- Écouter ---------- */
-  var voix = window.speechSynthesis, boutons = tous('[data-k-lire]', form);
-  function taire() {
-    if (voix) { voix.cancel(); }
-    boutons.forEach(function (b) { b.querySelector('span').textContent = 'Écouter'; b.setAttribute('aria-pressed', 'false'); });
-  }
-  if (voix && window.SpeechSynthesisUtterance) {
-    boutons.forEach(function (b) {
-      b.hidden = false;
-      b.addEventListener('click', function () {
-        var lisait = b.getAttribute('aria-pressed') === 'true';
-        taire();
-        if (lisait) { return; }
-        var phrase = new SpeechSynthesisUtterance(b.dataset.kLire);
-        phrase.lang = 'fr-FR'; phrase.rate = 0.9;
-        // Une voix installée sur l'appareil, plutôt qu'une voix par internet.
-        var choix = voix.getVoices().filter(function (v) { return /^fr/i.test(v.lang); });
-        phrase.voice = choix.filter(function (v) { return v.localService; })[0] || choix[0] || null;
-        phrase.onend = phrase.onerror = taire;
-        b.querySelector('span').textContent = 'Arrêter la lecture';
-        b.setAttribute('aria-pressed', 'true');
-        voix.speak(phrase);
-      });
-    });
-    window.addEventListener('pagehide', taire);
-  }
 
   /* ---------- Refuser et répondre s'excluent ---------- */
   form.addEventListener('change', function (ev) {
@@ -56,14 +30,14 @@
     }
   });
 
-  if (questions.length < 2) { questions.forEach(function (q) { q.querySelector('[data-k-rang]').hidden = !voix; }); return; }
+  if (questions.length < 2) { return; }
 
   /* ---------- Une question par écran ---------- */
   function repondue(q) {
     return !!q.querySelector('input:checked') || tous('textarea', q).some(function (t) { return t.value.trim(); });
   }
   function montrer(n, suivre) {
-    taire();
+    window.Kiosque.taire();
     ici = n;
     questions.forEach(function (q, i) { q.hidden = i !== n; });
     debut.forEach(function (d) { d.hidden = n > 0; });
@@ -72,7 +46,7 @@
     envoyer.hidden = !apres.hidden;
     manque.hidden = true;
     if (suivre) {
-      annonce.textContent = questions[n].querySelector('[data-k-rang] span').textContent;
+      annonce.textContent = questions[n].querySelector('[data-k-rang]').textContent;
       questions[n].focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
@@ -93,6 +67,6 @@
   // « Entrée » avant la dernière question : on avance, on n'envoie pas.
   form.addEventListener('submit', function (ev) { if (!avancer()) { ev.preventDefault(); } });
   // Après un oubli, on revient à la première question oubliée.
-  var oubliee = questions.indexOf(form.querySelector('.k-card--oubli'));
+  var oubliee = questions.indexOf(form.querySelector('.k-question--oubli'));
   montrer(oubliee < 0 ? 0 : oubliee, false);
 })();

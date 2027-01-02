@@ -38,7 +38,7 @@ def test_changer_de_questionnaire_n_envoie_rien(app, page, seance):  # noqa: F81
         # L'avis part bien dans le questionnaire affiché.
         page.locator(".k-choice", has_text="4").click()
         page.locator("text=Envoyer mon avis").click()
-        page.locator(".k-flash.success").wait_for()
+        page.locator("text=Merci pour votre avis").wait_for()
         with app.app_context():
             assert [g.questionnaire_id for g in QuestionnaireResponseGroup.query.filter(
                 QuestionnaireResponseGroup.questionnaire_id.in_(ids))] == [ids[1]]

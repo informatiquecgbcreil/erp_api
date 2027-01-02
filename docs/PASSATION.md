@@ -919,9 +919,9 @@ compare que les mêmes personnes, sur la même question, à deux jours différen
 Le jour est celui de la séance, pas de la saisie : des feuilles papier se
 recopient souvent le même après-midi.
 
-**La tablette** (`app/static/kiosk-avis.js`) montre une question par écran et
-la lit avec la voix de l'appareil : rien n'est envoyé à un service extérieur.
-Sans JavaScript, toutes les questions restent sur la même page.
+**La tablette** (`app/static/kiosk-avis.js`) montre une question par écran.
+Sans JavaScript, toutes les questions restent sur la même page. Le reste du
+kiosque est décrit au §7.17.
 
 ### 7.13 L'analyse détaillée : lire une fois, n'envoyer que l'onglet ouvert
 
@@ -971,6 +971,27 @@ par `tests/test_mineurs.py` :
 - **Âge inconnu** = adulte : on ne devine pas.
 - L'accord signé écrit aussi `participant.droit_image_statut`, que lisent
   l'appel et les listes : une seule réponse partout.
+
+### 7.17 Le kiosque : un écran à la fois, et rien ne reste pour le suivant
+
+`kiosk/session.html` porte tous les écrans du pointage (nom, première venue,
+motif, signature) et n'en montre qu'un : la personne peut donc continuer quand
+le réseau est coupé. `app/static/kiosk.js` réunit ce que toutes les pages du
+kiosque partagent. À ne pas casser :
+
+- **« Écouter »** ne lit que les textes marqués `data-k-dire`, et seulement avec
+  une voix installée sur l'appareil (`localService`) : les autres voix envoient
+  le texte à un service extérieur. Ne jamais poser `data-k-dire` sur un nom.
+- **La personne suivante** (`data-k-suivante`, ou 20 secondes sans geste après
+  « C'est fait ») repart d'un écran vierge : ni prénom, ni réglages de lecture,
+  ni retour arrière possible.
+- **La signature** est gardée sous forme de tracé, et envoyée en 700 × 200
+  quelle que soit la tablette : c'est la taille qu'attend la feuille
+  d'émargement. Avant l'envoi, la page vérifie que le serveur répond.
+- **Créer sa fiche** se fait en deux temps : `etape=nom` cherche les fiches
+  proches et ne crée rien, la création vient ensuite.
+- Un seul bouton jaune par écran (`k-btn--actif`), l'action principale. Les
+  tailles sont en `rem` : « Mieux lire » n'a qu'une valeur à changer.
 
 ## 8. Développer et mettre à jour
 
