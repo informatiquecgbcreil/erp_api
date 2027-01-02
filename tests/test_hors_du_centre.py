@@ -116,12 +116,19 @@ def test_une_adresse_privee_convient(app, texte, attendu):
     ("86.12.4.9", "visible depuis Internet"), ("172.32.0.1", "visible depuis Internet"), ("100.128.0.1", "visible depuis Internet"),
     ("10.8.0", "quatre nombres"), ("", "quatre nombres"), ("serveur", "quatre nombres"), ("10.8.0.300", "quatre nombres"),
     ("127.0.0.1", "ne désigne pas"), ("0.0.0.0", "ne désigne pas"), ("169.254.3.3", "ne désigne pas"),
-    (ICI, "pas seulement sur la box")])
+    (ICI, "pas seulement sur la box"), ("192.168.1.77", "dans le réseau du centre")])
 def test_les_autres_sont_refusees_avec_la_raison(app, texte, mot):
     from app.services import acces_dehors
     with app.test_request_context("/"):
         adresse, pourquoi = acces_dehors.juger(texte)
     assert adresse is None and mot in pourquoi
+
+
+def test_l_adresse_publique_peut_etre_celle_du_vpn(app, monkeypatch):
+    from app.services import acces_dehors
+    monkeypatch.setitem(app.config, "PUBLIC_BASE_URL", f"https://{WIREGUARD}:8443")
+    with app.test_request_context("/"):
+        assert acces_dehors.juger(WIREGUARD) == (WIREGUARD, "")
 
 
 # ------------------------------------------------- qui est entré par le VPN

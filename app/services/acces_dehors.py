@@ -48,9 +48,15 @@ def _privee(ip) -> bool:
 
 def _locales() -> set[str]:
     """L'adresse du serveur dans le centre (jamais celle d'un VPN)."""
-    base = urlsplit(current_app.config.get("PUBLIC_BASE_URL") or "").hostname or ""
-    connues = {current_app.config.get("ADRESSE_LOCALE") or "", base}
-    return {a for a in connues if _ip(a) and _ip(a) not in TAILNET}
+    # L'adresse publique n'est qu'un repli, hors de Windows : un centre a pu y
+    # mettre celle de son VPN, qu'on refuserait alors à tort.
+    connue = current_app.config.get("ADRESSE_LOCALE") or urlsplit(current_app.config.get("PUBLIC_BASE_URL") or "").hostname
+    return {connue} if _ip(connue) and _ip(connue) not in TAILNET else set()
+
+
+def _du_centre(ip) -> bool:
+    """Le réseau du centre : la deuxième carte du serveur, les postes de l'accueil."""
+    return any(ip in ipaddress.ip_network(f"{a}/24", strict=False) for a in _locales())
 
 
 def declarees() -> set[str]:
@@ -115,6 +121,9 @@ def juger(texte: str) -> tuple[str | None, str]:
                       "le VPN doit être installé sur le serveur lui-même, pas seulement sur la box.")
     if ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast or ip.is_reserved:
         return None, "Cette adresse ne désigne pas un serveur dans un VPN."
+    if _du_centre(ip):
+        return None, ("Cette adresse est dans le réseau du centre : tous vos postes passeraient pour des portables. "
+                      "Il faut celle que le serveur porte dans le VPN.")
     if not _privee(ip):
         return None, "Cette adresse est visible depuis Internet. L'application ne s'ouvrira pas dessus."
     return str(ip), ""
@@ -155,7 +164,7 @@ def par_le_vpn() -> bool:
     L'adresse du visiteur décide, pas le nom demandé (que le visiteur choisit).
     Le serveur qui ouvre sa propre adresse n'est pas un portable."""
     ip = _ip(request.remote_addr)
-    if ip is None or not _privee(ip) or str(ip) in _locales() | declarees() or is_public_ingress():
+    if ip is None or not _privee(ip) or _du_centre(ip) or str(ip) in declarees() or is_public_ingress():
         return False
     return any(ip in reseau for reseau in _reseaux())
 
