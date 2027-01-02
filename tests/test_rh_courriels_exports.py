@@ -69,8 +69,11 @@ def file_vide(app):
 @pytest.fixture()
 def smtp(app, monkeypatch):
     """Serveur de mail « configuré » ; les envois sont capturés."""
-    from app.services import instance_settings, notifications
+    from app.services import courriels_rh, instance_settings, notifications
     boite = []
+    # Les autres tests laissent des comptes « direction » dans la base partagée :
+    # passé 20, le message du salarié partait dans le lot suivant.
+    monkeypatch.setattr(courriels_rh, "LOT_ENVOI", 1000)
     monkeypatch.setattr(instance_settings, "resolve_mail_settings",
                         lambda config: {"host": "smtp.test", "sender": "erp@test", "port": 587,
                                         "use_tls": False, "username": "", "password": ""})
@@ -117,6 +120,20 @@ def test_le_circuit_previent_la_bonne_personne_a_chaque_etape(app, admin_client,
     with app.app_context():
         from app.models import CourrielRh
         assert CourrielRh.query.filter_by(objet_id=did, envoye_le=None).count() == 0
+
+
+def test_au_dela_d_un_lot_le_reste_part_a_l_envoi_suivant(app, smtp, monkeypatch):
+    """Un lot borne l'attente de la personne qui clique ; il n'oublie personne."""
+    from app.extensions import db
+    from app.models import User
+    from app.services import courriels_rh
+    monkeypatch.setattr(courriels_rh, "LOT_ENVOI", 2)
+    comptes = [_compte(app, f"Lot {_suf()}", "animateur", "Numérique") for _ in range(5)]
+    with app.app_context():
+        courriels_rh.programmer("essai", [db.session.get(User, uid) for _, uid in comptes], sujet="Essai", corps="Bonjour")
+        db.session.commit()
+        assert [courriels_rh.expedier_en_attente()["envoyes"] for _ in range(4)] == [2, 2, 1, 0]
+    assert [m[0] for m in smtp] == [email for email, _ in comptes], "chacun une fois, dans l'ordre"
 
 
 def test_refus_par_l_assistant_previent_le_salarie_pas_la_direction(app, admin_client, smtp):
