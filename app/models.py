@@ -4666,13 +4666,8 @@ class InscriptionAnnuelleMembre(db.Model):
     @property
     def age(self):
         """Âge révolu aujourd'hui (None si la date de naissance manque)."""
-        if not self.date_naissance:
-            return None
-        today = date.today()
-        annees = today.year - self.date_naissance.year
-        if (today.month, today.day) < (self.date_naissance.month, self.date_naissance.day):
-            annees -= 1
-        return annees
+        from app.services.genre import age_au
+        return age_au(self.date_naissance)
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<InscriptionAnnuelleMembre {self.nom_complet!r}>"

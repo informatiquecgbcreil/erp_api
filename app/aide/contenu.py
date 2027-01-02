@@ -184,7 +184,7 @@ AIDE_NOUVELLE = {
             "Cochez ce que vous voulez montrer. La feuille change tout de suite.",
             "Écrivez votre mot, « Garder ce mot », puis « Imprimer ». Dans la fenêtre, « Enregistrer au format PDF » en fait un fichier à envoyer.",
         ],
-        "astuce": "Une facture qui manque n'empêche pas d'imprimer. Aucun nom de participant n'apparaît, et sous cinq personnes les âges ne sont pas donnés : on pourrait les reconnaître. Le mot reste gardé avec le financement, vous le retrouverez l'an prochain.",
+        "astuce": "Une facture qui manque n'empêche pas d'imprimer. Aucun nom de participant n'apparaît, et sous cinq personnes les âges ne sont pas donnés : on pourrait les reconnaître. Les âges sont ceux du 31 décembre de l'année du financement : réimprimée plus tard, la feuille dit la même chose. Le mot reste gardé avec le financement, vous le retrouverez l'an prochain.",
     },
     "depenses": {
         "titre": "Les dépenses",

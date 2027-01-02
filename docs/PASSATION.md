@@ -743,6 +743,9 @@ le sens de « vide », ce serait changer l'écran de toutes les équipes en plac
 - **Taux QPV** : une seule règle, celle du SENACS (`services/qpv.py`). Il se
   calcule sur les personnes dont la situation est connue et s'affiche avec les
   effectifs (`dire_effectifs`). Ne pas recalculer un taux ailleurs.
+- **Âges** : toujours au dernier jour de la période (`Participant.age_au(fin)`),
+  jamais `Participant.age` dans un bilan, un justificatif ou un export :
+  réimprimé plus tard, il doit redire les mêmes tranches.
 - **Nouvelles personnes** : première venue au centre ; quand on regarde un
   secteur, la première venue dans ce secteur est donnée à côté.
 - **Inscriptions à vérifier** (`services/inscriptions_a_verifier.py`) : traces

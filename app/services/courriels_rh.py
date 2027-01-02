@@ -132,8 +132,9 @@ def programmer(evenement: str, destinataires: Iterable, *, sujet: str, corps: st
     return n
 
 
-def expedier_en_attente(limite: int = LOT_ENVOI) -> dict:
-    """Envoie les e-mails en file. Ne lève jamais : renvoie un bilan.
+def expedier_en_attente(limite: int | None = None) -> dict:
+    """Envoie les e-mails en file, ``LOT_ENVOI`` au plus (ou ``limite``) ; le
+    reste part à l'envoi suivant. Ne lève jamais : renvoie un bilan.
 
     Serveur de mail non configuré : rien n'est tenté (les e-mails attendent,
     sans consommer de tentative) — c'est l'état normal tant que
@@ -159,7 +160,7 @@ def expedier_en_attente(limite: int = LOT_ENVOI) -> dict:
             db.session.commit()
         lot = (CourrielRh.query
                .filter(CourrielRh.envoye_le.is_(None), CourrielRh.tentatives < MAX_TENTATIVES)
-               .order_by(CourrielRh.id.asc()).limit(limite).all())
+               .order_by(CourrielRh.id.asc()).limit(limite or LOT_ENVOI).all())
         for courriel in lot:
             try:
                 _envoyer_texte(courriel.destinataire, courriel.sujet, courriel.corps)

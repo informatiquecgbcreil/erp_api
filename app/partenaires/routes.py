@@ -193,8 +193,14 @@ def _orientation_ville(row: OrientationAccesDroit) -> str:
     return "Ville inconnue"
 
 
-def _age_bucket(participant: Participant | None) -> str:
-    age = getattr(participant, "age", None) if participant else None
+def _reference_age(year: int) -> date:
+    """Le 31 décembre de l'année affichée, comme tous les bilans : le tableau d'une année
+    passée ne change plus, et le détail dit le même âge que les totaux."""
+    return date(year, 12, 31)
+
+
+def _age_bucket(participant: Participant | None, reference: date) -> str:
+    age = participant.age_au(reference) if participant else None
     if age is None:
         return "Inconnu"
     if age < 18:
@@ -270,7 +276,8 @@ def _counter_rows(counter: Counter, label_fn=lambda key: key, limit: int = 10) -
     ]
 
 
-def _orientation_dashboard_payload(rows: list[OrientationAccesDroit]) -> dict:
+def _orientation_dashboard_payload(rows: list[OrientationAccesDroit], year: int) -> dict:
+    reference = _reference_age(year)
     by_domaine = Counter(row.domaine for row in rows)
     by_status = Counter(row.statut for row in rows)
     by_partner = Counter(row.partenaire.nom if row.partenaire else "Sans partenaire" for row in rows)
@@ -284,10 +291,10 @@ def _orientation_dashboard_payload(rows: list[OrientationAccesDroit]) -> dict:
     from app.services.genre import libelle_participant
 
     by_genre = Counter(
-        libelle_participant(row.participant, pluriel=True) if row.participant else "Non renseigné"
+        libelle_participant(row.participant, reference, pluriel=True) if row.participant else "Non renseigné"
         for row in rows
     )
-    by_age = Counter(_age_bucket(row.participant) for row in rows)
+    by_age = Counter(_age_bucket(row.participant, reference) for row in rows)
     partnerless = sum(1 for row in rows if not row.partenaire_id)
     unique_participants = {row.participant_id for row in rows if row.participant_id}
 
@@ -517,7 +524,7 @@ def orientations():
         .order_by(OrientationAccesDroit.date_orientation.desc(), OrientationAccesDroit.created_at.desc())
         .all()
     )
-    dashboard = _orientation_dashboard_payload(rows)
+    dashboard = _orientation_dashboard_payload(rows, year)
     partenaires = _orientation_allowed_partners()
     participants = _orientation_allowed_participants()
     quartiers = _orientation_allowed_quartiers()
@@ -534,6 +541,7 @@ def orientations():
         year=year,
         rows=rows[:120],
         dashboard=dashboard,
+        reference_age=_reference_age(year),
         partenaires=partenaires,
         participants=participants,
         quartiers=quartiers,
@@ -603,7 +611,7 @@ def export_orientations_xlsx():
         .order_by(OrientationAccesDroit.date_orientation.asc(), OrientationAccesDroit.created_at.asc())
         .all()
     )
-    dashboard = _orientation_dashboard_payload(rows)
+    dashboard = _orientation_dashboard_payload(rows, year)
 
     wb = Workbook()
     ws = wb.active
@@ -642,7 +650,7 @@ def export_orientations_xlsx():
     # à un financeur (« sans_noms »), qui ne garde que les totaux.
     if request.args.get("sans_noms") != "1":
         detail = wb.create_sheet("Détail orientations")
-        situation = regle_qpv()
+        situation, reference = regle_qpv(), _reference_age(year)
         detail.append([
             "Date", "Secteur", "Ville", "Quartier", "Personne", "QPV", "Genre", "Âge", "Domaine", "Demande",
             "Partenaire", "Statut", "Urgence", "Suite prévue", "Note",
@@ -658,7 +666,7 @@ def export_orientations_xlsx():
                 _participant_label(participant, row.demandeur_libre),
                 _qpv_bucket(participant, quartier, situation),
                 getattr(participant, "genre", None) or "",
-                getattr(participant, "age", None) if participant else "",
+                participant.age_au(reference) if participant else "",
                 _domain_label(row.domaine),
                 row.demande,
                 row.partenaire.nom if row.partenaire else "",

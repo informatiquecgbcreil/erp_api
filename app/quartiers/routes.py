@@ -362,7 +362,9 @@ def stats():
         participants = participants_base_q.order_by(Participant.nom.asc(), Participant.prenom.asc()).all()
         participant_ids = [p.id for p in participants]
         participant_count = len(participants)
-        ages = [p.age for p in participants if p.age is not None]
+        # Au dernier jour de la période choisie (aujourd'hui sans période) : la fiche
+        # « 2024 » d'un quartier ne vieillit pas d'une année sur l'autre.
+        ages = [a for a in (p.age_au(end_date) for p in participants) if a is not None]
         avg_age = round(sum(ages) / len(ages), 1) if ages else None
         new_participants_count = 0
         if start_date:
