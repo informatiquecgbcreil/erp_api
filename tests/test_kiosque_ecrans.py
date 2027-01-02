@@ -184,3 +184,21 @@ def test_apres_l_avis_on_revient_d_ou_l_on_vient(app, client, borne):
             # Rien ne reste : un questionnaire arrêté fausse les comptes d'autres tests.
             db.session.delete(db.session.get(Questionnaire, qid))
             db.session.commit()
+
+
+def test_le_navigateur_ne_garde_aucune_page_du_kiosque(client, borne):
+    """Les pages et la recherche portent des noms : rien sur le disque de la tablette."""
+    for adresse in ("/kiosk/", "/kiosk/programme", borne["url"], f"{borne['url']}/search?q={borne['nom'][:6]}",
+                    f"{borne['url']}/feedback", "/kiosk/session/inconnu"):
+        assert "no-store" in client.get(adresse).headers["Cache-Control"], adresse
+    r = kiosque_emarger(client, borne["token"], borne["pid"], borne["nom"])
+    assert "no-store" in r.headers["Cache-Control"]
+
+
+def test_un_seul_processus():
+    """Les freins anti-automates comptent en mémoire : plusieurs processus les
+    affaiblissent. Le modèle fourni pour Linux ne doit pas en lancer plusieurs."""
+    from pathlib import Path
+    service = (Path(__file__).parents[1] / "deploy/linux/systemd/app-gestion.service").read_text(encoding="utf-8")
+    [demarrage] = [ligne for ligne in service.splitlines() if ligne.startswith("ExecStart=")]
+    assert demarrage.endswith("run_waitress.py")

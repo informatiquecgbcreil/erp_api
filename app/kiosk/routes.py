@@ -320,6 +320,14 @@ def _open_sessions_today() -> list[dict]:
     return entries
 
 
+@bp.after_request
+def _rien_sur_la_tablette(reponse):
+    """Ces pages portent des noms : sans cela, le navigateur de la tablette en
+    garde une copie sur son disque, lisible après un vol."""
+    reponse.headers["Cache-Control"] = "private, no-store"
+    return reponse
+
+
 @bp.errorhandler(429)
 def _trop_de_demandes(_erreur):
     """Frein anti-automate atteint : message en français, pas la page
