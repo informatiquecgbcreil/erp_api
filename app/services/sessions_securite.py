@@ -10,6 +10,7 @@ copié avant la déconnexion n'ouvre plus rien.
 """
 from __future__ import annotations
 
+import calendar
 import secrets
 import time
 from datetime import timedelta
@@ -35,9 +36,13 @@ def ouvrir() -> None:
     session[CLE_VU] = maintenant
 
 
-def motif_de_fin() -> str | None:
+def motif_de_fin(compte=None) -> str | None:
     """Pourquoi cette session ne vaut plus rien, ou None si elle est valable.
-    Met à jour l'heure de dernière activité (au plus une fois par minute)."""
+    Met à jour l'heure de dernière activité (au plus une fois par minute).
+
+    « compte » : la personne connectée. Après « Portable perdu ou volé », les
+    sessions ouvertes avant la fermeture restent mortes une fois le compte
+    rouvert : sans cela, la page laissée ouverte sur le portable repartirait."""
     from app.models import SessionRevoquee
     maintenant = int(time.time())
     inactivite, duree_max = _reglages()
@@ -45,6 +50,9 @@ def motif_de_fin() -> str | None:
         # Session ouverte avant cette version : on l'adopte, sans la couper.
         ouvrir()
         return None
+    coupees = getattr(compte, "sessions_coupees_le", None)
+    if coupees is not None and int(session.get(CLE_DEBUT) or 0) <= calendar.timegm(coupees.timetuple()):
+        return "Cette session a été fermée : reconnectez-vous."
     if maintenant - int(session.get(CLE_DEBUT) or 0) > duree_max * 3600:
         return "La session a dépassé sa durée maximale : reconnectez-vous."
     if maintenant - int(session.get(CLE_VU) or 0) > inactivite * 60:

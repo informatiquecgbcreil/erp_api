@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_dehors.html" as d with context %}
+{% block title %}Préparer l'accès{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages ni-dehors" {{ d.guetter(page) if page.etape == 2 }}>
+  {{ d.tete("Préparer l'accès", "Quatre étapes, avec Tailscale : un VPN où l'on invite les appareils un par un, sans toucher à la box.") }}
+  {% if page.seul %}{{ d.seul_poste() }}{% endif %}
+  <ol class="ni-dehors__etapes" aria-label="Les quatre étapes">{% for e in page.etapes %}<li{% if e.ici %} aria-current="step"{% endif %}{% if e.fait %} data-fait{% endif %}>{% if e.fait %}<a href="{{ e.lien }}"><span>{{ e.n }}</span>{{ e.nom }}<span class="sr-only">, faite</span></a>{% else %}<div><span>{{ e.n }}</span>{{ e.nom }}</div>{% endif %}</li>{% endfor %}</ol>
+  {% if page.manque %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.manque }}</p>{% endif %}
+
+  {% if page.etape == 1 %}
+  <form class="ni-bloc ni-moi__form" method="get" action="{{ url_for('nouvelle.reglages_dehors_preparer') }}"><input type="hidden" name="etape" value="2"><input type="hidden" name="pret" value="1">
+    <h2>Ce portable est-il prêt&nbsp;?</h2>
+    <fieldset class="ni-groupe"><legend>À qui est-il&nbsp;?</legend><div class="ni-choix">{% for cle, nom in (("centre", "Au centre"), ("personne", "À la personne")) %}<label><input type="radio" name="a_qui" value="{{ cle }}" required{% if request.args.get("a_qui") == cle %} checked{% endif %}>{{ nom }}</label>{% endfor %}</div>
+      <p class="ni-manque ni-dehors__perso">Vous pouvez continuer, mais mieux vaut un portable du centre&nbsp;: sur celui-ci, vous ne pourrez ni vérifier le disque, ni le vider s'il est volé.</p></fieldset>
+    <div class="ni-dehors__cases">
+      <label class="ni-cocher"><input type="checkbox" name="chiffre" value="1" required{% if request.args.get("chiffre") %} checked{% endif %}><span><strong>Son disque est chiffré</strong><br>Dans Windows&nbsp;: Paramètres, Confidentialité et sécurité, Chiffrement de l'appareil (ou BitLocker).</span></label>
+      <label class="ni-cocher"><input type="checkbox" name="verrou" value="1" required{% if request.args.get("verrou") %} checked{% endif %}><span><strong>Il demande un mot de passe à l'ouverture</strong><br>Et il se verrouille tout seul quand on s'éloigne.</span></label>
+    </div>
+    <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Tout est bon, continuer</button></div></form>
+
+  {% elif page.etape == 2 %}
+  <section class="ni-bloc"><h2>Sur l'ordinateur serveur</h2>
+    <ol class="ni-numeros"><li>Installez Tailscale depuis <strong>tailscale.com/download</strong>. Vérifiez d'abord que son offre gratuite convient à votre association.</li>
+      <li>Créez le compte avec une adresse du centre, pas la vôtre&nbsp;: il doit rester si vous partez. Activez la double vérification.</li>
+      <li>Dans Tailscale, ouvrez la fiche du serveur et choisissez <strong>«&nbsp;Disable key expiry&nbsp;»</strong>. Sinon, l'accès se coupe tout seul au bout de six mois.</li></ol></section>
+  {% if page.autoriser %}{{ d.autoriser(page.autoriser, "Nouvelle adresse trouvée sur ce serveur") }}
+  {% else %}<section class="ni-choisies"><h2>Aucune adresse Tailscale sur ce serveur, pour l'instant</h2><p>Une fois Tailscale installé et connecté ici, cherchez de nouveau.</p>
+    <div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_preparer', etape=2) }}">Chercher de nouveau</a><a class="ni-lien" href="{{ url_for('nouvelle.reglages_dehors_vpn') }}">Taper l'adresse moi-même</a></div></section>{% endif %}
+  <form class="ni-gestes" method="post" action="{{ url_for('nouvelle.reglages_dehors_serveur_pret') }}">{{ d.jeton() }}{% if page.autoriser and page.autoriser.faite %}<button class="ni-bouton ni-bouton--fort" type="submit">Continuer</button>{% endif %}<a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_preparer', etape=1) }}">Revenir</a></form>
+
+  {% elif page.etape == 3 %}
+  <section class="ni-bloc"><h2>Sur le portable</h2>
+    <ol class="ni-numeros"><li>Installez Tailscale, puis connectez-vous avec l'invitation envoyée depuis le compte du centre.</li>
+      <li>Ouvrez cette adresse dans le navigateur, et gardez-la en favori&nbsp;:{% if page.lien %} <span class="ni-code__adresse">{{ page.lien }}</span>{% else %} <a href="{{ url_for('nouvelle.reglages_dehors_preparer', etape=2) }}">elle se trouve à l'étape 2</a>.{% endif %}</li>
+      {% if page.certificat %}<li>Le navigateur affiche «&nbsp;Votre connexion n'est pas privée&nbsp;»&nbsp;? Installez le certificat du centre&nbsp;: <a href="{{ url_for('admin.connecter_appareil') }}">Connecter un appareil</a> l'explique.</li>{% endif %}
+      <li>Connectez-vous à l'application avec votre compte habituel.</li></ol>
+    <div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.reglages_dehors_preparer', etape=4) }}">C'est fait</a><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_preparer', etape=2) }}">Revenir</a></div></section>
+
+  {% else %}
+  <section class="ni-bloc"><h2>L'essai, en vrai</h2><p>Un essai au centre ne prouve rien&nbsp;: il faut passer par un autre réseau.</p>
+    <ol class="ni-numeros"><li>Sur le portable, coupez le Wi-Fi du centre.</li><li>Branchez-le sur le partage de connexion d'un téléphone.</li><li>Ouvrez l'adresse en favori et connectez-vous.</li></ol>
+    <p>Gardez la page suivante ouverte ici, au centre&nbsp;: elle dira quand le portable arrive.</p>
+    <div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.reglages_dehors_verifier') }}">Attendre le portable</a><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_preparer', etape=3) }}">Revenir</a></div></section>
+  {% endif %}
+</div>
+{{ d.script() }}
+{% endblock %}

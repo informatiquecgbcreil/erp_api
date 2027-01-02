@@ -275,6 +275,16 @@ dont l'empreinte est alors vérifiée avant de l'installer.
 Pour une exposition Internet, faire configurer le domaine, le certificat public
 et les règles réseau par la DSI ; ce paquet est configuré pour le réseau local.
 
+### Un portable qui travaille hors du centre
+
+**Réglages > Travailler hors du centre** (ancienne interface : Administration)
+guide pas à pas, avec Tailscale ou avec un VPN déjà en place, sans jamais ouvrir
+l'application sur Internet. L'écran trouve l'adresse Tailscale du serveur, dit où
+la coller (**Adresses d'accès au serveur**, ci-dessous), puis confirme qu'elle est
+acceptée et que le portable est bien arrivé par le VPN. Le même endroit sert le
+jour d'un vol : **Portable perdu ou volé**, quatre gestes et une fiche à imprimer.
+Réservé à l'administrateur technique et à la direction.
+
 ### Ajouter un nom d'accès après l'installation (ex. `gestion.cgb`)
 
 **Ne pas modifier le Caddyfile à la main** : il est réécrit à chaque démarrage,

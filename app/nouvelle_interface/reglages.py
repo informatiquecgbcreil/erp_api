@@ -48,12 +48,14 @@ def _gestes() -> list[dict]:
         ("Noter les vacances scolaires", "Les séances sautent ces jours", "admin.instance_settings", "admin:rbac", {}, "vacances", "congés dates zone"),
         ("Faire une sauvegarde", "Une copie de tout, maintenant", "admin.sauvegardes", "admin:rbac", {}, "", "copie sécurité restaurer"),
         ("Choisir qui est prévenu", "Par courriel, sans déluge", "admin.notifications", "admin:rbac", {}, "", "notification alerte mail smtp message"),
+        ("Travailler hors du centre", "Depuis un portable, sans rien ouvrir sur Internet", "nouvelle.reglages_dehors", "admin:rbac", {}, "", "vpn tailscale wireguard télétravail distance maison annexe extérieur"),
+        ("Portable perdu ou volé", "Quatre gestes, dans l'ordre", "nouvelle.reglages_dehors_perdu", "admin:rbac", {}, "", "vol ordinateur téléphone perte cnil violation"),
         ("Renommer un secteur", "Les fiches suivent toutes seules", "admin.instance_settings", "admin:rbac", {}, "secteurs", "service"),
         ("Savoir qui a fait quoi", "Comptes, argent, fiches", "admin.journal_audit", "admin:rbac", {}, "", "journal audit historique"),
         ("Demander de l'aide", "Une feuille technique, sans aucun nom", "admin.rapport_sos", "admin:rbac", {}, "", "panne problème sos bug"),
     ]
     if can_manage_modules(current_user):
-        choix.insert(10, ("Choisir les outils affichés", "Cacher ce qui ne sert pas", "admin.instance_settings", "admin:rbac", {}, "outils", "module activer désactiver"))
+        choix.insert(12, ("Choisir les outils affichés", "Cacher ce qui ne sert pas", "admin.instance_settings", "admin:rbac", {}, "outils", "module activer désactiver"))
     return [{"nom": nom, "dit": dit, "lien": url_for(page, _anchor=ancre or None, **args), "mots": mots}
             for nom, dit, page, droit, args, ancre, mots in choix if can(droit)]
 

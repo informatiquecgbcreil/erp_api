@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_dehors.html" as d with context %}
+{% block title %}Travailler hors du centre{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages ni-dehors">
+  <header class="ni-bloc"><p>{% if SANS_CADRE %}<a class="ni-lien" href="{{ url_for('main.dashboard') }}">Retour à l'accueil</a>{% else %}<a class="ni-lien" href="{{ url_for('nouvelle.reglages_vue') }}">Retour aux réglages</a>{% endif %}</p><h1>Travailler hors du centre</h1>
+    <p class="ni-grande-phrase">Votre application n'a pas besoin d'être visible depuis Internet. C'est le réglage le plus sûr, et il suffit souvent.</p></header>
+  <section class="ni-bloc" aria-labelledby="ni-besoin"><h2 id="ni-besoin">Que voulez-vous faire dehors&nbsp;?</h2>{{ d.choix(page.besoins) }}</section>
+  {% if page.papier %}<section class="ni-choisies" id="reponse" aria-live="polite"><p>Pas besoin d'accès à distance</p><h2>{{ page.papier.titre }}</h2><p>{{ page.papier.dit }}</p>
+    {% if page.papier.gestes %}<div class="ni-gestes">{% for nom, lien in page.papier.gestes %}<a class="ni-bouton ni-bouton--fort" href="{{ lien }}">{{ nom }}</a>{% endfor %}</div>{% endif %}</section>
+  {% else %}<section class="ni-suite" id="reponse"><p class="ni-suite__quand">Là, un accès se justifie</p><h2>Un tunnel privé, réservé à vos portables</h2>
+    <p>C'est ce qu'on appelle un VPN. Le portable travaille comme s'il était branché au centre, et personne d'autre ne voit l'application. Il faut pouvoir installer un logiciel sur le serveur et sur le portable.</p>
+    <div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.reglages_dehors_preparer') }}">Préparer l'accès, pas à pas</a><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_vpn') }}">J'ai déjà un VPN</a></div></section>{% endif %}
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-jamais"><h2 id="ni-jamais">Ce qui ne changera pas</h2>
+      <ul class="ni-liste"><li>La base de données ne s'ouvre jamais vers l'extérieur.</li><li>La box Internet ne laisse pas entrer vers l'application.</li><li>Chacun garde son compte, son mot de passe et ses droits.</li></ul></section>
+    <section class="ni-bloc" aria-labelledby="ni-qui"><h2 id="ni-qui">Qui entre de l'extérieur</h2>
+      <p>{% if page.entrent %}<strong>{{ page.entrent }}</strong> Dernière entrée {{ page.dernier }}.{% else %}Personne, pour l'instant.{% endif %}</p>
+      <div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_portables') }}">Voir les portables</a><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_verifier') }}">Vérifier que l'accès marche</a><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_perdu') }}">Un portable est perdu ou volé</a></div></section>
+  </div>
+</div>
+{% endblock %}

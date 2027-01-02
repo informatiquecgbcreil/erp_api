@@ -39,7 +39,7 @@ TABLES_GARDEES = frozenset({
     # Comptes et sécurité.
     "user", "role", "permission", "role_permissions", "user_roles", "user_dashboard_preference",
     "agenda_preference", "notification_reglage", "preference_courriel_rh", "journal_connexion",
-    "session_revoquee", "google_agenda_compte",
+    "session_revoquee", "acces_dehors", "google_agenda_compte",
     # Réglages et traces.
     "instance_settings", "financial_sequence", "portail_sync_state", "tache_planifiee",
     "pending_file_deletion", "journal_audit", "effacement_rgpd",

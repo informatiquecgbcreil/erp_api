@@ -72,6 +72,9 @@ class User(db.Model):
     # Mot de passe donné par quelqu'un d'autre : à la prochaine connexion, la
     # personne doit choisir le sien avant de faire quoi que ce soit.
     mdp_provisoire = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Portable perdu ou volé : les sessions ouvertes avant cette heure ne valent
+    # plus rien, même quand le compte est rouvert avec le même mot de passe.
+    sessions_coupees_le = db.Column(db.DateTime, nullable=True)
     # Jeton secret du flux calendrier iCal personnel (abonnement Google
     # Agenda / Apple / Outlook). NULL tant que la personne n'a pas activé la
     # synchro ; régénérable pour révoquer un ancien lien.
@@ -300,6 +303,10 @@ class InstanceSettings(db.Model):
     # « Commencez par ici » (app/nouvelle_interface/guide.py) : mots séparés par
     # des virgules. NULL = centre déjà en route avant le guide, jamais concerné.
     guide_depart = db.Column(db.String(120), nullable=True)
+    # « Travailler hors du centre » : l'adresse du serveur dans le VPN, quand ce
+    # n'est pas Tailscale (celle-là se reconnaît toute seule). Ce n'est qu'un
+    # repère d'affichage : ce qui est ouvert se règle sur le serveur.
+    adresse_vpn = db.Column(db.String(64), nullable=True)
 
     # Mode entraînement (app/services/mode_entrainement.py) : fausses données
     # pour se former. « Photo » = plus grand numéro de chaque table au moment
@@ -2777,6 +2784,23 @@ class SessionRevoquee(db.Model):
 
     sid = db.Column(db.String(64), primary_key=True)
     expire_le = db.Column(db.DateTime, nullable=False, index=True)
+
+
+class AccesDehors(db.Model):
+    """Le portable d'une personne qui entre par le VPN (app/services/acces_dehors.py).
+
+    Une ligne par compte, et seulement deux heures : jamais d'adresse, ni la
+    liste des visites. Savoir d'où et combien de fois quelqu'un travaille ne
+    sert pas à retirer un portable."""
+    __tablename__ = "acces_dehors"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), primary_key=True, autoincrement=False)
+    premiere_le = db.Column(db.DateTime, nullable=True)
+    derniere_le = db.Column(db.DateTime, nullable=True)
+    #: Compte fermé par « Portable perdu ou volé », pas encore rouvert.
+    perdu_le = db.Column(db.DateTime, nullable=True)
+
+    user = db.relationship("User", backref=db.backref("acces_dehors", uselist=False, cascade="all, delete-orphan"))
 
 
 class JournalConnexion(db.Model):

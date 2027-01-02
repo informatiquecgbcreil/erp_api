@@ -1011,6 +1011,31 @@ kiosque partagent. À ne pas casser :
 - Un seul bouton jaune par écran (`k-btn--actif`), l'action principale. Les
   tailles sont en `rem` : « Mieux lire » n'a qu'une valeur à changer.
 
+### 7.18 Travailler hors du centre : l'application guide, elle n'ouvre rien
+
+Six écrans (`app/nouvelle_interface/dehors.py`, `routes_dehors.py`) préparent un
+accès par VPN. Ils servent d'abord à dire non : une feuille d'appel imprimée
+règle la plupart des besoins. À ne pas casser :
+
+- **Aucun réglage réseau depuis le web.** L'adresse s'autorise sur le serveur,
+  dans « Adresses d'accès au serveur » (certificat, hôtes acceptés, pare-feu),
+  avec la confirmation de Windows. La page la montre, puis constate dans
+  `TRUSTED_HOSTS` qu'elle est acceptée.
+- **Reconnaître un portable** (`app/services/acces_dehors.py`) se fait sur
+  l'adresse du visiteur, jamais sur le nom demandé : réseau Tailscale
+  (100.64.0.0/10) ou le /24 de l'adresse indiquée dans « J'ai déjà un VPN ».
+- **La table `acces_dehors`** garde la première et la dernière entrée d'une
+  personne. Ni adresse, ni liste des visites : l'application ne surveille pas le
+  télétravail.
+- **Portable volé** : l'administrateur technique ferme et rouvre n'importe quel
+  compte, même celui de la direction (`fermer_portable_perdu`,
+  `rouvrir_apres_perte`, `app/admin/routes.py`). C'est la seule exception au
+  §7.6 bis : il ne voit ni ne choisit son mot de passe, et un compte fermé ainsi
+  continue de verrouiller les salaires (`_salaires_verrouilles`). Sans cela,
+  fermer la seule direction du centre ouvrirait les salaires.
+- **`User.sessions_coupees_le`** : rouvrir un compte ne ranime pas les sessions
+  d'avant la fermeture.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement

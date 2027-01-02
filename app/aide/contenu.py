@@ -631,6 +631,66 @@ AIDE_PAGES: dict[str, dict] = {
         ],
         "astuce": "Changez-le si quelqu'un a pu le voir. Personne ne peut le lire, pas même la direction. Ne le collez pas sur l'écran : si vous l'oubliez, on vous en redonnera un provisoire.",
     },
+    "nouvelle.reglages_dehors": {
+        "titre": "Travailler hors du centre",
+        "resume": "Savoir s'il faut vraiment un accès à distance, et lequel, sans jamais ouvrir l'application sur Internet.",
+        "etapes": [
+            "Dites ce que vous voulez faire dehors : une feuille, un document ou votre agenda suffisent souvent.",
+            "Sinon, « Préparer l'accès, pas à pas » vous guide avec Tailscale. Un VPN est déjà en place ? « J'ai déjà un VPN ».",
+            "« Qui entre de l'extérieur » dit combien de portables sont déjà venus, et quand.",
+        ],
+        "astuce": "Un VPN est un tunnel privé entre le portable et le serveur. L'application n'ouvre rien toute seule : l'adresse s'autorise sur le serveur, avec la confirmation de Windows. L'administrateur technique et la direction voient ces pages.",
+    },
+    "nouvelle.reglages_dehors_preparer": {
+        "titre": "Préparer l'accès",
+        "resume": "Quatre étapes pour qu'un portable travaille hors du centre, avec Tailscale.",
+        "etapes": [
+            "Le portable : son disque doit être chiffré et il demande un mot de passe.",
+            "Le serveur : installez Tailscale, puis autorisez l'adresse trouvée avec « Adresses d'accès au serveur », dans le menu Démarrer.",
+            "Le portable, puis un essai hors du Wi-Fi du centre : la dernière page dit quand il arrive.",
+        ],
+        "astuce": "Un portable personnel n'est pas refusé, mais mieux vaut l'éviter : vous ne pourrez pas le vider s'il est volé. Gratuit ou payant, vérifiez auprès de Tailscale ce qui vaut pour votre association.",
+    },
+    "nouvelle.reglages_dehors_vpn": {
+        "titre": "J'ai déjà un VPN",
+        "resume": "Garder le VPN que vous avez déjà, et dire à l'application quelle adresse le serveur y porte.",
+        "etapes": [
+            "Écrivez l'adresse du serveur dans le VPN. Une adresse visible depuis Internet est refusée.",
+            "Autorisez-la sur le serveur : la page montre comment, et se met à jour quand c'est fait.",
+            "Quelqu'un d'autre gère le VPN ? « Copier ce message » donne les quatre demandes à lui envoyer.",
+        ],
+        "astuce": "Le VPN doit être installé sur le serveur lui-même. S'il s'arrête à la box, le pare-feu de Windows refuse le portable.",
+    },
+    "nouvelle.reglages_dehors_verifier": {
+        "titre": "Vérifier l'accès",
+        "resume": "Savoir si un portable entre vraiment par le VPN, et sinon pourquoi.",
+        "etapes": [
+            "Gardez cette page ouverte au centre.",
+            "Sur le portable, coupez le Wi-Fi du centre, passez par un téléphone, ouvrez l'adresse et connectez-vous.",
+            "Rien n'arrive ? Dites ce que vous voyez sur le portable : la page donne les gestes à faire.",
+        ],
+        "astuce": "La page regarde toute seule pendant une demi-heure, puis s'arrête. Une entrée s'affiche pendant un quart d'heure.",
+    },
+    "nouvelle.reglages_dehors_portables": {
+        "titre": "Les portables qui entrent",
+        "resume": "Les portables déjà venus par le VPN, avec leur dernière entrée.",
+        "etapes": [
+            "Un portable apparaît à la première connexion par le VPN.",
+            "« Perdu ou volé » ouvre les quatre gestes à faire.",
+            "« Il ne sert plus » le retire de la liste. Retirez-le aussi du VPN.",
+        ],
+        "astuce": "La liste garde la première et la dernière entrée de chaque personne, rien d'autre : ni le lieu, ni ce qui a été ouvert. L'équipe doit savoir qu'elle existe.",
+    },
+    "nouvelle.reglages_dehors_perdu": {
+        "titre": "Portable perdu ou volé",
+        "resume": "Les quatre gestes à faire tout de suite, dans l'ordre.",
+        "etapes": [
+            "Choisissez la personne, puis « Fermer le compte » : la page restée ouverte sur le portable se ferme au prochain clic.",
+            "Retirez le portable du VPN, puis changez le mot de passe de sa messagerie.",
+            "« Rouvrir le compte » : un nouveau mot de passe est demandé. Répondez enfin à « Son disque était-il chiffré ? ».",
+        ],
+        "astuce": "L'administrateur technique peut fermer et rouvrir ici le compte de la direction, jamais en voir ni en choisir le mot de passe. Ses gestes sont dans l'historique. « Imprimer la fiche » donne une page sans aucun nom, à préparer avant d'en avoir besoin.",
+    },
     "nouvelle.reglages_vue": {
         "titre": "Les réglages",
         "resume": "Le point de départ de tout ce qui se règle dans la nouvelle interface.",

@@ -5,8 +5,9 @@ from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 
 from app.extensions import db
-from app.utils.passwords import MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENT
-from app.models import User, Role, Permission, Secteur, InstanceSettings, Framework, Skill
+from app.utils.dates import utcnow
+from app.utils.passwords import MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENT, mot_de_passe_provisoire
+from app.models import AccesDehors, User, Role, Permission, Secteur, InstanceSettings, Framework, Skill
 from app.utils.delete_guard import commit_delete
 from app.rbac import require_perm, can, can_access_secteur, HIDDEN_LEGACY_PERMS
 from app.services.audit import journaliser
@@ -164,7 +165,11 @@ def _salaires_verrouilles() -> bool:
     """Vrai si le compte connecté ne peut pas toucher à l'accès aux salaires."""
     if _compte_a_salaires(current_user):
         return False
-    return any(getattr(u, "actif", True) and _compte_a_salaires(u) for u in User.query.all())
+    # Un compte fermé pour un portable volé sera rouvert : il compte encore.
+    # Sinon, l'administrateur technique qui ferme celui de la direction
+    # ouvrirait du même geste les salaires qu'on lui refuse.
+    return any((u.actif or (u.acces_dehors is not None and u.acces_dehors.perdu_le is not None)) and _compte_a_salaires(u)
+               for u in User.query.all())
 
 
 MESSAGE_SALAIRES = ("Accès aux salaires : seule une personne qui gère déjà les salaires "
@@ -232,8 +237,45 @@ def fermer_ou_rouvrir(u, ouvrir: bool) -> None:
     if not ouvrir and _est_admin(u) and _nb_admins_actifs(exclure_user_id=u.id) == 0:
         raise GesteRefuse("Impossible de désactiver le dernier administrateur.")
     u.actif = ouvrir
+    if ouvrir and u.acces_dehors is not None:
+        u.acces_dehors.perdu_le = None
     db.session.commit()
     journaliser("user.enable" if ouvrir else "user.disable", cible=u.email)
+
+
+# « Portable perdu ou volé ». L'administrateur technique s'en charge, même quand
+# c'est le portable de la direction : attendre une autre direction, c'est laisser
+# la page ouverte chez le voleur. L'exception s'arrête là : il ferme et rouvre,
+# il ne voit ni ne choisit aucun mot de passe d'un compte à salaires.
+
+def fermer_portable_perdu(u) -> None:
+    if u.id == current_user.id:
+        raise GesteRefuse("Vous ne pouvez pas fermer votre propre compte.")
+    if not u.actif:
+        raise GesteRefuse(f"Le compte de {u.nom} est déjà fermé.")
+    u.actif = False
+    u.sessions_coupees_le = utcnow()
+    if u.acces_dehors is None:
+        u.acces_dehors = AccesDehors()
+    u.acces_dehors.perdu_le = utcnow()
+    db.session.commit()
+    journaliser("portable.perdu", cible=u.email)
+
+
+def rouvrir_apres_perte(u) -> str | None:
+    """Rouvre le compte. Rend le mot de passe provisoire à remettre, ou None
+    quand la personne garde le sien et devra en changer en se connectant."""
+    if u.actif or u.acces_dehors is None or u.acces_dehors.perdu_le is None:
+        raise GesteRefuse(f"Le compte de {u.nom} n'a pas été fermé ici : il se rouvre dans « Comptes ».")
+    nouveau = None
+    if can("admin:users") and not _refus_de_portee(u):
+        nouveau = mot_de_passe_provisoire()
+        u.set_password(nouveau)
+    u.actif = u.mdp_provisoire = True
+    u.acces_dehors.perdu_le = None
+    db.session.commit()
+    journaliser("portable.rouvrir", cible=u.email)
+    return nouveau
 
 
 def appliquer_droits(role, perm_codes: set[str]) -> None:

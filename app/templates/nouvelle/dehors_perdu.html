@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_dehors.html" as d with context %}
+{% block title %}Portable perdu ou volé{% endblock %}
+{% macro geste(n, titre, dit, nom) %}<li><span class="ni-dehors__rang" aria-hidden="true">{{ n }}</span><div><h3>{{ titre }}</h3><p>{{ dit }}</p><label class="ni-cocher no-print"><input type="checkbox">{{ nom }}</label></div></li>{% endmacro %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages ni-dehors ni-perdu">
+  {{ d.tete("Portable perdu ou volé", "Faites ces quatre gestes dans cet ordre, même si vous pensez le retrouver. Tout se rouvre ensuite.") }}
+  {% if page.papier %}{% with x = page.papier %}<section class="ni-suite ni-remettre" aria-labelledby="ni-remettre"><h2 id="ni-remettre">À remettre à {{ x.nom }}, en main propre</h2>
+    <dl class="ni-carton"><div><dt>Adresse de l'application</dt><dd>{{ x.adresse }}</dd></div><div><dt>Son identifiant</dt><dd>{{ x.email }}</dd></div><div><dt>Son mot de passe</dt><dd class="ni-carton__mdp">{{ x.mdp }}</dd></div></dl>
+    <p>Son compte est rouvert. <strong>Ce mot de passe s'affiche une seule fois.</strong> À la première connexion, l'application en demandera un nouveau, que personne d'autre ne verra.</p>
+    <div class="ni-gestes no-print"><button class="ni-bouton ni-bouton--fort" type="button" onclick="window.print()">Imprimer le papier</button><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_perdu') }}">C'est remis</a></div></section>{% endwith %}
+  {% else %}
+  <div class="ni-bloc no-print">
+  <section class="ni-bloc" aria-labelledby="ni-dequi"><h2 id="ni-dequi">Le portable de qui&nbsp;?</h2>
+    {% if page.connus %}{{ d.choix(page.connus) }}{% endif %}
+    {% if page.autres %}<form class="ni-dehors__qui" method="get" action="{{ url_for('nouvelle.reglages_dehors_perdu') }}"><div class="ni-champs"><label>{{ "Quelqu'un d'autre" if page.connus else "Choisir la personne" }}<select name="qui" required><option value="">Choisir</option>{% for a in page.autres %}<option value="{{ a.id }}"{% if a.ici %} selected{% endif %}>{{ a.nom }}</option>{% endfor %}</select></label></div><button class="ni-bouton" type="submit">C'est cette personne</button></form>{% endif %}</section>
+  {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" role="alert">{{ page.probleme }}</p>{% endif %}
+  {% with q = page.qui %}<ol class="ni-dehors__gestes">
+    <li{% if q and (q.perdu or q.ferme) %} data-fait{% endif %}><span class="ni-dehors__rang" aria-hidden="true">1</span><div>
+      {% if q and q.perdu %}<h3>Le compte de {{ q.nom }} est fermé</h3><p>Fermé {{ q.quand }}. Ses séances, ses heures et ses fiches sont toujours là.</p>
+      {% elif q and q.ferme %}<h3>Le compte de {{ q.nom }} est déjà fermé</h3><p>Il l'était avant la perte du portable&nbsp;: il se rouvre dans «&nbsp;Comptes&nbsp;».</p>
+      {% elif q and q.moi %}<h3>C'est votre compte</h3><p>Vous ne pouvez pas le fermer vous-même. Changez votre mot de passe tout de suite&nbsp;: cela ferme la page restée ouverte sur le portable.</p><div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('auth.choisir_mot_de_passe') }}">Changer mon mot de passe</a></div>
+      {% else %}<h3>Fermez son compte dans l'application</h3><p>Le voleur a pu garder la page ouverte&nbsp;: elle se ferme au prochain clic.</p>
+        {% if q %}<form method="post" action="{{ url_for('nouvelle.reglages_dehors_fermer', user_id=q.id) }}">{{ d.jeton() }}<button class="ni-bouton ni-bouton--fort" type="submit">Fermer le compte de {{ q.nom }}</button></form>{% else %}<p><strong>Choisissez d'abord la personne, juste au-dessus.</strong></p>{% endif %}{% endif %}</div></li>
+    {{ geste(2, "Retirez le portable du VPN", "Dans Tailscale, avec le compte du centre : « Machines », les trois points, « Remove ». Un autre VPN ? Appelez la personne qui le gère.", "C'est retiré") }}
+    <li><span class="ni-dehors__rang" aria-hidden="true">3</span><div><h3>Changez les mots de passe</h3><p>Sa messagerie d'abord, depuis un autre ordinateur. Pour l'application, c'est automatique&nbsp;: en rouvrant son compte, un nouveau mot de passe sera demandé.</p><label class="ni-cocher"><input type="checkbox">Sa messagerie est changée</label>
+      {% if q and q.perdu %}<form method="post" action="{{ url_for('nouvelle.reglages_dehors_rouvrir', user_id=q.id) }}">{{ d.jeton() }}<button class="ni-bouton" type="submit">Rouvrir le compte de {{ q.nom }}</button></form><p class="ni-discret">Seulement quand les gestes 2 et 3 sont faits.</p>{% endif %}</div></li>
+    {{ geste(4, "Prévenez et notez", "La direction, la police en cas de vol, et le registre des incidents du centre.", "C'est noté") }}
+  </ol>{% endwith %}
+  <section class="ni-bloc ni-dehors__disque" aria-labelledby="ni-disque"><fieldset class="ni-groupe"><legend id="ni-disque">Son disque était-il chiffré&nbsp;?</legend><div class="ni-choix">{% for x in page.disque %}<label><input type="radio" name="disque" value="{{ x.cle }}"{% if x.cle == "inconnu" %} checked{% endif %}>{{ x.nom }}</label>{% endfor %}</div></fieldset>
+    {% for x in page.disque %}<div class="ni-choisies ni-dehors__si" data-si="{{ x.cle }}"><h3>{{ x.titre }}</h3><p>{{ x.dit }}</p><p><strong>{{ x.suite }}</strong></p></div>{% endfor %}</section>
+  <section class="ni-bloc ni-bloc--trait"><div class="ni-gestes"><button class="ni-bouton" type="button" onclick="window.print()">Imprimer la fiche</button></div><p>Une page sans aucun nom, à ranger à l'accueil avec le numéro de la direction.</p></section>
+  </div>
+  <article class="ni-affiche ni-accord ni-dehors__fiche" aria-hidden="true">
+    <header>{% if ORGANIZATION_LOGO_URL %}<img src="{{ ORGANIZATION_LOGO_URL }}" alt="">{% endif %}<div><p>{{ ORGANIZATION_NAME }}</p><h2>Portable perdu ou volé</h2><p>Quatre gestes, dans cet ordre, même si vous pensez le retrouver.</p></div></header>
+    {% for titre, dit in (("1. Fermer le compte de la personne", "Dans l'application : Réglages, « Portable perdu ou volé ». L'administrateur technique ou la direction peut le faire."), ("2. Retirer le portable du VPN", "Dans Tailscale, avec le compte du centre : « Machines », les trois points, « Remove ». Un autre VPN : appeler la personne qui le gère."), ("3. Changer les mots de passe", "La messagerie d'abord, depuis un autre ordinateur. Puis rouvrir le compte dans l'application."), ("4. Prévenir et noter", "La direction, la police en cas de vol, et le registre des incidents. Disque non chiffré, ou doute : la CNIL doit être prévenue dans les 72 heures si des habitants risquent d'en souffrir (cnil.fr).")) %}<div><h3>{{ titre }}</h3><p>{{ dit }}</p></div>{% endfor %}
+    <div><h3>Qui appeler</h3>{% for l in ("Direction", "Administrateur technique", "Personne qui gère le VPN", "Protection des données") %}<p class="ni-trait"><span>{{ l }}</span><b></b><span>Téléphone</span><b></b></p>{% endfor %}</div>
+    <div><h3>Ce jour-là</h3><p class="ni-trait"><span>Portable de</span><b></b><span>Date et heure</span><b></b></p></div>
+  </article>
+  {% endif %}
+</div>
+{% endblock %}

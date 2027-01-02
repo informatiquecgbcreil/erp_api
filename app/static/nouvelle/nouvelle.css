@@ -1277,3 +1277,35 @@ html[data-interface="nouvelle"] .ni-stylo__tel span{ font-size:14px; white-space
   html[data-interface="nouvelle"] .ni-accord{ min-height:0; gap:12px; font-size:14px; break-after:page; }
   html[data-interface="nouvelle"] .ni-accord:last-child{ break-after:auto; }
 }
+/* ---------- Travailler hors du centre ---------- */
+html[data-interface="nouvelle"] .ni-page .ni-dehors__choix{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); }
+html[data-interface="nouvelle"] .ni-dehors__choix a{ height:100%; font-size:18px; }
+html[data-interface="nouvelle"] .ni-dehors .ni-liste{ margin:0; font-size:18px; }
+html[data-interface="nouvelle"] .ni-page .ni-dehors__adresse{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; font-size:26px; }
+html[data-interface="nouvelle"] .ni-dehors__champ{ max-width:460px; }
+html[data-interface="nouvelle"] .ni-page .ni-dehors__etapes{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+html[data-interface="nouvelle"] .ni-dehors__etapes li > *{ height:100%; box-sizing:border-box; padding:10px 0; display:flex; align-items:center; gap:10px; border-top:4px solid var(--ni-ligne); color:var(--ni-gris) !important; font-size:17px; }
+html[data-interface="nouvelle"] .ni-dehors__etapes li > * > span:first-child{ flex:none; font-size:22px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-dehors__etapes li[data-fait] > *{ border-color:var(--ni-encre); color:var(--ni-encre) !important; }
+html[data-interface="nouvelle"] .ni-dehors__etapes li[aria-current] > *{ border-color:var(--ni-accent); color:var(--ni-encre) !important; font-weight:800; }
+html[data-interface="nouvelle"] .ni-dehors .ni-groupe .ni-choix{ max-width:720px; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); }
+html[data-interface="nouvelle"] .ni-dehors__cases{ display:flex; flex-direction:column; gap:14px; }
+html[data-interface="nouvelle"] .ni-page .ni-dehors__cases .ni-cocher{ align-items:flex-start; font-weight:400 !important; }
+html[data-interface="nouvelle"] .ni-page .ni-dehors .ni-dehors__perso,html[data-interface="nouvelle"] .ni-page.ni-dehors .ni-dehors__perso{ margin-top:12px; }
+html[data-interface="nouvelle"] .ni-dehors form:not(:has([name="a_qui"][value="personne"]:checked)) .ni-dehors__perso{ display:none; }
+html[data-interface="nouvelle"] .ni-dehors__qui{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 16px; }
+html[data-interface="nouvelle"] .ni-dehors__qui .ni-champs{ flex:0 1 420px; }
+html[data-interface="nouvelle"] .ni-page .ni-dehors__gestes{ list-style:none; margin:0; padding:0; }
+html[data-interface="nouvelle"] .ni-dehors__gestes > li{ padding:18px 0; display:flex; gap:20px; border-top:1px solid var(--ni-ligne); font-size:18px; }
+html[data-interface="nouvelle"] .ni-dehors__gestes > li > div{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+html[data-interface="nouvelle"] .ni-page .ni-dehors__gestes h3{ margin:0; font-size:22px !important; }
+html[data-interface="nouvelle"] .ni-dehors__rang{ flex:none; width:44px; height:44px; box-sizing:border-box; display:grid; place-items:center; border:2px solid var(--ni-encre); border-radius:6px; font-size:20px; font-weight:800; }
+html[data-interface="nouvelle"] .ni-dehors__gestes > li[data-fait] .ni-dehors__rang{ background:var(--ni-encre); color:var(--ni-page); }
+html[data-interface="nouvelle"] .ni-dehors__disque:has([value="oui"]:checked) .ni-dehors__si:not([data-si="oui"]),
+html[data-interface="nouvelle"] .ni-dehors__disque:has([value="non"]:checked) .ni-dehors__si:not([data-si="non"]),
+html[data-interface="nouvelle"] .ni-dehors__disque:has([value="inconnu"]:checked) .ni-dehors__si:not([data-si="inconnu"]){ display:none; }
+@media screen{ html[data-interface="nouvelle"] .ni-page .ni-dehors__fiche{ display:none; } }
+@media (max-width:760px){
+  html[data-interface="nouvelle"] .ni-page .ni-dehors__etapes{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html[data-interface="nouvelle"] .ni-dehors__gestes > li{ gap:14px; }
+}

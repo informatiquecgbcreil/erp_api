@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_dehors.html" as d with context %}
+{% block title %}Vérifier l'accès{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages ni-dehors" {{ d.guetter(page) if page.prete }}>
+  {{ d.tete("Vérifier l'accès", "Cette page se regarde au centre, pendant que le portable essaie d'entrer depuis l'extérieur.") }}
+  {% if page.arrives %}
+  <section class="ni-suite" role="status">{% for a in page.arrives %}<div><p class="ni-suite__quand">{{ a.quand[:1] | upper }}{{ a.quand[1:] }}, par le VPN</p><h2>Ça marche&nbsp;: le portable de {{ a.nom }} est entré</h2></div>{% endfor %}
+    <p>Il est bien passé par le tunnel privé, pas par le réseau du centre.</p><div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.reglages_dehors_portables') }}">Voir les portables</a></div></section>
+  <section class="ni-bloc"><h2>À faire maintenant</h2><p>Imprimez la fiche «&nbsp;Portable perdu ou volé&nbsp;» et rangez-la à l'accueil. Le jour où elle sert, personne n'a le temps de chercher dans un menu.</p>
+    <div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_perdu') }}">Ouvrir la fiche</a></div></section>
+  {% elif not page.prete %}
+  <section class="ni-suite"><h2>L'accès n'est pas encore préparé</h2><p>{% if page.adresse %}L'adresse {{ page.adresse }} n'est pas encore autorisée sur le serveur.{% else %}L'application ne connaît aucune adresse de VPN.{% endif %}</p>
+    <div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.reglages_dehors_preparer') }}">Préparer l'accès, pas à pas</a><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_vpn') }}">J'ai déjà un VPN</a></div></section>
+  {% else %}
+  <section class="ni-choisies"><p>Le serveur attend, à l'adresse <span class="ni-code__adresse">{{ page.adresse }}</span></p><h2>Aucun portable n'est encore arrivé</h2><p role="status" data-ni-guette>Connectez-vous à l'application sur le portable&nbsp;: cette page le dira toute seule.</p></section>
+  <section class="ni-bloc" aria-labelledby="ni-voit"><h2 id="ni-voit">Que voyez-vous sur le portable&nbsp;?</h2>{{ d.choix(page.vues) }}</section>
+  <section class="ni-bloc" id="reponse"><h2>{{ page.titre }}</h2><ol class="ni-numeros">{% for g in page.gestes %}<li>{{ g }}</li>{% endfor %}</ol>
+    {% if page.certificat %}<div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('admin.connecter_appareil') }}">Connecter un appareil</a></div>{% endif %}
+    <p>Toujours rien&nbsp;? Notez cette phrase pour la personne qui vous dépanne&nbsp;: <strong>«&nbsp;{{ page.mot }}&nbsp;»</strong></p></section>
+  {% endif %}
+</div>
+{{ d.script() }}
+{% endblock %}

@@ -134,6 +134,7 @@ def anonymiser_comptes_desactives(annees: int) -> int:
         user.set_password(secrets.token_urlsafe(32))
         if hasattr(user, "calendar_token"):
             user.calendar_token = None
+        user.acces_dehors = None
         AuditLog.query.filter(AuditLog.user_id == user.id).update(
             {"user_email": user.email}, synchronize_session=False)
         JournalConnexion.query.filter(JournalConnexion.email == ancien).delete(synchronize_session=False)
