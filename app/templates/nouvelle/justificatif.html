@@ -28,7 +28,7 @@
         {% if not page.publics %}<p>Aucune présence notée.</p>
         {% elif page.publics.petit %}<p>Moins de cinq personnes&nbsp;: leur âge n'est pas donné, il permettrait de les reconnaître.</p>
         {% else %}<ul class="ni-rangs">{% for u in page.publics.ages %}<li><span>{{ u.nom }}</span><span class="ni-rangs__piste" aria-hidden="true"><span style="--part:{{ u.part }}"></span></span><strong>{{ u.nb }}</strong></li>{% endfor %}</ul>
-        <p>{{ page.publics.genres | join(', ') }}.{% if page.publics.qpv %}<br>Habitants d'un quartier prioritaire&nbsp;: {{ page.publics.qpv_dit }}.{% endif %}</p>{% endif %}</section>
+        <p>Âges au 31 décembre {{ page.annee }}.<br>{{ page.publics.genres | join(', ') }}.{% if page.publics.qpv %}<br>Habitants d'un quartier prioritaire&nbsp;: {{ page.publics.qpv_dit }}.{% endif %}</p>{% endif %}</section>
       <section data-ni-bloc="depenses"{% if 'depenses' not in page.montre %} hidden{% endif %}><h3>Les dépenses, une par une</h3>
         {% if page.depenses %}<div class="ni-tableau"><table><thead><tr><th scope="col">Achat</th><th scope="col">Date</th><th scope="col">Payé</th></tr></thead><tbody>{% for d in page.depenses %}<tr><td>{{ d.quoi }}{% if d.qui %}, {{ d.qui }}{% endif %}</td><td>{{ d.quand }}</td><td>{{ d.combien }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Aucune dépense.</p>{% endif %}</section>
     </article>

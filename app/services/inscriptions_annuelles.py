@@ -277,22 +277,20 @@ def uniformiser_la_fiche(participant: Participant) -> list[str]:
     return touches
 
 
-def _libelle_genre(code, naissance=None) -> str:
-    """« F » -> « Fille » ou « Femme », selon l'âge à la date de naissance.
+def _date_des_ages(annee: int) -> date:
+    """La date à laquelle dire les âges d'une campagne : aujourd'hui tant qu'elle court,
+    puis son dernier jour. Réexportée deux ans plus tard, la liste des foyers ne vieillit pas."""
+    return min(date.today(), bornes_annee_scolaire(annee)[1])
+
+
+def _libelle_genre(code, naissance=None, reference: date | None = None) -> str:
+    """« F » -> « Fille » ou « Femme », selon l'âge à la date de référence.
 
     Un bulletin est un document papier : il porte le mot, pas le code.
     """
-    from datetime import date as _date
+    from app.services.genre import age_au, libelle
 
-    from app.services.genre import libelle
-
-    age = None
-    if naissance:
-        aujourdhui = _date.today()
-        age = aujourdhui.year - naissance.year
-        if (aujourdhui.month, aujourdhui.day) < (naissance.month, naissance.day):
-            age -= 1
-    return libelle(code, age)
+    return libelle(code, age_au(naissance, reference))
 
 
 def cle_nom(nom, prenom) -> tuple[str, str] | None:
@@ -1472,7 +1470,7 @@ def _ligne_export(inscription: InscriptionAnnuelle, utilisateurs: dict[int, str]
         inscription.date_naissance.isoformat() if inscription.date_naissance else "",
         # Le libelle et non le code : une colonne « F » dans un tableur
         # remis a un financeur ne veut rien dire.
-        _libelle_genre(inscription.genre, inscription.date_naissance),
+        _libelle_genre(inscription.genre, inscription.date_naissance, _date_des_ages(inscription.annee_scolaire)),
         inscription.adresse or "",
         inscription.code_postal or "",
         inscription.ville or "",
@@ -1626,12 +1624,15 @@ def export_xlsx(annee_scolaire: int, inscriptions: list[InscriptionAnnuelle]) ->
     for label, nb in data["par_atelier"].items():
         resume.append([label, nb])
 
+    from app.services.genre import age_au
+
+    ages_au = _date_des_ages(annee_scolaire)
     foyers = wb.create_sheet("Foyers")
     foyers.append([f"Composition des foyers — {data['libelle_annee']}"])
     foyers.append([])
     foyers.append([
         "Inscription", "Type", "N° de foyer", "Personne", "Rôle", "Lien de filiation",
-        "Date de naissance", "Âge", "N° de fiche",
+        "Date de naissance", f"Âge au {ages_au:%d/%m/%Y}", "N° de fiche",
     ])
     for inscription in inscriptions:
         if inscription.statut == "annulee":
@@ -1648,7 +1649,7 @@ def export_xlsx(annee_scolaire: int, inscriptions: list[InscriptionAnnuelle]) ->
                 inscription.foyer_id or "", membre.nom_complet, "Membre du foyer",
                 membre.lien_filiation or "",
                 membre.date_naissance.isoformat() if membre.date_naissance else "",
-                membre.age if membre.age is not None else "",
+                "" if (age := age_au(membre.date_naissance, ages_au)) is None else age,
                 membre.participant_id or "",
             ])
 
