@@ -214,14 +214,6 @@
       var subvNom = form.querySelector('input[name="subvention_nom"]');
       var budgetMirror = document.getElementById("budgetNomMirror");
       if (subvNom && budgetMirror) budgetMirror.value = subvNom.value;
-      // L'export télécharge sans recharger : on réactive les boutons.
-      setTimeout(function () {
-        form.querySelectorAll('button[type="submit"]').forEach(function (b) {
-          b.disabled = false; b.classList.remove("is-pending");
-          if (b.dataset.originalText) b.innerHTML = b.dataset.originalText;
-          delete b.dataset.pendingApplied;
-        });
-      }, 2500);
     });
   }
 })();

@@ -77,16 +77,37 @@
     const pendingText = submit.getAttribute('data-pending-text') || (telechargement ? 'Téléchargement…' : 'Enregistrement…');
     submit.innerHTML = pendingText;
     form.setAttribute('aria-busy', 'true');
-    // Un fichier téléchargé ne change pas de page : sans ceci, le bouton
-    // restait bloqué jusqu'au rechargement.
-    if(telechargement) setTimeout(()=>{
-      submit.innerHTML = submit.dataset.originalText;
-      submit.disabled = false;
-      submit.classList.remove('is-pending');
-      delete submit.dataset.pendingApplied;
-      form.removeAttribute('aria-busy');
-    }, 3000);
+    guetterLeFichier(form, submit);
+    // « Annuler » à une confirmation, ou « cochez au moins une ligne » : rien
+    // n'est parti, le bouton doit resservir. Les autres écouteurs passent avant.
+    setTimeout(()=>{ if(e.defaultPrevented) liberer(form, submit); }, 0);
   }, true);
+
+  function liberer(form, submit){
+    if(submit.dataset.pendingApplied !== '1') return;
+    submit.innerHTML = submit.dataset.originalText;
+    submit.disabled = false;
+    submit.classList.remove('is-pending');
+    delete submit.dataset.pendingApplied;
+    form.removeAttribute('aria-busy');
+    // Le navigateur retire la place du clavier à un bouton grisé : on la rend.
+    if(document.activeElement === document.body) submit.focus({preventScroll:true});
+  }
+
+  // Un fichier téléchargé, ou une réponse dans un autre onglet, ne change pas
+  // la page : le bouton restait bloqué jusqu'au rechargement. Pour un fichier,
+  // le témoin posé ici est effacé par le serveur quand la réponse arrive
+  // (« _bouton_apres_telechargement », app/__init__.py) : pas de délai deviné.
+  function guetterLeFichier(form, submit){
+    if((submit.formTarget || form.target) === '_blank'){ setTimeout(()=> liberer(form, submit), 1500); return; }
+    document.cookie = 'attente_fichier=1; path=/; max-age=600; samesite=lax';
+    if(!document.cookie.includes('attente_fichier=')) return;
+    const guet = setInterval(()=>{
+      if(document.cookie.includes('attente_fichier=') && submit.dataset.pendingApplied === '1') return;
+      clearInterval(guet);
+      liberer(form, submit);
+    }, 300);
+  }
 
   function buildErrorSummary(form){
     const invalids = Array.from(form.querySelectorAll('[aria-invalid="true"], .is-invalid, .field-error'))
