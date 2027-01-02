@@ -354,7 +354,7 @@ def _publics(ids, du, au) -> dict | None:
     ages = [("60 ans et plus", n.get("60 ans et +", 0)), ("De 26 à 59 ans", n.get("26-59 ans", 0)),
             ("25 ans et moins", n.get("0-11 ans", 0) + n.get("12-17 ans", 0) + n.get("18-25 ans", 0)), ("Âge inconnu", n.get("Âge inconnu", 0))]
     autres = d["total"] - d["feminin"] - d["masculin"]
-    return {"total": d["total"], "petit": d["total"] < PETIT_GROUPE, "qpv": d["qpv"],
+    return {"total": d["total"], "petit": d["total"] < PETIT_GROUPE, "qpv": d["qpv"], "qpv_dit": d["qpv_dit"],
             "ages": [{"nom": nom, "nb": nb, "part": part(nb, d["total"])} for nom, nb in ages if nb],
             "genres": [compter(n, un, des) for n, un, des in (
                 (d["feminin"], "femme ou fille", "femmes ou filles"), (d["masculin"], "homme ou garçon", "hommes ou garçons"),

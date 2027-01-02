@@ -105,7 +105,9 @@ def _build_statsimpact_scope_workbook(flt) -> Workbook:
         ['Sessions', kpi.get('sessions', 0)],
         ['Présences', kpi.get('presences', 0)],
         ['Participants uniques', kpi.get('uniques', 0)],
-        ['Nouveaux participants', kpi.get('new_participants', 0)],
+        ['Nouveaux participants au centre', kpi.get('new_participants', 0)],
+        *([['Nouveaux participants dans le secteur', kpi['new_participants_secteur']]]
+          if kpi.get('new_participants_secteur') is not None else []),
         ['Heures animateur', kpi.get('hours_animator', 0)],
         ['Heures participants', kpi.get('hours_people', 0)],
         ['Moyenne / session', kpi.get('avg_per_session', 0)],

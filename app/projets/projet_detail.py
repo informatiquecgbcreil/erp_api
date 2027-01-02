@@ -375,7 +375,7 @@ def projet_indicateurs_export(projet_id):
     wb = Workbook()
     ws = wb.active
     ws.title = "Indicateurs"
-    ws.append(["Indicateur", "Source", "Valeur", "Unité", "Règle", "Objectif", "Statut", "Période"])
+    ws.append(["Indicateur", "Source", "Valeur", "Unité", "Règle", "Objectif", "Statut", "Période", "Précision"])
     for row in computed:
         value = row.get("display_value")
         if value is None:
@@ -389,8 +389,9 @@ def projet_indicateurs_export(projet_id):
             row.get("target") if row.get("target") is not None else "",
             statut_labels.get(row.get("status"), row.get("status") or "—"),
             row.get("period") or "",
+            row.get("detail") or "",
         ])
-    for col, width in zip("ABCDEFGH", (40, 14, 12, 10, 8, 12, 16, 12)):
+    for col, width in zip("ABCDEFGHI", (40, 14, 12, 10, 8, 12, 16, 12, 52)):
         ws.column_dimensions[col].width = width
 
     buf = BytesIO()

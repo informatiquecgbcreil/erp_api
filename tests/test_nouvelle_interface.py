@@ -318,7 +318,7 @@ def test_les_chiffres_depuis_la_rentree(app, jeu):
     assert cartes["Présences"] == ("2", "1 de plus que l'an dernier")
     assert cartes["Personnes différentes"] == ("1", "Comme l'an dernier")
     # Rosa venait déjà en 2001, dans un autre atelier ; Ana n'est jamais venue.
-    assert cartes["Nouvelles personnes"] == ("0", "Comme l'an dernier")
+    assert cartes["Nouvelles au centre"] == ("0", "Comme l'an dernier")
     # 2 venues pour 4 séances de 10 places ; l'atelier sans jauge ne compte pas.
     assert cartes["Places occupées"] == ("5 %", "5 points de moins que l'an dernier")
 
@@ -327,12 +327,12 @@ def test_les_memes_chiffres_que_la_page_statistiques(app, jeu):
     """Deux écrans qui se contredisent, et plus personne ne croit l'un ni l'autre."""
     from flask_login import login_user
     from app.models import User
-    from app.nouvelle_interface.accueil import _mesurer
+    from app.nouvelle_interface.accueil import _periode, mesurer
     from app.statsimpact.engine import compute_volume_activity_stats, normalize_filters
     _, email = _client_role(app, "animateur", jeu["secteur"])
     with app.test_request_context():
         login_user(User.query.filter_by(email=email).one())
-        d = _mesurer(date(2004, 9, 1), jeu["jour"])
+        d = mesurer(_periode(date(2004, 9, 1), jeu["jour"]))
         stats = compute_volume_activity_stats(normalize_filters(date_from="2004-09-01", date_to=jeu["jour"].isoformat()))
     assert (d["presences"], d["personnes"]) == (stats["kpi"]["presences"], stats["kpi"]["uniques"]) == (2, 1)
 

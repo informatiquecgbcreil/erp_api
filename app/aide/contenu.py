@@ -1191,7 +1191,9 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Réglez les filtres (période, secteur, ateliers).",
             "Les graphiques se mettent à jour automatiquement.",
-            "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
+            "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les venues passées d'un atelier arrêté comptent toujours ; pour le choisir à part, cochez « Montrer aussi les ateliers arrêtés ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
+            "Nouvelles au centre : les personnes venues pour la toute première fois. Quand vous regardez un secteur, la page dit aussi combien le découvrent, même si elles venaient déjà au centre pour autre chose.",
+            "Quartier prioritaire : le pourcentage se calcule sur les personnes dont on connaît la situation, comme au SENACS, et les autres sont annoncées à côté. Pour un financeur, donnez toujours les effectifs avec le pourcentage.",
             "Taux de remplissage : seules les séances dont le nombre de places est indiqué comptent. Pour compter les autres, remplissez « Capacité défaut » dans la fiche de l'atelier.",
             "Onglet « Liste des participants » : cinquante personnes par page, rangées par nom. Pour retrouver quelqu'un, tapez son nom ou son prénom dans « Chercher une personne », avec ou sans accents. La recherche porte sur les personnes venues pendant la période affichée.",
         ],
@@ -1201,7 +1203,7 @@ AIDE_PAGES: dict[str, dict] = {
         "resume": "Les exports de la fréquentation : le Dossier bilan pour les financeurs, puis les fichiers de vérification et les tableaux détaillés, réservés à l'usage interne.",
         "etapes": [
             "Choisissez la période et le périmètre.",
-            "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les ateliers inactifs s'affichent en cochant « Inclure les ateliers inactifs ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
+            "Liste des ateliers : un atelier d'un autre secteur apparaît, marqué « autre secteur, séances imputées ici », quand certaines de ses séances sont comptées dans votre secteur. Les venues passées d'un atelier arrêté comptent toujours ; pour le choisir à part, cochez « Montrer aussi les ateliers arrêtés ». Aucun atelier coché = tous les ateliers du périmètre ; une case cochée ne compte qu'après « Appliquer ».",
             "Téléchargez l'export adapté à votre besoin.",
             "Chaque bouton porte une étiquette : « Agrégé » (aucune donnée personnelle, peut être transmis à un financeur ou à un assistant d'IA en ligne), « Pseudonymisé » (les noms sont remplacés par un code, mais cela reste une donnée personnelle) ou « Nominatif » (noms des participants). Seuls les fichiers « Agrégé » sortent du centre.",
             "Magatomatique classique : une synthèse, puis une feuille par atelier avec les participants en lignes et les séances en colonnes.",

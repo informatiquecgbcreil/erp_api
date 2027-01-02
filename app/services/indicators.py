@@ -368,6 +368,7 @@ def compute_project_indicators(projet, selected_annee: int | None = None, subven
         metric_code = indicator_metric_code(ind, params)
         val = None
         display_value = None
+        detail = ""
         unit = params.get("unit") or ""
 
         if value_type == "check":
@@ -388,6 +389,8 @@ def compute_project_indicators(projet, selected_annee: int | None = None, subven
             metrics = _participants_metrics(scoped_ateliers, dmin, dmax)
             val = _metric_value(metric_code, metrics, depenses_total, recettes_total)
             unit = INDICATOR_METRICS.get(metric_code, {}).get("unit", "")
+            if metric_code == "taux_qpv":  # jamais un pourcentage tout nu
+                detail = metrics.get("detail_qpv", "")
             target = parse_float_optional(params.get("target"))
             op = params.get("target_op", "ge")
             status = indicator_target_status(val, target, op)
@@ -400,6 +403,7 @@ def compute_project_indicators(projet, selected_annee: int | None = None, subven
             "value_type": value_type,
             "value": val,
             "display_value": display_value,
+            "detail": detail,
             "unit": unit,
             "target": target,
             "target_op": op,
@@ -595,13 +599,11 @@ def _add_demography_metrics(out: dict, participant_ids: list[int], reference: da
         return
 
     participants = Participant.query.filter(Participant.id.in_(participant_ids)).all()
-    # Même règle que SENACS (audit 5.7) : un habitant d'une ville qui compte
-    # un QPV, sans quartier renseigné, est « non renseigné » — ni QPV ni hors
-    # QPV — et sort du dénominateur du taux au lieu de le faire baisser.
-    from app.services.senacs import NON_RENSEIGNE, _bucket_quartier, villes_avec_qpv
+    # Règle commune à tous les écrans (audit 5.7) : l'inconnu sort du
+    # dénominateur du taux au lieu de le faire baisser.
+    from app.services.qpv import compter_qpv, dire_effectifs, taux_qpv
     from app.services.territoire import territoire
     terr = territoire()
-    villes_qpv = villes_avec_qpv(terr)
     # Âge figé à la fin de la période de l'indicateur (cohérent avec SENACS et
     # stable dans le temps pour les bilans d'années passées).
     ages = [p.age_au(reference) for p in participants if p.age_au(reference) is not None]
@@ -627,17 +629,17 @@ def _add_demography_metrics(out: dict, participant_ids: list[int], reference: da
 
         if terr.habite_ville_siege(participant.ville):
             out["participants_creil"] += 1
-        if getattr(participant, "is_qpv", False):
-            out["participants_qpv"] += 1
-        elif _bucket_quartier(participant, villes_qpv, terr) == NON_RENSEIGNE:
-            out["participants_qpv_inconnu"] += 1
 
         public_code = (getattr(participant, "type_public", None) or "H").strip().lower()
         public_metric = f"type_public_{public_code}"
         if public_metric in defaults:
             out[public_metric] += 1
 
-    out["taux_qpv"] = _pct_value(out["participants_qpv"], len(participants) - out["participants_qpv_inconnu"])
+    compte = compter_qpv(participants)
+    out["participants_qpv"], out["participants_qpv_inconnu"] = compte["qpv"], compte["inconnu"]
+    taux = taux_qpv(compte)
+    out["taux_qpv"] = None if taux is None else round(taux, 1)
+    out["detail_qpv"] = dire_effectifs(compte)
 
 
 def _gender_key(value: str | None) -> str:

@@ -28,7 +28,7 @@ def test_viser_une_colonne_ecrit_son_detail(ouvrir):  # noqa: F811
     page = ouvrir(ADRESSE)
     assert page.inner_text("[data-ni-lecture]").startswith("Le plus fort : janvier")
     page.hover("[data-ni-rythme] > div:nth-child(3)")
-    assert page.inner_text("[data-ni-lecture]") == "Mars : 3 présences, contre 0 un an plus tôt."
+    assert page.inner_text("[data-ni-lecture]") == "Mars : 3 présences, contre 2 un an plus tôt."
     page.hover("h1")
     assert page.inner_text("[data-ni-lecture]").startswith("Le plus fort")
     page.click("text=Voir les nombres")

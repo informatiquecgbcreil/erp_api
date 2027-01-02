@@ -13,7 +13,7 @@
 {% endmacro %}
 {% macro ligne_atelier(a, secteurs) %}
 <li>
-  <span><a class="ni-lien" href="{{ a.lien }}">{{ a.nom }}</a>{% if secteurs and a.secteur %} <span class="ni-discret">{{ a.secteur }}</span>{% endif %}</span>
+  <span><a class="ni-lien" href="{{ a.lien }}">{{ a.nom }}</a>{% if secteurs and a.secteur %} <span class="ni-discret">{{ a.secteur }}</span>{% endif %}{% if a.arrete %} <span class="ni-discret">Arrêté</span>{% endif %}</span>
   <span class="ni-barres__nb"><strong>{{ page.nombre(a.nb) }}</strong> présence{{ 's' if a.nb > 1 }}</span>
   <span class="ni-barres__piste" aria-hidden="true"><span style="--part:{{ a.part }}"></span></span>
   <span class="ni-barres__detail">{{ a.details }}.{% if a.compare %} {{ a.compare.texte }}.{% endif %}</span>
@@ -44,8 +44,6 @@
         <button class="ni-bouton ni-bouton--fort" type="submit">Afficher</button>
       </form>
     </details>
-  {% if page.arretes_compris %}<p>Les ateliers arrêtés sont comptés. <a class="ni-lien" href="{{ page.sans_arretes }}">Ne plus les compter</a></p>
-  {% elif page.arretes %}<p>{% if page.arretes | length == 1 %}Un atelier arrêté n'est pas compté ici : {{ page.arretes[0] }}.{% else %}{{ page.arretes | length }} ateliers arrêtés ne sont pas comptés ici : {{ page.arretes[:4] | join(', ') }}{{ '…' if page.arretes | length > 4 else '.' }}{% endif %} <a class="ni-lien" href="{{ page.avec_arretes }}">{{ 'Le compter aussi' if page.arretes | length == 1 else 'Les compter aussi' }}</a></p>{% endif %}
   </nav>
 
   {% if page.vide %}
@@ -118,7 +116,7 @@
 
   <section aria-labelledby="ni-publics">
     <h2 id="ni-publics">Qui vient ?</h2>
-    <p>{{ page.nombre(p.total) }} personne{{ 's' if p.total > 1 }}, chacune comptée une seule fois. <a class="ni-lien" href="{{ page.completer }}">Compléter les informations manquantes</a></p>
+    <p>{{ page.nombre(p.total) }} personne{{ 's' if p.total > 1 }}, chacune comptée une seule fois. Les pourcentages ci-dessous portent sur tout le monde, inconnus compris. <a class="ni-lien" href="{{ page.completer }}">Compléter les informations manquantes</a></p>
     <div class="ni-publics">
       <div><h3>Quartiers</h3>{{ barres(p.quartiers) }}</div>
       <div><h3>Âges</h3>{{ barres(p.ages) }}</div>

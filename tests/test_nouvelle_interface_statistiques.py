@@ -94,12 +94,13 @@ def test_les_quatre_chiffres(app, animateur):
     page = _page(app, animateur)
     assert page["phrase"] == "Du 1er janvier au 15 juin 2007"
     cartes = {c["nom"]: (c["valeur"], c["texte"]) for c in page["cartes"]}
-    # Ni l'excusé, ni la séance annulée ; l'an dernier s'arrête au 15 juin lui aussi.
-    assert cartes == {"Personnes différentes": ("4", "2 de plus qu'un an plus tôt"),
-                      "Présences": ("8", "6 de plus qu'un an plus tôt"),
-                      "Nouvelles personnes": ("0", "1 de moins qu'un an plus tôt"),
-                      "En quartier prioritaire": ("50 %", "2 personnes sur 4")}
-    assert page["cartes"][3]["detail"] == "Quartier inconnu pour 1 personne"
+    # Ni l'excusé, ni la séance annulée ; l'an dernier s'arrête au 15 juin lui aussi,
+    # et garde les deux venues de l'atelier Photo, arrêté depuis.
+    assert cartes == {"Personnes différentes": ("4", "1 de plus qu'un an plus tôt"),
+                      "Présences": ("8", "4 de plus qu'un an plus tôt"),
+                      "Nouvelles au centre": ("0", "2 de moins qu'un an plus tôt"),
+                      "En quartier prioritaire": ("67 %", "2 personnes sur 3")}
+    assert page["cartes"][3]["detail"] == "Sans compter 1 personne dont la situation est inconnue"
 
 
 @pytest.mark.parametrize("role, reglages", [("animateur", {}), ("animateur", {"atelier_ids": "ordi"}),
@@ -158,29 +159,28 @@ def test_les_ateliers(app, jeu, animateur):
     assert libre["details"] == "2 personnes, 1 séance, 2 par séance" and libre["compare"] is None
     seul = _page(app, animateur, **ANNEE, atelier_ids=jeu["ordi"])
     assert seul["titre"] == "Ordi " + jeu["tag"] and seul["un_atelier"] and seul["tout"]
-    assert seul["cartes"][1]["valeur"] == "6" and not seul["arretes"]
+    assert seul["cartes"][1]["valeur"] == "6"
 
 
-def test_un_atelier_arrete_ne_disparait_pas_en_silence(app, jeu, animateur):
-    page = _page(app, animateur)
-    assert page["arretes"] == ["Photo " + jeu["tag"]] and "arretes=1" in page["avec_arretes"]
-    avec = _page(app, animateur, **ANNEE, arretes="1")
-    # Les 2 présences de mars 2006 reviennent dans la comparaison.
-    assert avec["cartes"][1]["texte"] == "4 de plus qu'un an plus tôt" and not avec["arretes"]
-    assert avec["arretes_compris"] and "arretes" not in avec["sans_arretes"]
+def test_un_atelier_arrete_garde_son_passe(app, jeu, animateur):
+    """Arrêter un atelier en juin n'efface pas les gens venus en mars."""
+    page = _page(app, animateur, date_from="2006-01-01", date_to="2006-12-31")
+    photo = next(a for a in page["ateliers"] if a["nom"] == "Photo " + jeu["tag"])
+    assert photo["arrete"] and photo["nb"] == 2
+    assert not any(a["arrete"] for a in page["ateliers"] if a is not photo)
 
 
 def test_le_rythme(app, animateur):
     r = _page(app, animateur)["rythme"]
     assert r["pas"] == "mois" and [(c["court"], c["nb"], c["avant"]) for c in r["colonnes"]] == [
-        ("Janv.", 5, 2), ("Févr.", 0, 0), ("Mars", 3, 0), ("Avr.", 0, 0), ("Mai", 0, 0), ("Juin", 0, 0)]
+        ("Janv.", 5, 2), ("Févr.", 0, 0), ("Mars", 3, 2), ("Avr.", 0, 0), ("Mai", 0, 0), ("Juin", 0, 0)]
     assert r["phrase"] == "Le plus fort : janvier, 5 présences."
     assert r["colonnes"][0]["phrase"] == "Janvier : 5 présences, contre 2 un an plus tôt."
     r = _page(app, animateur, date_from="2007-01-03", date_to="2007-03-31")["rythme"]
     assert r["pas"] == "semaine" and r["colonnes"][0]["nom"] == "Semaine du 3 janvier"
     assert [c["court"] for c in r["colonnes"] if c["nb"]] == ["8/1", "15/1", "5/3"]
     r = _page(app, animateur, date_from="2003-01-01", date_to="2007-12-31")["rythme"]
-    assert r["pas"] == "année" and not r["compare"] and [c["nb"] for c in r["colonnes"]] == [0, 1, 0, 5, 8]
+    assert r["pas"] == "année" and not r["compare"] and [c["nb"] for c in r["colonnes"]] == [0, 1, 0, 7, 8]
 
 
 def test_le_29_fevrier():
@@ -208,8 +208,8 @@ def test_la_premiere_annee_du_logiciel(app, jeu, animateur, monkeypatch):
     from app.nouvelle_interface import accueil, statistiques
     monkeypatch.setattr(statistiques, "nouveaux_comparables", lambda avant: False)
     cartes = {c["nom"]: c["texte"] for c in _page(app, animateur)["cartes"]}
-    assert cartes["Nouvelles personnes"] == "Historique trop court pour comparer"
-    assert cartes["Présences"] == "6 de plus qu'un an plus tôt"
+    assert cartes["Nouvelles au centre"] == "Historique trop court pour comparer"
+    assert cartes["Présences"] == "4 de plus qu'un an plus tôt"
     with app.app_context():
         assert accueil.nouveaux_comparables(date(2005, 1, 6)) and not accueil.nouveaux_comparables(date(1950, 1, 1))
 
@@ -228,7 +228,7 @@ def test_chacun_son_secteur(app, jeu, animateur):
     assert (ici[jeu["secteur"]], ici[jeu["voisin"]]) == (8, 1)
     assert not _page(app, direction, **ANNEE, secteur=jeu["voisin"])["secteurs"]
     sans = _page(app, _client_role(app, "animateur", None)[1])
-    assert sans["sans_secteur"] and sans["vide"] and not sans["ateliers"] and not sans["arretes"]
+    assert sans["sans_secteur"] and sans["vide"] and not sans["ateliers"]
 
 
 def test_les_longues_listes_regroupent_la_fin():
@@ -248,9 +248,9 @@ def test_la_page_et_ses_liens(app, jeu):
     client, _ = _essayer(app, "direction", jeu["secteur"])
     page = _corps(client.get(PAGE, query_string={**ANNEE, "secteur": jeu["secteur"]}))
     for texte in ("Personnes différentes", "En quartier prioritaire", "Présences par mois", "Par atelier", "Qui vient ?",
-                  "Voir les nombres", "Ordi " + jeu["tag"], "Le compter aussi", "Hauts " + jeu["tag"]):
+                  "Voir les nombres", "Ordi " + jeu["tag"], "Hauts " + jeu["tag"]):
         assert texte in page, texte
-    assert "None" not in page
+    assert "None" not in page and "pas compté ici" not in page
     liens = {x for x in re.findall(r'href="(/[^"]+)"', page)}
     assert len(liens) > 8
     retours = []

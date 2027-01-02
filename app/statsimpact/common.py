@@ -371,11 +371,22 @@ def _magatomatique_filename(prefix: str, flt) -> str:
     return f"{prefix}_{_export_period_slug(flt)}.xlsx"
 
 
-def _apply_atelier_lifecycle_filters(query, flt, include_inactive: bool = False):
-    """Applique le filtrage métier atelier (hors corbeille + actifs par défaut)."""
+def _apply_atelier_lifecycle_filters(query, flt):
+    """Ateliers hors corbeille : ceux qui vivent, et les arrêtés qui ont eu une
+    séance dans la période. Les écarter tous retirait leurs venues du bilan ;
+    les garder tous y ajouterait des lignes vides pour des années."""
+    from sqlalchemy import or_
+
     query = query.filter(AtelierActivite.is_deleted.is_(False))
-    if not include_inactive and not _has_atelier_filter(flt):
-        query = query.filter(AtelierActivite.is_active.is_(True))
+    if not _has_atelier_filter(flt):
+        jour = _session_date_expr()
+        animes = db.session.query(SessionActivite.atelier_id).filter(
+            SessionActivite.is_deleted.is_(False), or_(jour.is_(None), jour <= date.today()))
+        if flt.date_from:
+            animes = animes.filter(jour >= flt.date_from)
+        if flt.date_to:
+            animes = animes.filter(jour <= flt.date_to)
+        query = query.filter(or_(AtelierActivite.is_active.is_(True), AtelierActivite.id.in_(animes)))
     return query
 
 

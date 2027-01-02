@@ -114,9 +114,9 @@ def test_liste_et_marqueurs_a_l_ecran(jeu, page):
     assert "autre secteur, séances imputées ici" in _label(html, "Cafe " + tag)
     assert "autre secteur" not in _label(html, "Actif " + tag)
     dormant = _label(html, "Dormant " + tag)
-    assert "inactif" in dormant and " hidden" in dormant
+    assert "arrêté" in dormant and " hidden" in dormant
     assert "Lointain " + tag not in html and "Supprime " + tag not in html and "Ancien " + tag not in html
-    assert 'name="inclure_inactifs"' in html and "Inclure les ateliers inactifs (1)" in html
+    assert 'name="inclure_inactifs"' in html and "Montrer aussi les ateliers arrêtés (1)" in html
     assert "Aucun atelier coché" in html and "data-atelier-compteur" in html
     assert "js/selecteur-ateliers.js" in html
     # L'ancien gestionnaire en ligne doublait le nouveau script.

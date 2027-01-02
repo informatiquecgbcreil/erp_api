@@ -17,6 +17,7 @@ from app.models import Partenaire, PartenaireSecteur, PartenaireIntervention, Or
 from app.rbac import require_perm, can
 from app.secteurs import get_secteur_labels, get_secteurs_filtre
 from app.services.cartographie import centre_par_defaut
+from app.services.qpv import regle_qpv
 from app.services.recherche_texte import filtre_mots
 
 from . import bp
@@ -205,10 +206,13 @@ def _age_bucket(participant: Participant | None) -> str:
     return "60 ans et plus"
 
 
-def _qpv_bucket(participant: Participant | None, quartier: Quartier | None = None) -> str:
+def _qpv_bucket(participant: Participant | None, quartier: Quartier | None = None, situation=None) -> str:
+    """``situation`` : ``regle_qpv()``, pour la personne dont la fiche n'a pas de quartier."""
     quartier = quartier or (getattr(participant, "quartier", None) if participant else None)
     if not quartier:
-        return "Inconnu"
+        if participant is None:
+            return "Inconnu"
+        return {"qpv": "QPV", "hors_qpv": "Hors QPV"}.get((situation or regle_qpv())(participant), "Inconnu")
     # Le champ qpv du quartier fait foi (comme Participant.is_qpv) ; le
     # booléen historique reste un repli.
     return "QPV" if (getattr(quartier, "qpv", None) or "").strip() or quartier.is_qpv else "Hors QPV"
@@ -273,7 +277,8 @@ def _orientation_dashboard_payload(rows: list[OrientationAccesDroit]) -> dict:
     by_month = Counter(row.date_orientation.month for row in rows if row.date_orientation)
     by_ville = Counter(_orientation_ville(row) for row in rows)
     by_quartier = Counter(_orientation_quartier_label(row) for row in rows)
-    by_qpv = Counter(_qpv_bucket(row.participant, _orientation_quartier(row)) for row in rows)
+    situation = regle_qpv()
+    by_qpv = Counter(_qpv_bucket(row.participant, _orientation_quartier(row), situation) for row in rows)
     # Le libellé du référentiel, pas le mot brut : sans ça « F », « Femme »
     # et « FEMME » comptaient pour trois colonnes différentes.
     from app.services.genre import libelle_participant
@@ -637,6 +642,7 @@ def export_orientations_xlsx():
     # à un financeur (« sans_noms »), qui ne garde que les totaux.
     if request.args.get("sans_noms") != "1":
         detail = wb.create_sheet("Détail orientations")
+        situation = regle_qpv()
         detail.append([
             "Date", "Secteur", "Ville", "Quartier", "Personne", "QPV", "Genre", "Âge", "Domaine", "Demande",
             "Partenaire", "Statut", "Urgence", "Suite prévue", "Note",
@@ -650,7 +656,7 @@ def export_orientations_xlsx():
                 _orientation_ville(row),
                 _quartier_label(quartier) if quartier else "",
                 _participant_label(participant, row.demandeur_libre),
-                _qpv_bucket(participant, quartier),
+                _qpv_bucket(participant, quartier, situation),
                 getattr(participant, "genre", None) or "",
                 getattr(participant, "age", None) if participant else "",
                 _domain_label(row.domaine),

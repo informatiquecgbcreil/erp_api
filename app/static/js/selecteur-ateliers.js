@@ -26,6 +26,10 @@
       var texte = coches.length
         ? pluriel(coches.length, "atelier") + " " + (coches.length > 1 ? "cochés" : "coché") + "."
         : "Aucun atelier coché : les chiffres porteront sur tous les ateliers du périmètre.";
+      // Tout cocher ne coche que l'affiché : sans ce rappel, les venues des
+      // ateliers arrêtés sortiraient du total sans prévenir.
+      var caches = cases().filter(function (c) { return c.closest("label").hidden; }).length;
+      if (coches.length && caches) texte += " Ateliers arrêtés laissés de côté : " + caches + ".";
       if (actuel !== initial) texte += " Cliquez sur « Appliquer » pour recalculer.";
       compteur.textContent = texte;
     }
