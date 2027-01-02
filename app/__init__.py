@@ -534,6 +534,15 @@ def create_app():
             response.headers["Cache-Control"] = "private, no-store"
         return response
 
+    @app.after_request
+    def _bouton_apres_telechargement(response):
+        """Dit à la page que son fichier est parti : feedback-kit.js attend la
+        disparition de ce témoin pour rendre le bouton grisé à l'envoi."""
+        if "attente_fichier" in request.cookies and \
+                response.headers.get("Content-Disposition", "").lower().startswith("attachment"):
+            response.delete_cookie("attente_fichier", path="/", samesite="Lax")
+        return response
+
     # Seules routes autorisées à renvoyer le navigateur vers un autre site.
     _REDIRECTIONS_EXTERNES_AUTORISEES = {"main.google_agenda_connecter"}
 
