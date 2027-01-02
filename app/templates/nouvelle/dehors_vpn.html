@@ -6,7 +6,7 @@
   {{ d.tete("J'ai déjà un VPN", "WireGuard, NetBird, celui de la mairie ou de votre prestataire : gardez-le. L'application a seulement besoin d'une adresse.") }}
   {% if page.seul %}{{ d.seul_poste() }}{% endif %}
   <form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.reglages_dehors_vpn') }}">{{ d.jeton() }}
-    <div class="ni-champs ni-dehors__champ"><label>L'adresse du serveur dans ce VPN<input name="adresse" required maxlength="80" autocomplete="off" inputmode="decimal" placeholder="Par exemple : 10.8.0.1" value="{{ page.saisie }}" aria-describedby="ni-ou{{ ' ni-refus' if page.probleme }}"></label></div>
+    <div class="ni-champs ni-dehors__champ"><label>L'adresse du serveur dans ce VPN<input name="adresse" required maxlength="80" autocomplete="off" inputmode="url" placeholder="Par exemple : 10.8.0.1" value="{{ page.saisie }}" aria-describedby="ni-ou{{ ' ni-refus' if page.probleme }}"></label></div>
     <p id="ni-ou">Avec WireGuard, c'est la ligne <strong>Address</strong> du serveur. Sinon, la personne qui gère le VPN la connaît.</p>
     {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" id="ni-refus" role="alert">{{ page.probleme }}</p>{% endif %}
     <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Vérifier cette adresse</button></div></form>

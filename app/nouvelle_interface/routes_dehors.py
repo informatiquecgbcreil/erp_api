@@ -25,7 +25,8 @@ def _montrer(gabarit: str, page: dict, code: int = 200):
     # L'administrateur technique d'un centre ancien a souvent gardé l'interface
     # habituelle : un portable volé n'attend pas qu'il en change. Il voit les
     # mêmes écrans, sans le menu, avec un lien de retour.
-    return make_response(render_template(f"nouvelle/{gabarit}.html", page=page, AIDE_PAGE=AIDE_PAGES[f"nouvelle.reglages_{gabarit}"],
+    nom = gabarit.removeprefix("nouvelle/").removesuffix(".html")
+    return make_response(render_template(gabarit, page=page, AIDE_PAGE=AIDE_PAGES[f"nouvelle.reglages_{nom}"],
                                          NI=True, SANS_CADRE=not active()), code)
 
 
@@ -45,7 +46,7 @@ def _retenir(adresse: str) -> None:
 @login_required
 @require_perm("admin:rbac")
 def reglages_dehors():
-    return _montrer("dehors", dehors.page_besoin())
+    return _montrer("nouvelle/dehors.html", dehors.page_besoin())
 
 
 @bp.get("/reglages/dehors/preparer")
@@ -59,8 +60,8 @@ def reglages_dehors_preparer():
         manque = [nom for cle, nom in (("chiffre", "son disque est chiffré"), ("verrou", "il demande un mot de passe à l'ouverture"))
                   if not request.args.get(cle)]
         if manque:
-            return _montrer("dehors_preparer", dehors.page_preparer(1, f"Il manque encore : {' ; '.join(manque)}."), 400)
-    return _montrer("dehors_preparer", dehors.page_preparer(etape))
+            return _montrer("nouvelle/dehors_preparer.html", dehors.page_preparer(1, f"Il manque encore : {' ; '.join(manque)}."), 400)
+    return _montrer("nouvelle/dehors_preparer.html", dehors.page_preparer(etape))
 
 
 @bp.post("/reglages/dehors/preparer")
@@ -70,7 +71,7 @@ def reglages_dehors_serveur_pret():
     page = dehors.page_preparer(2)
     if not page["autoriser"] or not page["autoriser"]["faite"]:
         page["manque"] = "Autorisez d'abord l'adresse, sinon le portable sera refusé."
-        return _montrer("dehors_preparer", page, 400)
+        return _montrer("nouvelle/dehors_preparer.html", page, 400)
     _retenir(page["autoriser"]["adresse"])
     return redirect(url_for("nouvelle.reglages_dehors_preparer", etape=3))
 
@@ -80,11 +81,11 @@ def reglages_dehors_serveur_pret():
 @require_perm("admin:rbac")
 def reglages_dehors_vpn():
     if request.method == "GET":
-        return _montrer("dehors_vpn", dehors.page_vpn())
+        return _montrer("nouvelle/dehors_vpn.html", dehors.page_vpn())
     saisie = (request.form.get("adresse") or "").strip()[:80]
     adresse, probleme = acces_dehors.juger(saisie)
     if probleme:
-        return _montrer("dehors_vpn", dehors.page_vpn(saisie, probleme), 400)
+        return _montrer("nouvelle/dehors_vpn.html", dehors.page_vpn(saisie, probleme), 400)
     _retenir(adresse)
     return redirect(url_for("nouvelle.reglages_dehors_vpn", _anchor="autoriser"))
 
@@ -93,7 +94,7 @@ def reglages_dehors_vpn():
 @login_required
 @require_perm("admin:rbac")
 def reglages_dehors_verifier():
-    return _montrer("dehors_verifier", dehors.page_verifier())
+    return _montrer("nouvelle/dehors_verifier.html", dehors.page_verifier())
 
 
 @bp.get("/reglages/dehors/etat")
@@ -108,7 +109,7 @@ def reglages_dehors_etat():
 @login_required
 @require_perm("admin:rbac")
 def reglages_dehors_portables():
-    return _montrer("dehors_portables", dehors.page_portables())
+    return _montrer("nouvelle/dehors_portables.html", dehors.page_portables())
 
 
 @bp.post("/reglages/dehors/portables/<int:user_id>/retirer")
@@ -128,7 +129,7 @@ def reglages_dehors_retirer(user_id: int):
 @login_required
 @require_perm("admin:rbac")
 def reglages_dehors_perdu():
-    return _montrer("dehors_perdu", dehors.page_perdu(request.args.get("qui", type=int), moi=current_user.id))
+    return _montrer("nouvelle/dehors_perdu.html", dehors.page_perdu(request.args.get("qui", type=int), moi=current_user.id))
 
 
 @bp.post("/reglages/dehors/perdu/<int:user_id>/fermer")
@@ -139,7 +140,7 @@ def reglages_dehors_fermer(user_id: int):
     try:
         admin.fermer_portable_perdu(u)
     except admin.GesteRefuse as refus:
-        return _montrer("dehors_perdu", dehors.page_perdu(u.id, str(refus), current_user.id), 400)
+        return _montrer("nouvelle/dehors_perdu.html", dehors.page_perdu(u.id, str(refus), current_user.id), 400)
     flash(f"Le compte de {u.nom} est fermé. La page restée ouverte sur le portable se ferme au prochain clic.", "success")
     return redirect(url_for("nouvelle.reglages_dehors_perdu", qui=u.id))
 
@@ -152,11 +153,11 @@ def reglages_dehors_rouvrir(user_id: int):
     try:
         mot_de_passe = admin.rouvrir_apres_perte(u)
     except admin.GesteRefuse as refus:
-        return _montrer("dehors_perdu", dehors.page_perdu(u.id, str(refus), current_user.id), 400)
+        return _montrer("nouvelle/dehors_perdu.html", dehors.page_perdu(u.id, str(refus), current_user.id), 400)
     if mot_de_passe:
         # Affiché une fois, jamais gardé : ni par le navigateur, ni par un relais.
         papier = reglages_comptes.papier(u, mot_de_passe)
-        reponse = _montrer("dehors_perdu", dehors.page_perdu(u.id, moi=current_user.id, papier=papier))
+        reponse = _montrer("nouvelle/dehors_perdu.html", dehors.page_perdu(u.id, moi=current_user.id, papier=papier))
         reponse.headers["Cache-Control"] = "private, no-store"
         return reponse
     flash(f"Le compte de {u.nom} est rouvert. À la prochaine connexion, son mot de passe d'avant marchera une fois : "
