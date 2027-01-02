@@ -37,6 +37,7 @@
         </tbody>
       </table>
     </div>
-    <div class="muted" style="font-size:12px; margin-top:6px;">Participants uniques sur la période, classés selon le quartier renseigné dans leur fiche.</div>
+    <div class="muted" style="font-size:12px; margin-top:6px;">Participants uniques sur la période, classés selon le quartier de leur fiche. Sans quartier, une personne est «&nbsp;inconnue&nbsp;» si sa ville compte un quartier prioritaire (ou si sa ville manque), et hors QPV sinon : c'est la règle du bilan SENACS.</div>
+    {% if demo.qpv_a_declarer %}<div style="font-size:13px; margin-top:6px;"><strong>À vérifier :</strong> aucun quartier prioritaire n'est déclaré dans l'application. Des habitants de ces quartiers sont peut-être comptés hors QPV.</div>{% endif %}
   </div>
 {% endif %}

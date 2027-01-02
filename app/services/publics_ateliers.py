@@ -13,6 +13,7 @@ def demographie(atelier_ids: list[int], du: date, au: date) -> dict | None:
     from app.services.genre import FEMININ, MASCULIN, normaliser
     from app.models import Participant, PresenceActivite, SessionActivite
     from app.services.presences_comptees import seance_tenue, venue_reelle
+    from app.services.qpv import compter_qpv, dire_effectifs, taux_qpv
 
     if not atelier_ids:
         return None
@@ -27,14 +28,14 @@ def demographie(atelier_ids: list[int], du: date, au: date) -> dict | None:
         return None
     genres: dict[str, int] = {}
     tranches = {**{nom: 0 for _, nom in TRANCHES}, "60 ans et +": 0, "Âge inconnu": 0}
-    qpv = 0
     for p in gens:
         genre = (p.genre or "").strip() or "Non renseigné"
         genres[genre] = genres.get(genre, 0) + 1
         age = p.age
         tranches["Âge inconnu" if age is None else next((nom for borne, nom in TRANCHES if age <= borne), "60 ans et +")] += 1
-        qpv += bool(p.is_qpv)
+    qpv = compter_qpv(gens)
+    taux = taux_qpv(qpv)
     codes = [normaliser(p.genre) for p in gens]
     return {"total": len(gens), "feminin": codes.count(FEMININ), "masculin": codes.count(MASCULIN), "genres": sorted(genres.items(), key=lambda x: -x[1]),
             "tranches": [(nom, n) for nom, n in tranches.items() if n],
-            "qpv": qpv, "qpv_pct": round(qpv * 100.0 / len(gens))}
+            "qpv": qpv["qpv"], "qpv_pct": None if taux is None else round(taux), "qpv_dit": dire_effectifs(qpv)}

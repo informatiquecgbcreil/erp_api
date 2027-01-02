@@ -101,7 +101,8 @@
       </div>
       <div>
         <h3 style="margin:4px 0;">Territoire</h3>
-        <div style="display:flex; justify-content:space-between; font-size:.9rem; padding:2px 0;"><span>Habitants QPV</span><strong>{{ demographie.qpv }} ({{ demographie.qpv_pct }} %)</strong></div>
+        <div style="display:flex; justify-content:space-between; font-size:.9rem; padding:2px 0;"><span>Habitants QPV</span><strong>{{ demographie.qpv }}{% if demographie.qpv_pct is not none %} ({{ demographie.qpv_pct }} %){% endif %}</strong></div>
+        <p class="muted" style="font-size:.85rem; margin:2px 0;">{{ demographie.qpv_dit }}.</p>
       </div>
     </div>
   </section>

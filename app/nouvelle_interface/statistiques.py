@@ -20,22 +20,25 @@ from app.extensions import db
 from app.models import AtelierActivite, Participant, PresenceActivite, SessionActivite
 from app.nouvelle_interface import active
 from app.nouvelle_interface.accueil import (
-    JAUGE, PLACES, TROP_COURT, _comparer, _un_an_avant, jour_mois, mesurer, nouveaux_comparables, rentree, seances_comptees,
+    JAUGE, PLACES, TROP_COURT, _comparer, _un_an_avant, dire_nouvelles_du_secteur, jour_mois, mesurer, nouveaux_comparables, rentree, seances_comptees,
     venues_comptees,
 )
 from app.nouvelle_interface.menu import BILANS
 from app.rbac import can
 from app.services.poste_travail import MOIS_FR
-from app.services.presences_comptees import date_seance, seance_tenue, venue_reelle
+from app.services.presences_comptees import date_seance
+from app.services.qpv import compter_qpv, taux_qpv
 from app.statsimpact.common import _export_query_string_from_filter, ateliers_selectionnables
 from app.statsimpact.engine import (
-    _participant_age_bucket, _participant_genre_bucket, _qpv_bucket_key, _resolve_secteur_scope, _selected_atelier_ids,
+    _participant_age_bucket, _participant_genre_bucket, _resolve_secteur_scope, _selected_atelier_ids,
     _user_can_view_all_stats, normalize_filters,
 )
 
 PAGE = "statsimpact.dashboard"
 #: Ce que cette page comprend. Tout autre réglage (onglet, regroupement,
-#: recherche…) vient de l'analyse détaillée et doit y retourner.
+#: recherche…) vient de l'analyse détaillée et doit y retourner. « arretes »
+#: n'a plus d'effet (le passé d'un atelier arrêté compte toujours) mais traîne
+#: dans des favoris.
 COMPRIS = {"date_from", "date_to", "secteur", "sector", "atelier_id", "atelier_ids", "preset", "periode_id", "periode",
            "arretes", "source", "embed"}
 MAX_ATELIERS, MAX_QUARTIERS, MAX_VILLES = 10, 8, 5
@@ -99,21 +102,6 @@ def un_an_plus_tot(flt, aujourd_hui: date):
     avant = copy(flt)
     avant.date_from, avant.date_to = _un_an_avant(flt.date_from), _un_an_avant(fin)
     return avant
-
-
-def ateliers_arretes(flt, avant) -> list[str]:
-    """Ateliers désactivés qui ont pourtant reçu du monde : le moteur les écarte,
-    y compris du passé. Le taire ferait passer un atelier fermé pour un progrès."""
-    secteur = _resolve_secteur_scope(flt)
-    q = (db.session.query(AtelierActivite.id, AtelierActivite.nom)
-         .join(SessionActivite, SessionActivite.atelier_id == AtelierActivite.id)
-         .join(PresenceActivite, PresenceActivite.session_id == SessionActivite.id)
-         .filter(AtelierActivite.is_active.is_(False), AtelierActivite.is_deleted.is_(False),
-                 SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue(),
-                 date_seance() >= (avant or flt).date_from, date_seance() <= flt.date_to))
-    if secteur:
-        q = q.filter(SessionActivite.secteur == secteur)
-    return sorted((nom for _id, nom in q.distinct()), key=str.lower)
 
 
 # ---------------------------------------------------------------- le rythme
@@ -194,7 +182,7 @@ def _lien(flt, **change) -> str:
     reglages = {"date_from": flt.date_from.isoformat(), "date_to": flt.date_to.isoformat(),
                 "secteur": flt.secteur if _user_can_view_all_stats(current_user) else None,
                 "atelier_ids": request.args.getlist("atelier_ids") + request.args.getlist("atelier_id") or None,
-                "arretes": request.args.get("arretes") or None, **change}
+                **change}
     return url_for(PAGE, **{k: v for k, v in reglages.items() if v})
 
 
@@ -202,10 +190,11 @@ def ateliers(flt, avant) -> list[dict]:
     """Un atelier reconduit d'une année sur l'autre ne fait qu'une ligne, comme dans le moteur."""
     groupe = func.coalesce(AtelierActivite.continuity_parent_id, AtelierActivite.id)
     membres = defaultdict(list)
-    for gid, i, nom, secteur, nb in seances_comptees(
-            flt, groupe, AtelierActivite.id, AtelierActivite.nom, AtelierActivite.secteur, func.count(SessionActivite.id),
-    ).group_by(groupe, AtelierActivite.id, AtelierActivite.nom, AtelierActivite.secteur):
-        membres[gid].append((i, nom, secteur, nb))
+    for gid, i, nom, secteur, actif, nb in seances_comptees(
+            flt, groupe, AtelierActivite.id, AtelierActivite.nom, AtelierActivite.secteur, AtelierActivite.is_active,
+            func.count(SessionActivite.id),
+    ).group_by(groupe, AtelierActivite.id, AtelierActivite.nom, AtelierActivite.secteur, AtelierActivite.is_active):
+        membres[gid].append((i, nom, secteur, actif, nb))
     venues = {g: (n, p) for g, n, p in venues_comptees(
         flt, groupe, func.count(PresenceActivite.id), func.count(func.distinct(PresenceActivite.participant_id)),
     ).group_by(groupe)}
@@ -214,16 +203,16 @@ def ateliers(flt, avant) -> list[dict]:
     prises = dict(venues_comptees(flt, groupe, func.count(PresenceActivite.id)).filter(*JAUGE).group_by(groupe).all())
     lignes = []
     for gid, qui in membres.items():
-        _i, nom, secteur, _nb = max(qui)  # le nom actuel, pas celui d'il y a trois ans
-        seances = sum(m[3] for m in qui)
+        _i, nom, secteur, actif, _nb = max(qui)  # le nom actuel, pas celui d'il y a trois ans
+        seances = sum(m[4] for m in qui)
         nb, personnes = venues.get(gid, (0, 0))
         details = [pluriel(personnes, "personne"), pluriel(seances, "séance"), f"{_decimal(nb / seances)} par séance"]
         if offertes.get(gid):
             details.append(f"{_part(prises.get(gid, 0), offertes[gid])} % des places occupées")
-        lignes.append({"nom": nom, "secteur": secteur or "", "nb": nb, "personnes": personnes, "seances": seances,
+        lignes.append({"nom": nom, "secteur": secteur or "", "arrete": not actif, "nb": nb, "personnes": personnes, "seances": seances,
                        "details": ", ".join(details) if nb else f"{pluriel(seances, 'séance')}, aucune présence notée",
                        "compare": _comparer(nb, jadis[gid], repere=_repere(flt)) if jadis.get(gid) else None,
-                       "lien": _lien(flt, atelier_ids=[m[0] for m in qui], atelier_id=None, arretes=None)})
+                       "lien": _lien(flt, atelier_ids=[m[0] for m in qui], atelier_id=None)})
     lignes.sort(key=lambda x: (-x["nb"], -x["seances"], x["nom"].lower()))
     return _mettre_a_l_echelle(lignes)
 
@@ -282,7 +271,6 @@ def publics(flt) -> dict:
 
     quartiers = Counter(_nom_quartier(p.quartier) if p.quartier else None for p in personnes)
     prioritaires = {_nom_quartier(p.quartier) for p in personnes if p.quartier and p.is_qpv}
-    qpv = Counter(_qpv_bucket_key(p) for p in personnes)
     n_quartiers = len(quartiers) - (None in quartiers)
     liste_quartiers = _les_premiers(quartiers, MAX_QUARTIERS, total, "autres quartiers", "Quartier inconnu")
     for x in liste_quartiers:
@@ -294,7 +282,7 @@ def publics(flt) -> dict:
     types = _repartir(Counter(p.type_public or "H" for p in personnes), PUBLICS, total)
     villes = Counter((p.ville or "").strip() or None for p in personnes)
     return {
-        "total": total, "qpv": dict(qpv), "n_quartiers": n_quartiers, "quartiers": liste_quartiers,
+        "total": total, "qpv": compter_qpv(personnes), "sans_quartier": quartiers.get(None, 0), "n_quartiers": n_quartiers, "quartiers": liste_quartiers,
         # Âge à la fin de la période : un bilan passé ne vieillit pas son public.
         "ages": _repartir(Counter(_participant_age_bucket(p, flt.date_to) for p in personnes), AGES, total, "Inconnu"),
         "genres": _repartir(Counter(_participant_genre_bucket(p) for p in personnes), GENRES, total,
@@ -316,7 +304,8 @@ def _cartes(flt, avant, qui: dict) -> list[dict]:
     ici, jadis = mesurer(flt), mesurer(avant) if avant else None
     cartes = []
     for cle, nom, detail in (("personnes", "Personnes différentes", ""), ("presences", "Présences", ""),
-                             ("nouvelles", "Nouvelles personnes", "Leur toute première venue au centre")):
+                             ("nouvelles", "Nouvelles au centre",
+                              dire_nouvelles_du_secteur(flt, ici["nouvelles"]) or "Leur toute première venue")):
         # Sans activité un an plus tôt (logiciel récent), « 234 de plus » serait un faux progrès.
         comparable = jadis and jadis["presences"] > 0
         trop_court = comparable and cle == "nouvelles" and not nouveaux_comparables(avant.date_from)
@@ -324,15 +313,15 @@ def _cartes(flt, avant, qui: dict) -> list[dict]:
                        **({"sens": "", "texte": TROP_COURT} if trop_court else
                           _comparer(ici[cle], jadis[cle], repere=_repere(flt)) if comparable else
                           {"sens": "", "texte": "Pas de chiffre un an plus tôt" if avant else ""})})
-    inconnus = qui["qpv"].get("inconnu", 0)
-    note = f"Quartier inconnu pour {pluriel(inconnus, 'personne')}" if inconnus else ""
-    if qui["qpv"].get("qpv"):
-        n = qui["qpv"]["qpv"]
-        cartes.append({"nom": "En quartier prioritaire", "valeur": f"{_part(n, qui['total'])} %", "sens": "",
-                       "texte": f"{pluriel(n, 'personne')} sur {nombre(qui['total'])}", "detail": note})
+    compte, sans_quartier = qui["qpv"], qui["sans_quartier"]
+    n, connus, inconnus = compte["qpv"], compte["qpv"] + compte["hors_qpv"], compte["inconnu"]
+    if n:
+        cartes.append({"nom": "En quartier prioritaire", "valeur": f"{round(taux_qpv(compte))} %", "sens": "",
+                       "texte": f"{pluriel(n, 'personne')} sur {nombre(connus)}",
+                       "detail": f"Sans compter {pluriel(inconnus, 'personne')} dont la situation est inconnue" if inconnus else ""})
     else:
         cartes.append({"nom": "Quartiers représentés", "valeur": nombre(qui["n_quartiers"]), "sens": "",
-                       "texte": "", "detail": note})
+                       "texte": "", "detail": f"Quartier inconnu pour {pluriel(sans_quartier, 'personne')}" if sans_quartier else ""})
     return cartes
 
 
@@ -377,13 +366,6 @@ def construire(aujourd_hui: date | None = None) -> dict:
     large = copy(flt)
     large.date_from = (avant or flt).date_from
     proposes = ateliers_selectionnables(large, inclure_inactifs=True)
-    arretes, compris = [], bool(request.args.get("arretes")) and not choisis
-    if compris:
-        flt.atelier_ids = [a.id for a in proposes]
-        if avant:
-            avant.atelier_ids = flt.atelier_ids
-    elif not choisis:
-        arretes = ateliers_arretes(flt, avant)
     qui = publics(flt)
     noms = [a.nom for a in proposes if a.id in choisis]
     fin = min(flt.date_to, aujourd_hui) if flt.date_from <= aujourd_hui else flt.date_to
@@ -398,9 +380,8 @@ def construire(aujourd_hui: date | None = None) -> dict:
         "rythme": rythme(flt, avant, aujourd_hui) if qui["total"] else None,
         "ateliers": lignes, "un_atelier": bool(choisis) and len(noms) == 1, "max_ateliers": MAX_ATELIERS + (len(lignes) == MAX_ATELIERS + 1),
         "secteurs": secteurs(flt) if tout_voir and not secteur and not choisis else [],
-        "publics": qui, "arretes": arretes, "arretes_compris": compris,
-        "avec_arretes": _lien(flt, arretes="1"), "sans_arretes": _lien(flt, arretes=None),
-        "tout": _lien(flt, atelier_ids=None, atelier_id=None, arretes=None) if choisis else "",
+        "publics": qui,
+        "tout": _lien(flt, atelier_ids=None, atelier_id=None) if choisis else "",
         "periodes": _periodes(flt, aujourd_hui), "suites": _suites(flt),
         "completer": f"{url_for('statsimpact.qualite_donnees')}?{_meme_perimetre(flt)}",
         "filtre": {"de": flt.date_from.isoformat(), "a": flt.date_to.isoformat(), "secteur": flt.secteur or "",
@@ -412,5 +393,5 @@ def construire(aujourd_hui: date | None = None) -> dict:
 def _secteurs_possibles() -> list[str]:
     """Les mêmes que dans l'analyse détaillée."""
     return [s for (s,) in db.session.query(AtelierActivite.secteur).filter(
-        AtelierActivite.is_deleted.is_(False), AtelierActivite.is_active.is_(True)).distinct()
+        AtelierActivite.is_deleted.is_(False)).distinct()
         .order_by(AtelierActivite.secteur) if s]

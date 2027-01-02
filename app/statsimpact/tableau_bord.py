@@ -356,7 +356,6 @@ def dashboard():
             for s in (
                 AtelierActivite.query.with_entities(AtelierActivite.secteur)
                 .filter(AtelierActivite.is_deleted.is_(False))
-                .filter(AtelierActivite.is_active.is_(True))
                 .distinct()
                 .order_by(AtelierActivite.secteur.asc())
                 .all()
@@ -381,7 +380,6 @@ def dashboard():
             .select_from(SessionActivite)
             .join(AtelierActivite, SessionActivite.atelier_id == AtelierActivite.id)
             .filter(AtelierActivite.is_deleted.is_(False))
-            .filter(AtelierActivite.is_active.is_(True))
         )
         if eff_secteur:
             years_q = years_q.filter(SessionActivite.secteur == eff_secteur)

@@ -24,7 +24,7 @@ from app.rbac import can
 from app.services.access_scope import own_sector, seances_du_secteur
 from app.services.poste_travail import JOURS_FR, MOIS_FR
 from app.services.presences_comptees import date_seance, seance_non_annulee, seance_tenue, venue_reelle
-from app.statsimpact.engine import _apply_common_filters, _parse_time_minutes, normalize_filters
+from app.statsimpact.engine import _apply_common_filters, _parse_time_minutes, _resolve_secteur_scope, normalize_filters
 
 #: Métiers dont la journée ne se règle pas séance par séance.
 SANS_SEANCES = {"direction", "directrice", "finance", "admin_tech"}
@@ -312,21 +312,43 @@ PLACES = func.coalesce(SessionActivite.capacite, AtelierActivite.capacite_defaut
 JAUGE = (PLACES > 0, SessionActivite.session_type == "COLLECTIF")
 
 
+def nouvelles_venues(flt, secteur: str | None = None) -> int:
+    """Personnes du périmètre venues pour la première fois depuis le début de la
+    période : au centre, ou avec ``secteur`` dans ce secteur seulement."""
+    q = (db.session.query(PresenceActivite.participant_id.label("pid"), func.min(date_seance()).label("jour"))
+         .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
+         .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue()))
+    if secteur:
+        q = q.filter(SessionActivite.secteur == secteur)
+    premieres = q.group_by(PresenceActivite.participant_id).subquery()
+    return venues_comptees(flt, func.count(func.distinct(PresenceActivite.participant_id))).join(
+        premieres, premieres.c.pid == PresenceActivite.participant_id).filter(
+        premieres.c.jour >= flt.date_from).scalar() or 0
+
+
+def dire_nouvelles_du_secteur(flt, au_centre: int) -> str:
+    """« 4 dans le secteur Numérique, dont 3 déjà venues ailleurs au centre ».
+
+    Amener au numérique une habituée des Familles est un résultat que le seul
+    chiffre du centre taisait. Rien à dire quand on regarde tout le centre.
+    """
+    secteur = _resolve_secteur_scope(flt)
+    if not secteur or secteur == "__restricted__":
+        return ""
+    n = nouvelles_venues(flt, secteur)
+    if not n:
+        return ""
+    ailleurs = n - au_centre
+    return f"{n} dans le secteur {secteur}" + (
+        f", dont {ailleurs} déjà venue{'s' if ailleurs > 1 else ''} ailleurs au centre" if ailleurs > 0 else "")
+
+
 def mesurer(flt) -> dict:
     presences, personnes = venues_comptees(
         flt, func.count(PresenceActivite.id), func.count(func.distinct(PresenceActivite.participant_id))).one()
-    # Première venue au centre, toutes activités confondues, puis on ne garde
-    # que les personnes comptées ici.
-    premieres = (db.session.query(PresenceActivite.participant_id.label("pid"), func.min(date_seance()).label("jour"))
-                 .join(SessionActivite, SessionActivite.id == PresenceActivite.session_id)
-                 .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue())
-                 .group_by(PresenceActivite.participant_id).subquery())
-    nouvelles = venues_comptees(flt, func.count(func.distinct(PresenceActivite.participant_id))).join(
-        premieres, premieres.c.pid == PresenceActivite.participant_id).filter(
-        premieres.c.jour >= flt.date_from).scalar()
     offertes = seances_comptees(flt, func.sum(PLACES)).filter(*JAUGE).scalar() or 0
     prises = venues_comptees(flt, func.count(PresenceActivite.id)).filter(*JAUGE).scalar() or 0
-    return {"presences": presences, "personnes": personnes, "nouvelles": nouvelles or 0,
+    return {"presences": presences, "personnes": personnes, "nouvelles": nouvelles_venues(flt),
             "places": round(prises / offertes * 100) if offertes else None}
 
 
@@ -346,8 +368,8 @@ def nouveaux_comparables(avant: date) -> bool:
 TROP_COURT = "Historique trop court pour comparer"
 
 
-def _mesurer(debut: date, fin: date) -> dict:
-    return mesurer(normalize_filters(date_from=debut.isoformat(), date_to=fin.isoformat()))
+def _periode(debut: date, fin: date):
+    return normalize_filters(date_from=debut.isoformat(), date_to=fin.isoformat())
 
 
 def _comparer(valeur: int, avant: int, unite: str = "", repere: str = "l'an dernier") -> dict:
@@ -369,10 +391,11 @@ def chiffres(aujourd_hui: date) -> dict | None:
     if not partout and not secteur:
         return None
     debut = rentree(aujourd_hui)
-    ici, avant = _mesurer(debut, aujourd_hui), _mesurer(_un_an_avant(debut), _un_an_avant(aujourd_hui))
+    flt = _periode(debut, aujourd_hui)
+    ici, avant = mesurer(flt), mesurer(_periode(_un_an_avant(debut), _un_an_avant(aujourd_hui)))
     cartes = []
     for cle, nom in (("presences", "Présences"), ("personnes", "Personnes différentes"),
-                     ("places", "Places occupées"), ("nouvelles", "Nouvelles personnes")):
+                     ("places", "Places occupées"), ("nouvelles", "Nouvelles au centre")):
         if ici[cle] is None:
             continue
         unite = " %" if cle == "places" else ""
@@ -381,6 +404,7 @@ def chiffres(aujourd_hui: date) -> dict | None:
         comparable = avant["presences"] > 0 and avant[cle] is not None
         trop_court = comparable and cle == "nouvelles" and not nouveaux_comparables(_un_an_avant(debut))
         cartes.append({"nom": nom, "valeur": f"{ici[cle]:,}".replace(",", "\u202f") + unite,
+                       "detail": dire_nouvelles_du_secteur(flt, ici[cle]) if cle == "nouvelles" else "",
                        **({"sens": "", "texte": TROP_COURT} if trop_court else
                           _comparer(ici[cle], avant[cle], unite) if comparable else
                           {"sens": "", "texte": "Pas de chiffre l'an dernier"})})

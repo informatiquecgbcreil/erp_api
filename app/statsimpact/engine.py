@@ -6,12 +6,14 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from flask_login import current_user
-from sqlalchemy import and_, func
+from sqlalchemy import and_, func, or_
 
 from app.extensions import db
 from app.models import AtelierActivite, PresenceActivite, SessionActivite, PeriodeFinancement, Participant
 from app.services.presences_comptees import est_seance_tenue, seance_tenue, venue_reelle
+from app.services.qpv import regle_qpv
 from app.services.recherche_texte import normaliser_saisie, filtre_mots
+from app.services.senacs import qpv_a_declarer
 from app.services.territoire import territoire
 
 
@@ -374,12 +376,20 @@ def _resolve_secteur_scope(flt: StatsFilters) -> Optional[str]:
     return "__restricted__"
 
 
+def _arrete_sans_avenir():
+    """Arrêter un atelier ne défait pas les venues qu'il a reçues : son passé
+    compte toujours, comme au SENACS et dans les indicateurs de projet. Seules
+    ses séances encore prévues sortent du décompte."""
+    jour = _session_date_expr()
+    return or_(AtelierActivite.is_active.is_(True), jour.is_(None), jour <= date.today())
+
+
 def _apply_common_filters(query, flt: StatsFilters):
     query = query.filter(SessionActivite.is_deleted.is_(False))
     query = query.filter(AtelierActivite.is_deleted.is_(False))
     selected_atelier_ids = _selected_atelier_ids(flt)
     if not selected_atelier_ids:
-        query = query.filter(AtelierActivite.is_active.is_(True))
+        query = query.filter(_arrete_sans_avenir())
 
     eff_secteur = _resolve_secteur_scope(flt)
     if eff_secteur:
@@ -406,7 +416,7 @@ def _query_sessions_for_period(flt: StatsFilters, date_from: Optional[date], dat
     query = query.filter(AtelierActivite.is_deleted.is_(False))
     selected_atelier_ids = _selected_atelier_ids(flt)
     if not selected_atelier_ids:
-        query = query.filter(AtelierActivite.is_active.is_(True))
+        query = query.filter(_arrete_sans_avenir())
 
     eff_secteur = _resolve_secteur_scope(flt)
     if eff_secteur:
@@ -434,8 +444,11 @@ def _continuity_group_id(atelier: AtelierActivite) -> int:
     return int(getattr(atelier, "continuity_parent_id", None) or atelier.id)
 
 
-def premieres_venues(date_from: Optional[date], date_to: Optional[date]) -> Set[int]:
+def premieres_venues(date_from: Optional[date], date_to: Optional[date], secteur: Optional[str] = None) -> Set[int]:
     """Personnes dont la toute première venue au centre tombe dans la période.
+
+    Avec ``secteur`` : la première venue dans ce secteur, même si la personne
+    fréquentait déjà le centre pour autre chose.
 
     La première venue se cherche dans tout le centre et depuis toujours : à
     l'appelant de ne garder que les personnes de son périmètre. Chercher dans
@@ -451,6 +464,8 @@ def premieres_venues(date_from: Optional[date], date_to: Optional[date]) -> Set[
         .filter(SessionActivite.is_deleted.is_(False), venue_reelle(), seance_tenue())
         .group_by(PresenceActivite.participant_id)
     )
+    if secteur:
+        q = q.filter(SessionActivite.secteur == secteur)
     if date_from:
         q = q.having(premiere >= date_from)
     if date_to:
@@ -496,9 +511,10 @@ def compute_volume_activity_stats(flt: StatsFilters) -> Dict[str, Any]:
     presences_total = len(presences_real)
     uniques = len({p.participant_id for p in presences_real})
 
-    new_participants = len(
-        {p.participant_id for p in presences_real} & premieres_venues(flt.date_from, flt.date_to)
-    )
+    venus = {p.participant_id for p in presences_real}
+    new_participants = len(venus & premieres_venues(flt.date_from, flt.date_to))
+    secteur_vu = _resolve_secteur_scope(flt)
+    new_participants_secteur = len(venus & premieres_venues(flt.date_from, flt.date_to, secteur_vu)) if secteur_vu else None
 
     pres_by_session: Dict[int, int] = {}
     for p in presences_real:
@@ -736,6 +752,8 @@ def compute_volume_activity_stats(flt: StatsFilters) -> Dict[str, Any]:
             "presences": presences_total,
             "uniques": uniques,
             "new_participants": new_participants,
+            # None quand on regarde tout le centre.
+            "new_participants_secteur": new_participants_secteur,
             "hours_animator": round(hours_animator, 2),
             "hours_people": round(hours_people, 2),
             "avg_per_session": round(avg_per_session, 2),
@@ -940,20 +958,10 @@ def compute_demography_stats(flt: StatsFilters, donnees=None) -> Dict[str, Any]:
     terr = territoire()
     dans_ville = sum(1 for p in participants if terr.habite_ville_siege(p.ville))
 
-    qpv = 0
-    hors_qpv = 0
-    inconnu = 0
     qpv_detail_map = _empty_qpv_detail_map()
+    situation = regle_qpv()
     for p in participants:
-        bucket_key = _qpv_bucket_key(p)
-        if getattr(p, "quartier", None) is None:
-            inconnu += 1
-        else:
-            if getattr(p, "is_qpv", False):
-                qpv += 1
-            else:
-                hors_qpv += 1
-        _add_participant_to_qpv_detail(qpv_detail_map[bucket_key], p, ref_age)
+        _add_participant_to_qpv_detail(qpv_detail_map[situation(p)], p, ref_age)
 
     type_public_counts = Counter([(p.type_public or "H") for p in participants])
 
@@ -963,8 +971,9 @@ def compute_demography_stats(flt: StatsFilters, donnees=None) -> Dict[str, Any]:
         "genre": dict(genre_counts),
         "villes_top": villes_top,
         "ville_siege": {"ville": terr.libelle_ville, "dedans": dans_ville, "hors": len(participants) - dans_ville},
-        "qpv": {"qpv": qpv, "hors_qpv": hors_qpv, "inconnu": inconnu},
+        "qpv": {cle: bloc["total"] for cle, bloc in qpv_detail_map.items()},
         "qpv_details": list(qpv_detail_map.values()),
+        "qpv_a_declarer": qpv_a_declarer(terr),
         "type_public": dict(type_public_counts),
     }
 
@@ -991,20 +1000,12 @@ def _empty_qpv_detail_map() -> Dict[str, Dict[str, Any]]:
         },
         "inconnu": {
             "key": "inconnu",
-            "label": "Quartier inconnu",
+            "label": "Situation inconnue",
             "total": 0,
             "genre": {"Femmes": 0, "Hommes": 0, "Autre / non renseigné": 0},
             "age_buckets": _empty_age_buckets(),
         },
     }
-
-
-def _qpv_bucket_key(participant: Participant) -> str:
-    if getattr(participant, "quartier", None) is None:
-        return "inconnu"
-    if getattr(participant, "is_qpv", False):
-        return "qpv"
-    return "hors_qpv"
 
 
 def _participant_age_bucket(participant: Participant, reference: date | None = None) -> str:
@@ -1381,6 +1382,7 @@ def compute_magatomatique(
         # « first_date » est la première venue DANS la période : elle ne dit pas
         # si la personne venait déjà avant.
         new_count = len({p["id"] for p in participants} & premieres_venues(flt.date_from, flt.date_to))
+        secteur_vu = _resolve_secteur_scope(flt)
 
         macro["kpis"].update(
             {
@@ -1390,6 +1392,8 @@ def compute_magatomatique(
                 "fidelite_3plus": int(heavy_3),
                 "fidelite_3plus_rate": (float(heavy_3) / float(nb_part)) if nb_part else 0.0,
                 "new_participants": int(new_count),
+                "new_participants_secteur": len({p["id"] for p in participants} & premieres_venues(
+                    flt.date_from, flt.date_to, secteur_vu)) if secteur_vu else None,
             }
         )
 

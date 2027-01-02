@@ -265,7 +265,7 @@
       <div class="progress-shell" style="margin-top:8px;">
         <div class="progress-bar" style="width:100%; background:linear-gradient(90deg,#34c759,#78e08f);"></div>
       </div>
-      <div style="font-size:12px; color:#666; margin-top:6px;">Nouveaux : {{ stats.kpi.new_participants }}</div>
+      <div style="font-size:12px; color:#666; margin-top:6px;">Nouveaux au centre : {{ stats.kpi.new_participants }}{% if stats.kpi.new_participants_secteur is not none %}<br>Nouveaux dans le secteur : {{ stats.kpi.new_participants_secteur }}{% endif %}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Moyenne / session</div>
@@ -958,8 +958,9 @@
               <div class="kpi-value">{{ m.kpis.fidelite_3plus }} <span class="muted" style="font-size:14px;">({{ (m.kpis.fidelite_3plus_rate*100)|round(1) }}%)</span></div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Nouveaux</div>
+              <div class="kpi-label">Nouveaux au centre</div>
               <div class="kpi-value">{{ m.kpis.new_participants }}</div>
+              {% if m.kpis.new_participants_secteur is not none %}<div class="muted" style="font-size:12px;">Dans le secteur : {{ m.kpis.new_participants_secteur }}</div>{% endif %}
             </div>
           {% endif %}
         {% endif %}

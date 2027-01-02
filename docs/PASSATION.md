@@ -737,8 +737,14 @@ le sens de « vide », ce serait changer l'écran de toutes les équipes en plac
   personnes ne se comparent qu'avec un an d'historique avant.
 - **Taux de remplissage** : seulement si le nombre de places est renseigné, ici
   comme dans l'analyse détaillée (qui supposait 12 places jusqu'en décembre 2026).
-- **Ateliers arrêtés** : le moteur les écarte, y compris du passé. L'écran les
-  nomme et propose de les compter.
+- **Ateliers arrêtés** : leur passé compte toujours, comme au SENACS et dans les
+  projets ; seules leurs séances encore prévues sont écartées
+  (`engine._arrete_sans_avenir`). L'écran les marque « Arrêté ».
+- **Taux QPV** : une seule règle, celle du SENACS (`services/qpv.py`). Il se
+  calcule sur les personnes dont la situation est connue et s'affiche avec les
+  effectifs (`dire_effectifs`). Ne pas recalculer un taux ailleurs.
+- **Nouvelles personnes** : première venue au centre ; quand on regarde un
+  secteur, la première venue dans ce secteur est donnée à côté.
 - **Inscriptions à vérifier** (`services/inscriptions_a_verifier.py`) : traces
   laissées par les défauts corrigés en janvier 2027 (personne sur deux
   bulletins, membre jamais facturé, active sans venue). L'écran montre,

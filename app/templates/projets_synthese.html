@@ -262,7 +262,7 @@
           {% for row in indicators %}
             <tr>
               <td><strong>{{ row.label }}</strong><br><span class="muted">{{ "Stats-impact" if row.source == "stats" else "Manuel" }}</span></td>
-              <td>{% if row.display_value %}{{ row.display_value }}{% elif row.value is not none %}{{ row.value }}{{ row.unit or "" }}{% else %}<span class="muted">N/A</span>{% endif %}</td>
+              <td>{% if row.display_value %}{{ row.display_value }}{% elif row.value is not none %}{{ row.value }}{{ row.unit or "" }}{% else %}<span class="muted">N/A</span>{% endif %}{% if row.detail %}<br><span class="muted">{{ row.detail }}</span>{% endif %}</td>
               <td>{% if row.target is not none %}{{ row.target_symbol }} {{ row.target }}{{ row.unit or "" }}{% else %}<span class="muted">Non défini</span>{% endif %}</td>
               <td>
                 {% set status = row.status or 'pending' %}

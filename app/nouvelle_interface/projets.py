@@ -69,6 +69,7 @@ def _resultats(p: Projet, annee: int) -> list[dict]:
             atteint = r["status"] == "ok"
             but = ("dans la limite de " if atteint else "au-dessus de la limite : ") + dire(cible) if plafond else \
                 "objectif atteint" if atteint else f"objectif : {dire(cible)}"
+        but = ". ".join(x for x in (but, r["detail"]) if x)
         jauge = indicator_gauge_pct(r)
         lignes.append({"nb": dire(valeur) if valeur is not None else "À remplir", "nom": r["label"], "but": but,
                        "part": round(jauge / 100, 4) if jauge is not None else None})
@@ -85,7 +86,7 @@ def _publics(ids: list[int], annee: int) -> str:
     if d["petit"]:
         return phrase + "."
     return phrase + f" : {', '.join(d['genres'])}." + (
-        f" {compter(d['qpv'], 'habite', 'habitent')} un quartier prioritaire." if d["qpv"] else "")
+        f" En quartier prioritaire : {d['qpv_dit']}." if d["qpv"] else "")
 
 
 def _action(a, p: Projet, annee: int) -> dict:

@@ -70,6 +70,8 @@ def test_un_secteur_ne_compte_que_ses_nouveaux(app, jeu):
         assert (kpi["uniques"], kpi["new_participants"]) == (uniques, nouveaux), secteur
         # Les deux onglets disent la même chose.
         assert analyse["new_participants"] == nouveaux, secteur
+        # « transfuge » venait déjà dans l'autre secteur : le centre le connaît, pas celui-ci.
+        assert kpi["new_participants_secteur"] == analyse["new_participants_secteur"] == {"a": 3, "b": 2}[secteur]
 
 
 def test_un_atelier_ne_compte_que_ses_nouveaux(app, jeu):
@@ -82,6 +84,7 @@ def test_tout_le_centre_compte_chaque_personne_une_fois(app, jeu):
     kpi, analyse = _calculs(app, **PERIODE)
     assert kpi["new_participants"] == analyse["new_participants"] == 3
     assert kpi["new_participants"] <= kpi["uniques"]
+    assert kpi["new_participants_secteur"] is None
 
 
 def test_l_annee_suivante_il_n_y_a_plus_de_nouveaux(app, jeu):
@@ -92,4 +95,4 @@ def test_l_annee_suivante_il_n_y_a_plus_de_nouveaux(app, jeu):
 
 def test_le_chiffre_affiche(admin_client, jeu):
     page = admin_client.get("/stats-impact/dashboard", query_string={"tab": "base", "secteur": jeu["a"], **PERIODE})
-    assert "Nouveaux : 2" in page.get_data(as_text=True)
+    assert "Nouveaux au centre : 2<br>Nouveaux dans le secteur : 3" in page.get_data(as_text=True)

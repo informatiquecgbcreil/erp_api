@@ -130,7 +130,7 @@
           {% for row in indicators[:10] %}
             <tr>
               <td><strong>{{ row.label }}</strong><div class="muted">{{ "Stats-impact" if row.source == "stats" else "Manuel" }}</div></td>
-              <td>{{ row.display_value or row.value or "Non renseigné" }}</td>
+              <td>{{ row.display_value or row.value or "Non renseigné" }}{% if row.detail %}{{ row.unit if row.value }}<div class="muted">{{ row.detail }}</div>{% endif %}</td>
               <td>{% if row.target is not none %}{{ row.target_symbol }} {{ row.target }}{{ row.unit or "" }}{% else %}Non renseignée{% endif %}</td>
               <td><span class="doc-status doc-status--{{ row.status or 'pending' }}">{{ row.status or "À compléter" }}</span></td>
             </tr>

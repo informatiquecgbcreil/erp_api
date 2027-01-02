@@ -84,6 +84,7 @@
           <div class="screen-kpi {% if it.status %}status-chip status-chip--{{ it.status }}{% endif %}">
             <div class="screen-kpi__label">{{ it.label }}</div>
             <div class="screen-kpi__value">{% if it.display_value %}{{ it.display_value }}{% elif it.value is none %}—{% else %}{{ it.value }}{{ it.unit }}{% endif %}</div>
+            {% if it.detail %}<div class="muted" style="margin-top:4px;font-size:12px;">{{ it.detail }}</div>{% endif %}
             {% if it.target is not none %}
               <div class="muted" style="margin-top:8px;font-size:12px;">Objectif {{ it.target_symbol or '≥' }} {{ it.target }}{{ it.unit }}</div>
             {% endif %}

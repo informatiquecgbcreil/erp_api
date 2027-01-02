@@ -206,7 +206,6 @@ def exports():
             for s in (
                 AtelierActivite.query.with_entities(AtelierActivite.secteur)
                 .filter(AtelierActivite.is_deleted.is_(False))
-                .filter(AtelierActivite.is_active.is_(True))
                 .distinct()
                 .order_by(AtelierActivite.secteur.asc())
                 .all()
@@ -262,7 +261,6 @@ def qualite_donnees():
             for s in (
                 AtelierActivite.query.with_entities(AtelierActivite.secteur)
                 .filter(AtelierActivite.is_deleted.is_(False))
-                .filter(AtelierActivite.is_active.is_(True))
                 .distinct()
                 .order_by(AtelierActivite.secteur.asc())
                 .all()
@@ -270,10 +268,7 @@ def qualite_donnees():
             if s and s[0]
         ]
 
-    q = AtelierActivite.query.filter(
-        AtelierActivite.is_deleted.is_(False),
-        AtelierActivite.is_active.is_(True),
-    )
+    q = AtelierActivite.query.filter(AtelierActivite.is_deleted.is_(False))
     eff_secteur = _resolve_secteur_scope(flt)
     if eff_secteur == "__restricted__":
         q = q.filter(AtelierActivite.id == -1)
