@@ -988,6 +988,9 @@ kiosque partagent. À ne pas casser :
 - **La personne suivante** (`data-k-suivante`, ou 20 secondes sans geste après
   « C'est fait ») repart d'un écran vierge : ni prénom, ni réglages de lecture,
   ni retour arrière possible.
+- **Un écran abandonné** s'efface après deux minutes sans geste
+  (`oublierSiAbandon`), avec un avertissement 20 secondes avant. Seule exception :
+  une signature faite qui attend le réseau.
 - **La signature** est gardée sous forme de tracé, et envoyée en 700 × 200
   quelle que soit la tablette : c'est la taille qu'attend la feuille
   d'émargement. Avant l'envoi, la page vérifie que le serveur répond.

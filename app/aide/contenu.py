@@ -3138,6 +3138,7 @@ NOTICE: list[dict] = [
                 "La feuille peut être signée à l'écran (tablette en mode kiosque) ou imprimée. Les feuilles archivées sont conservées et téléchargeables.",
                 "Sur la tablette, la personne avance d'un écran à l'autre : son atelier, son nom, ce qui l'amène (si l'atelier a des motifs), sa signature. « Je viens pour la première fois » crée sa fiche ; seuls le nom et le prénom sont obligatoires, le reste peut se passer.",
                 "Après la signature, l'écran revient seul à « Quel est votre nom ? » au bout de 20 secondes : le prénom ne reste pas affiché. Le bouton « Personne suivante » le fait tout de suite.",
+                "Si quelqu'un choisit son nom puis s'en va sans signer, la tablette demande « Êtes-vous toujours là ? », puis efface tout au bout de deux minutes sans geste. Un avis commencé puis abandonné s'efface de la même façon. Une signature qui attend le retour du réseau n'est pas effacée.",
                 "« Mieux lire » agrandit le texte, change les couleurs ou la forme des lettres. Ces réglages s'effacent pour la personne suivante. « Écouter » lit l'écran à voix haute, sans jamais dire un nom ; il apparaît seulement si une voix française est installée sur la tablette.",
                 "Si le réseau se coupe, la signature est gardée à l'écran et « Valider » revient avec le réseau. Ne fermez pas la page en attendant.",
                 "C'est l'émargement qui crée les « participations » comptées dans tous les bilans : sa régularité fait la fiabilité de vos chiffres.",

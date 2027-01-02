@@ -1,5 +1,6 @@
 {% extends 'kiosk/base.html' %}
 {% from "kiosk/_visages.html" import visage, NOTES %}
+{% from "kiosk/_dessins.html" import encore_la %}
 {#- Ouvert depuis le pointage (« suite »), l'écran y revient pour la personne
     suivante. Ouvert par l'équipe pour un questionnaire de groupe, il reste sur
     le questionnaire : la tablette passe de main en main. -#}
@@ -18,6 +19,9 @@
     {% endif %}
   </div>
 {% elif questionnaires %}
+  {#- Un avis commencé puis abandonné, parfois avec un nom choisi dans la liste. -#}
+  {{ encore_la(url_for('kiosk.kiosk_session', token=token) if suite
+               else url_for('kiosk.kiosk_feedback', token=token, questionnaire_id=selected_questionnaire.id)) }}
   <h1 class="k-lu">Donner mon avis</h1>
   <form method="post" id="feedbackForm" class="k-avis" data-k-avis{% if oubliees %} data-k-oublis{% endif %}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

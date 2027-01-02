@@ -257,6 +257,39 @@ window.Kiosque = (function () {
     compter(delai);
     ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { compter(delai); }); });
   }
+
+  /* ---------- Parti sans terminer ----------
+     Quelqu'un choisit son nom, puis s'en va : au bout de deux minutes sans geste,
+     l'écran repart à neuf. Vingt secondes avant, on prévient : lire, hésiter ou
+     chercher ses lunettes prend du temps. */
+  function oublierSiAbandon(options) {
+    var boite = document.querySelector('[data-k-oubli]'), minuteur = null, prevenu = false;
+    if (!boite) { return; }
+    function dans(s, quoi) { clearTimeout(minuteur); minuteur = setTimeout(quoi, s * 1000); }
+    function repartir() { prevenu = false; boite.hidden = true; dans(100, prevenir); }
+    function attendre() { return lit || (options.garder && options.garder()); }
+    function prevenir() {
+      if (!options.commence() || attendre()) { repartir(); return; }
+      prevenu = true;
+      boite.hidden = false;
+      boite.scrollIntoView({ block: 'nearest' });
+      dans(20, effacer);
+    }
+    function effacer() {
+      if (attendre()) { repartir(); return; }
+      joignable().then(function (ok) {
+        if (!prevenu) { return; }  // un geste est arrivé pendant la vérification
+        if (ok) { suivante(boite.dataset.kOubli); return; }
+        // Réseau coupé : recharger afficherait la page d'erreur du navigateur.
+        oublierReglages();
+        options.surPlace();
+        repartir();
+      });
+    }
+    ['pointerdown', 'keydown', 'input'].forEach(function (n) { document.addEventListener(n, repartir, true); });
+    repartir();
+  }
+
   // Page ressortie de la mémoire du navigateur (bouton « Retour ») : on repart à neuf.
   window.addEventListener('pageshow', function (ev) {
     if (!ev.persisted) { return; }
@@ -274,6 +307,6 @@ window.Kiosque = (function () {
     });
   });
 
-  return { montrer: montrer, cadreSignature: cadreSignature, formulaireSignature: formulaireSignature, horsReseau: horsReseau,
+  return { montrer: montrer, cadreSignature: cadreSignature, formulaireSignature: formulaireSignature, horsReseau: horsReseau, oublierSiAbandon: oublierSiAbandon,
            estCoupe: function () { return coupe; }, joignable: joignable, taire: taire, parle: function () { return lit; }, oublierReglages: oublierReglages };
 })();

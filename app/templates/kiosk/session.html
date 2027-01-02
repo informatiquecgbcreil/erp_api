@@ -1,6 +1,7 @@
 {% extends 'kiosk/base.html' %}
 {% from "kiosk/_dessins.html" import fleche %}
 {% from "kiosk/_signature.html" import cadre %}
+{% from "kiosk/_dessins.html" import encore_la %}
 {#- Une seule page, un écran à la fois : chercher son nom, (créer sa fiche), dire
     ce qui amène, signer. Rester sur la même page permet de continuer à chercher
     et à signer quand le réseau est coupé. -#}
@@ -15,6 +16,7 @@
   </div>
 {% endmacro %}
 {% block body %}
+  {{ encore_la(adresse) }}
 
   {#- 1. Qui êtes-vous ? -#}
   <section class="k-ecran" data-k-ecran="nom"{% if ecran != 'nom' %} hidden{% endif %}>
@@ -210,6 +212,17 @@ document.addEventListener('DOMContentLoaded', () => {
     aller(motifs.length ? 'motif' : 'signer');
   }
   if(highlightId && highlightLabel){ pid.value = highlightId; chosen.textContent = highlightLabel; }
+
+  // Personne n'a fini, et plus personne ne touche l'écran : rien ne doit rester.
+  K.oublierSiAbandon({
+    commence: () => ecran !== 'nom' || search.value.trim() !== '',
+    // Signé, mais le réseau est coupé : la personne attend, sa signature aussi.
+    garder: () => K.estCoupe() && cadre.signe(),
+    surPlace: () => {
+      document.querySelectorAll('.k-ecran .k-input').forEach(c => { c.value = ''; });
+      aller('nom');
+    }
+  });
 
   /* ---------- Ce qui amène ---------- */
   function majMotif(){

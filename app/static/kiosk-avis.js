@@ -10,6 +10,22 @@
   var avant = form.querySelector('[data-k-avant]'), apres = form.querySelector('[data-k-apres]'), envoyer = form.querySelector('[data-k-envoyer]');
   var manque = form.querySelector('[data-k-manque]'), annonce = form.querySelector('[data-k-annonce]'), ici = 0;
 
+  /* ---------- Commencé puis abandonné ---------- */
+  var commence = !!form.querySelector('input:checked') || tous('textarea', form).some(function (t) { return t.value.trim(); });
+  form.addEventListener('input', function () { commence = true; });
+  form.addEventListener('change', function () { commence = true; });
+  form.addEventListener('click', function () { commence = true; });  // « Suivant » sans répondre compte aussi
+  window.Kiosque.oublierSiAbandon({
+    commence: function () { return commence; },
+    surPlace: function () {
+      tous('input[type="radio"], input[type="checkbox"]', form).forEach(function (c) { c.checked = false; });
+      tous('textarea', form).forEach(function (t) { t.value = ''; });
+      form.querySelector('[name="participant_id"]').value = '';
+      commence = false;
+      if (questions.length > 1) { montrer(0, false); }
+    }
+  });
+
   /* ---------- Refuser et répondre s'excluent ---------- */
   form.addEventListener('change', function (ev) {
     var q = ev.target.closest('[data-k-question]');

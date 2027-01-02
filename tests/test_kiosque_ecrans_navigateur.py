@@ -245,3 +245,103 @@ def test_lien_personnel_meme_cadre(app, tablette, borne):  # noqa: F811
     from PIL import Image
     image = Image.open(BytesIO(base64.b64decode(unquote(envoi).split(",", 1)[1])))
     assert image.size == (700, 200) and page.erreurs == []
+
+
+def test_parti_sans_signer_rien_ne_reste(app, tablette, borne):  # noqa: F811
+    page = tablette
+    page.clock.install()
+    page.goto(BASE + borne["url"])
+    page.clock.run_for(130_000)
+    assert page.is_hidden("[data-k-oubli]"), "un écran vierge ne demande rien"
+
+    page.type("#search", borne["nom"][:9])
+    page.clock.run_for(400)
+    page.click(f".k-nom:has-text('{borne['nom']}')")
+    page.click("#motifSuite")
+    _signer(page)
+    page.clock.run_for(99_000)
+    assert page.is_hidden("[data-k-oubli]")
+    page.clock.run_for(2_000)
+    assert page.is_visible("text=Êtes-vous toujours là")
+    # Elle est là : son nom et sa signature n'ont pas bougé.
+    page.click("text=Je suis là")
+    assert page.is_hidden("[data-k-oubli]") and borne["nom"] in page.inner_text("#chosen")
+    page.clock.run_for(60_000)
+    assert page.is_visible("#sig")
+    page.clock.run_for(41_000)
+    page.wait_for_selector("text=Êtes-vous toujours là")
+    page.evaluate("window.ancienne = true")
+    page.clock.run_for(20_000)
+    page.wait_for_function("!window.ancienne")
+    page.wait_for_selector("#search")
+    assert borne["nom"] not in page.content() and page.input_value("#participant_id") == ""
+    assert page.envois == [] and _presences(app, borne) == [] and page.erreurs == []
+
+
+def test_une_recherche_abandonnee_s_efface_aussi(app, tablette, borne):  # noqa: F811
+    """La liste des noms trouvés ne doit pas rester au mur non plus."""
+    page = tablette
+    page.clock.install()
+    page.goto(BASE + borne["url"])
+    page.type("#search", borne["nom"][:9])
+    page.clock.run_for(400)
+    page.wait_for_selector(".k-nom")
+    page.clock.run_for(100_000)
+    page.wait_for_selector("text=Êtes-vous toujours là")
+    page.clock.run_for(20_000)
+    page.wait_for_selector(".k-nom", state="detached")
+    assert page.input_value("#search") == ""
+
+
+def test_reseau_coupe_on_garde_une_signature_pas_un_nom(app, tablette, borne):  # noqa: F811
+    page = tablette
+    page.clock.install()
+    page.goto(BASE + borne["url"])
+    page.type("#search", borne["nom"][:9])
+    page.clock.run_for(400)
+    page.click(f".k-nom:has-text('{borne['nom']}')")
+    page.click("#motifSuite")
+    page.coupe = True
+    page.evaluate("Kiosque.horsReseau(true)")
+    _signer(page)
+    page.clock.run_for(300_000)
+    assert page.is_visible("#sig") and borne["nom"] in page.inner_text("#chosen"), "elle attend le réseau, sa signature aussi"
+    page.click("text=Effacer")
+    page.clock.run_for(100_000)
+    page.clock.run_for(20_000)
+    page.wait_for_selector("#search")  # sans recharger : le navigateur afficherait sa page d'erreur
+    assert page.inner_text("#chosen") == "" and page.input_value("#participant_id") == ""
+    assert page.erreurs == []
+
+
+def test_un_avis_abandonne_ne_garde_ni_nom_ni_reponse(app, tablette, borne):  # noqa: F811
+    from app.extensions import db
+    from app.models import PresenceActivite, Question, Questionnaire, QuestionnaireAtelier, QuestionnaireResponseGroup
+    with app.app_context():
+        q = Questionnaire(nom="Avis " + borne["token"], type_questionnaire="satisfaction", is_active=True)
+        db.session.add(q)
+        db.session.flush()
+        db.session.add_all([QuestionnaireAtelier(questionnaire_id=q.id, atelier_id=borne["aid"]),
+                            Question(questionnaire_id=q.id, label="Content ?", kind="yesno"),
+                            PresenceActivite(session_id=borne["sid"], participant_id=borne["pid"])])
+        db.session.commit()
+        qid = q.id
+    try:
+        page = tablette
+        page.clock.install()
+        page.goto(f"{BASE}{borne['url']}/feedback?suite=pointage&questionnaire_id={qid}")
+        page.clock.run_for(130_000)
+        assert page.is_hidden("[data-k-oubli]")
+        page.select_option("#fb_participant", str(borne["pid"]))
+        page.click(".k-choice:has-text('Oui')")
+        page.clock.run_for(100_000)
+        page.wait_for_selector("text=Êtes-vous toujours là")
+        page.clock.run_for(20_000)
+        page.wait_for_selector("#search")
+        with app.app_context():
+            assert QuestionnaireResponseGroup.query.filter_by(questionnaire_id=qid).count() == 0
+        assert page.envois == [] and page.erreurs == []
+    finally:
+        with app.app_context():
+            db.session.delete(db.session.get(Questionnaire, qid))
+            db.session.commit()
