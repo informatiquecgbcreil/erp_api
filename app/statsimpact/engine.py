@@ -1120,7 +1120,8 @@ def compute_participants_stats(flt: StatsFilters, donnees=None, *, seulement: Op
                 "id": pid,
                 "nom": participant.nom,
                 "prenom": participant.prenom,
-                "age": participant.age,
+                # À la fin de la période, comme l'âge moyen et les tranches juste au-dessus.
+                "age": participant.age_au(flt.date_to),
                 "genre": participant.genre,
                 "date_naissance": participant.date_naissance,
                 "ville": participant.ville,

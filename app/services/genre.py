@@ -153,6 +153,14 @@ def libelle(brut, age: int | None = None, *, pluriel: bool = False) -> str:
     return mineur if est_mineur(age) else majeur
 
 
+def age_au(naissance: date | None, reference: date | None = None) -> int | None:
+    """L'âge révolu à une date (aujourd'hui par défaut), pour qui n'a qu'une date de naissance."""
+    if not naissance:
+        return None
+    jour = reference or date.today()
+    return jour.year - naissance.year - ((jour.month, jour.day) < (naissance.month, naissance.day))
+
+
 def age_de(participant, reference: date | None = None) -> int | None:
     """L'âge du participant à la date de référence, si on peut le savoir."""
     calcul = getattr(participant, "age_au", None)

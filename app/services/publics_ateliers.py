@@ -31,7 +31,9 @@ def demographie(atelier_ids: list[int], du: date, au: date) -> dict | None:
     for p in gens:
         genre = (p.genre or "").strip() or "Non renseigné"
         genres[genre] = genres.get(genre, 0) + 1
-        age = p.age
+        # Âge au dernier jour de la période : un justificatif de 2024 réimprimé en 2026
+        # donne les mêmes tranches, et les mêmes que le SENACS et les statistiques.
+        age = p.age_au(au)
         tranches["Âge inconnu" if age is None else next((nom for borne, nom in TRANCHES if age <= borne), "60 ans et +")] += 1
     qpv = compter_qpv(gens)
     taux = taux_qpv(qpv)

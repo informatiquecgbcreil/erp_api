@@ -236,7 +236,7 @@
       ("Par quartier", dashboard.by_quartier),
       ("QPV", dashboard.by_qpv),
       ("Genre", dashboard.by_genre),
-      ("Âge", dashboard.by_age)
+      ("Âge au 31 décembre " ~ year, dashboard.by_age)
     ] %}
       <article class="rights-stat">
         <h3>{{ title }}</h3>
@@ -276,7 +276,7 @@
               <td>
                 <strong>{{ participant_label(row.participant, row.demandeur_libre) }}</strong>
                 {% if row.participant %}
-                  <div class="muted">{{ "QPV" if row.participant.is_qpv else "Hors / inconnu" }} · {{ genre_de(row.participant) }} · {{ row.participant.age or "Âge ?" }}</div>
+                  <div class="muted">{{ "QPV" if row.participant.is_qpv else "Hors / inconnu" }} · {{ genre_de(row.participant, reference_age) }} · {{ "Âge ?" if row.participant.age_au(reference_age) is none else row.participant.age_au(reference_age) ~ " ans" }}</div>
                 {% endif %}
               </td>
               <td>
