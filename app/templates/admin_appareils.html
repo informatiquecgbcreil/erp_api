@@ -12,6 +12,8 @@
     <h1>📱 Connecter un appareil</h1>
     <p class="muted">Une tablette pour l'émargement, le PC ou le téléphone d'un collègue : scannez le bon QR code avec
       l'appareil, <strong>connecté au wifi du centre</strong>.</p>
+    <p class="muted">Un portable qui doit servir ailleurs&nbsp;? Voyez
+      <a href="{{ url_for('nouvelle.reglages_dehors') }}">Travailler hors du centre</a>.</p>
   </div>
 
   {% if connexion.application_locale_seulement or connexion.kiosque_local_seulement %}

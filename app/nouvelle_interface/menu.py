@@ -171,6 +171,8 @@ THEMES: list[tuple[str, str, list[Page]]] = [
         Page("Listes de compétences", "admin.referentiels", ("admin:rbac",), "référentiel"),
         Page("Notifications", "admin.notifications", ("admin:rbac",), "mail courriel"),
         Page("Connecter un appareil", "admin.connecter_appareil", ("admin:rbac",), "téléphone tablette qr code"),
+        Page("Travailler hors du centre", "nouvelle.reglages_dehors", ("admin:rbac",), "vpn tailscale wireguard télétravail distance"),
+        Page("Portable perdu ou volé", "nouvelle.reglages_dehors_perdu", ("admin:rbac",), "vol perte ordinateur cnil"),
         Page("Sauvegardes", "admin.sauvegardes", ("admin:rbac",), "restaurer copie sécurité"),
         Page("État de l'application", "admin.sante_systeme", ("admin:rbac",), "santé panne problème"),
         Page("Historique sensible", "admin.journal_audit", ("admin:rbac",), "journal audit qui a fait"),

@@ -1,0 +1,22 @@
+{#- Ce que partagent les écrans « Travailler hors du centre ». -#}
+{% macro jeton() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro tete(titre, dit="") %}<header class="ni-bloc no-print"><p><a class="ni-lien" href="{{ url_for('nouvelle.reglages_dehors') }}">Retour à «&nbsp;Travailler hors du centre&nbsp;»</a></p><h1>{{ titre }}</h1>{% if dit %}<p class="ni-grande-phrase">{{ dit }}</p>{% endif %}</header>{% endmacro %}
+{% macro choix(liste) %}<ul class="ni-puces-liens ni-dehors__choix">{% for c in liste %}<li><a href="{{ c.lien }}"{% if c.ici %} aria-current="true"{% endif %}>{{ c.nom }}</a></li>{% endfor %}</ul>{% endmacro %}
+{% macro seul_poste() %}<section class="ni-suite"><h2>L'application n'est ouverte que sur cet ordinateur</h2>
+  <p>Aucun autre appareil ne peut la joindre, même dans le centre. Sur le serveur, relancez «&nbsp;Configurer Mon Centre Social&nbsp;» et ouvrez-la d'abord aux autres postes du centre.</p></section>{% endmacro %}
+{#- L'adresse du serveur dans le VPN : la faire accepter, ou dire que c'est fait. -#}
+{% macro autoriser(a, titre) %}
+{% if a.faite %}<section class="ni-choisies" id="autoriser"><h2>Adresse autorisée&nbsp;: <span class="ni-code__adresse">{{ a.adresse }}</span></h2>
+  <p>Seuls les appareils de votre VPN peuvent l'utiliser.</p></section>
+{% else %}<section class="ni-suite" id="autoriser"><h2>{{ titre }}</h2>
+  <p class="ni-dehors__adresse"><span class="ni-code__adresse" id="ni-adresse">{{ a.adresse }}</span> <button class="ni-bouton" type="button" data-ni-copier="ni-adresse" hidden>Copier l'adresse</button></p>
+  <p>L'application refuse les adresses qu'elle ne connaît pas. Autorisez celle-ci, sur l'ordinateur serveur&nbsp;:</p>
+  {% if a.windows %}<ol class="ni-numeros"><li>Menu Démarrer, «&nbsp;Adresses d'accès au serveur&nbsp;». Windows demande de confirmer.</li>
+    <li>Collez l'adresse sur une nouvelle ligne, sans effacer les autres.</li>
+    <li>«&nbsp;Enregistrer et redémarrer&nbsp;». L'application s'arrête une minute&nbsp;: prévenez l'équipe.</li></ol>
+    <p>Si Windows parle d'un nouveau certificat, répondez non et demandez conseil&nbsp;: il faudrait le réinstaller sur chaque poste.</p>
+  {% else %}<p>Ajoutez-la à la variable <strong>ERP_LAN_HOSTS</strong>, puis redémarrez l'application.</p>{% endif %}
+  <p role="status" data-ni-guette>Cette page se met à jour toute seule quand c'est fait.</p></section>{% endif %}
+{% endmacro %}
+{% macro script() %}<script src="{{ url_for('static', filename='nouvelle/dehors.js', v='20270102') }}" defer></script>{% endmacro %}
+{% macro guetter(page) %}data-ni-dehors="{{ url_for('nouvelle.reglages_dehors_etat') }}" data-ni-signature="{{ page.signature }}"{% endmacro %}

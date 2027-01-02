@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_dehors.html" as d with context %}
+{% block title %}Les portables qui entrent{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages ni-dehors">
+  {{ d.tete("Les portables qui entrent", "Ceux qui sont déjà entrés par le VPN. Pour en ajouter un, reprenez les étapes de préparation.") }}
+  {% if page.portables %}<ul class="ni-liste">{% for x in page.portables %}<li><div><strong>{{ x.nom }}</strong><br>{{ x.dit }}{% if x.etat %}<br><strong>{{ x.etat }}</strong>{% endif %}</div>
+    <div class="ni-liste__gestes ni-gestes"><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_perdu', qui=x.id) }}">Perdu ou volé<span class="sr-only">&nbsp;: {{ x.nom }}</span></a>
+      <form method="post" action="{{ url_for('nouvelle.reglages_dehors_retirer', user_id=x.id) }}">{{ d.jeton() }}<button class="ni-lien" type="submit">Il ne sert plus<span class="sr-only">&nbsp;: {{ x.nom }}</span></button></form></div></li>{% endfor %}</ul>
+  {% else %}<section class="ni-choisies"><h2>Aucun portable pour l'instant</h2><p>Un portable apparaît ici la première fois qu'une personne se connecte par le VPN.</p></section>{% endif %}
+  <div class="ni-deux">
+    <section class="ni-bloc"><h2>Ce que cette liste montre</h2><p>Qui est entré, et quand pour la dernière fois. Jamais ce que la personne a regardé, ni d'où elle se connectait.</p></section>
+    <section class="ni-bloc"><h2>Ce qu'elle ne peut pas faire</h2><p>Retirer un appareil du VPN se fait dans Tailscale, avec le compte du centre, ou chez la personne qui gère le VPN. L'application ferme les comptes, pas le tunnel.</p></section></div>
+  <div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_preparer') }}">Ajouter un portable</a><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_verifier') }}">Vérifier l'accès</a></div>
+</div>
+{% endblock %}

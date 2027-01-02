@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_dehors.html" as d with context %}
+{% block title %}J'ai déjà un VPN{% endblock %}
+{% block body %}
+<div class="ni-page ni-moi ni-reglages ni-dehors" {{ d.guetter(page) if page.autoriser and not page.autoriser.faite }}>
+  {{ d.tete("J'ai déjà un VPN", "WireGuard, NetBird, celui de la mairie ou de votre prestataire : gardez-le. L'application a seulement besoin d'une adresse.") }}
+  {% if page.seul %}{{ d.seul_poste() }}{% endif %}
+  <form class="ni-bloc ni-moi__form" method="post" action="{{ url_for('nouvelle.reglages_dehors_vpn') }}">{{ d.jeton() }}
+    <div class="ni-champs ni-dehors__champ"><label>L'adresse du serveur dans ce VPN<input name="adresse" required maxlength="80" autocomplete="off" inputmode="url" placeholder="Par exemple : 10.8.0.1" value="{{ page.saisie }}" aria-describedby="ni-ou{{ ' ni-refus' if page.probleme }}"></label></div>
+    <p id="ni-ou">Avec WireGuard, c'est la ligne <strong>Address</strong> du serveur. Sinon, la personne qui gère le VPN la connaît.</p>
+    {% if page.probleme %}<p class="ni-message ni-message--erreur ni-reste" id="ni-refus" role="alert">{{ page.probleme }}</p>{% endif %}
+    <div class="ni-gestes"><button class="ni-bouton ni-bouton--fort" type="submit">Vérifier cette adresse</button></div></form>
+  {% if page.autoriser %}{{ d.autoriser(page.autoriser, "Cette adresse est privée, c'est bon. Il reste à l'autoriser.") }}
+    {% if page.autoriser.faite %}<div class="ni-gestes"><a class="ni-bouton ni-bouton--fort" href="{{ url_for('nouvelle.reglages_dehors_verifier') }}">Vérifier que l'accès marche</a></div>{% endif %}{% endif %}
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-gere"><h2 id="ni-gere">Quelqu'un d'autre gère le VPN&nbsp;?</h2><p>Envoyez-lui ces demandes&nbsp;:</p>
+      <div id="ni-demandes"><ol class="ni-numeros"><li>Raccorder au VPN le serveur de l'application et nos portables, et eux seuls.</li><li>Nous donner l'adresse fixe du serveur dans ce VPN.</li><li>Laisser passer le port {{ page.port }} entre les portables et le serveur. Aucun autre port n'est nécessaire.</li><li>Nous dire qui appeler, le jour même, pour retirer un portable volé.</li></ol></div>
+      <div class="ni-gestes"><button class="ni-bouton" type="button" data-ni-copier="ni-demandes" hidden>Copier ce message</button></div></section>
+    <div class="ni-bloc ni-reglages__pile">
+      <section class="ni-bloc" aria-labelledby="ni-refuse"><h2 id="ni-refuse">Ce qu'il ne faut jamais accepter</h2><ul class="ni-liste"><li>Une adresse visible depuis Internet.</li><li>Une ouverture de la box vers l'application.</li><li>L'ouverture de la base de données, même dans le VPN.</li></ul></section>
+      <section class="ni-bloc" aria-labelledby="ni-lequel"><h2 id="ni-lequel">Lequel choisir, si rien n'est en place&nbsp;?</h2><p>Tailscale et NetBird se règlent par invitation&nbsp;: on ajoute et on retire un appareil en quelques clics. WireGuard seul est solide aussi, mais il faut préparer chaque fichier et ouvrir un port sur la box, pour lui seul.</p>
+        <div class="ni-gestes"><a class="ni-bouton" href="{{ url_for('nouvelle.reglages_dehors_preparer') }}">Préparer l'accès avec Tailscale</a></div></section></div>
+  </div>
+</div>
+{{ d.script() }}
+{% endblock %}

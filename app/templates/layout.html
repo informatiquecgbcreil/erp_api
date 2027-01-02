@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-theme="light"{% if NI %} data-interface="nouvelle"{% if request.args.get('embed') %} data-sans-cadre{% endif %}{% endif %}>
+<html lang="fr" data-theme="light"{% if NI %} data-interface="nouvelle"{% if request.args.get('embed') or SANS_CADRE %} data-sans-cadre{% endif %}{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -563,7 +563,7 @@
     {% set shell_portee = 'Tous secteurs' if can('scope:all_secteurs') else (current_user.secteur_assigne or 'Secteur non défini') %}
   {% endif %}
 
-  {% if NI and not embed %}{% include "nouvelle/_cadre.html" %}{% endif %}
+  {% if NI and not embed and not SANS_CADRE %}{% include "nouvelle/_cadre.html" %}{% endif %}
   {% if not embed and not NI %}
   {#- En-tête. Sur bureau : la marque et le menu sur une ligne, la recherche et
       les réglages sur la suivante. Dès que le bouton « Menu » apparaît
@@ -835,6 +835,7 @@
                     <a class="pill {% if ep == 'admin.sauvegardes' %}active{% endif %}" href="{{ url_for('admin.sauvegardes') }}">Sauvegardes</a>
                     <a class="pill {% if ep == 'admin.mode_entrainement' %}active{% endif %}" href="{{ url_for('admin.mode_entrainement') }}">Mode entraînement</a>
                     <a class="pill {% if ep == 'admin.connecter_appareil' %}active{% endif %}" href="{{ url_for('admin.connecter_appareil') }}">Connecter un appareil</a>
+                    <a class="pill {% if ep.startswith('nouvelle.reglages_dehors') %}active{% endif %}" href="{{ url_for('nouvelle.reglages_dehors') }}">Travailler hors du centre</a>
                     <a class="pill {% if ep == 'admin.notifications' %}active{% endif %}" href="{{ url_for('admin.notifications') }}">Notifications</a>
                   {% endif %}
                   {% if can('secteurs:edit') %}
@@ -869,6 +870,7 @@
                     <a class="pill {% if ep == 'admin.sauvegardes' %}active{% endif %}" href="{{ url_for('admin.sauvegardes') }}">Sauvegardes</a>
                     <a class="pill {% if ep == 'admin.mode_entrainement' %}active{% endif %}" href="{{ url_for('admin.mode_entrainement') }}">Mode entraînement</a>
                     <a class="pill {% if ep == 'admin.connecter_appareil' %}active{% endif %}" href="{{ url_for('admin.connecter_appareil') }}">Connecter un appareil</a>
+                    <a class="pill {% if ep.startswith('nouvelle.reglages_dehors') %}active{% endif %}" href="{{ url_for('nouvelle.reglages_dehors') }}">Travailler hors du centre</a>
                     <a class="pill {% if ep == 'admin.notifications' %}active{% endif %}" href="{{ url_for('admin.notifications') }}">Notifications</a>
                   {% endif %}
                   {% if can('secteurs:edit') %}

@@ -626,8 +626,10 @@ def create_app():
                 or endpoint.startswith("static") or endpoint in {"healthz", "auth.logout"}):
             return None
         from app.services.sessions_securite import motif_de_fin
-        motif = motif_de_fin()
+        motif = motif_de_fin(current_user)
         if motif is None:
+            from app.services.acces_dehors import noter_entree
+            noter_entree(current_user)
             return None
         _logout_user()
         _session.clear()

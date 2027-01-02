@@ -252,6 +252,8 @@ def web(c):
     if public_host:
         trusted_hosts.append(public_host)
     app.config["TRUSTED_HOSTS"] = trusted_hosts
+    # Pour « Travailler hors du centre » : l'adresse du centre n'est pas un VPN.
+    app.config["ADRESSE_LOCALE"] = str(c.get("lan_ip") or "").strip()
     bootstrap_account(app, c)
     server = create_server(app, host="127.0.0.1", port=int(c["web_port"]), threads=12,
                            clear_untrusted_proxy_headers=True,
