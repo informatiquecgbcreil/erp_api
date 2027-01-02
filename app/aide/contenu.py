@@ -3576,17 +3576,20 @@ NOTICE: list[dict] = [
         "intro": "Pour la personne qui gère le serveur (aucune compétence technique requise).",
         "sections": [
             ("Installer l'application", [
-                "Téléchargez le projet (ZIP), ouvrez le dossier « installation », clic droit sur Installer.ps1 → Exécuter avec PowerShell, et répondez aux questions. Le script installe tout : Python, la base de données PostgreSQL, l'application, le démarrage automatique et la sauvegarde quotidienne.",
-                "Le guide détaillé pas-à-pas est dans installation/LISEZMOI-INSTALLATION.md.",
+                "Sous Windows : double-cliquez sur l'installateur « Mon-Centre-Social-…-Setup-x64.exe » avec le compte administrateur du serveur, et suivez l'assistant. Il installe tout : la base de données, l'application, l'accès sécurisé des autres postes, le démarrage automatique et la sauvegarde quotidienne. Rien d'autre à télécharger.",
+                "Choisissez « Nouvelle installation », ou « Reprendre une ancienne installation » pour retrouver vos données.",
+                "Le guide pas à pas est le fichier docs/GUIDE-WINDOWS.md fourni avec l'application ; pour un serveur Linux, docs/GUIDE-LINUX.md.",
             ]),
             ("Mettre à jour", [
-                "Téléchargez la nouvelle version et relancez Installer.ps1 : il remplace le programme en conservant vos données, et applique tout seul les évolutions de la base.",
+                "Faites d'abord une sauvegarde : « Administration » › « État de l'application » › « Gérer les sauvegardes » › « Sauvegarder maintenant ».",
+                "Lancez ensuite le nouvel installateur sur le serveur, à un moment où personne ne saisit. Il remplace le programme, garde vos données et vos comptes, et met la base à jour tout seul. Sous Linux, suivez « Mettre à jour » dans docs/GUIDE-LINUX.md.",
             ]),
             ("Les sauvegardes", [
-                "Une sauvegarde tourne chaque nuit à 2h00. Testez une restauration de temps en temps : une sauvegarde jamais testée n'est qu'une promesse.",
+                "Une sauvegarde se fait toute seule chaque jour, serveur allumé. Réglez aussi une copie hors du serveur (disque externe, autre lieu) : sinon, un vol ou une panne emporte tout.",
+                "Testez une restauration de temps en temps : une sauvegarde jamais testée n'est qu'une promesse.",
             ]),
             ("Quand quelque chose ne va pas", [
-                "Une page d'erreur ? Le détail technique est enregistré dans instance/logs/erreurs.log sur le serveur : transmettez ce fichier à votre support, il contient la date, la page et la cause exacte.",
+                "Une page d'erreur ? « Administration » › « État de l'application » › « Rapport SOS » prépare un rapport sans nom de personne, à envoyer à votre personne référente.",
                 "L'application ne répond plus ? Redémarrez le service Windows « Mon Centre Social » (« AppGestion » sur les installations d'avant l'installateur), ou l'ordinateur. Vos données sont dans PostgreSQL : un redémarrage ne perd rien.",
             ]),
         ],

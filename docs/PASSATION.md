@@ -98,9 +98,9 @@ des données financières et salariales. Elle est le support des
 justifications envoyées aux financeurs (CAF, État, Ville…). Sa perte sans
 sauvegarde serait grave ; sa fuite le serait davantage.
 
-**Volumétrie du code (repère, octobre 2026) :** ~83 000 lignes de Python
-dans `app/` (plus ~36 000 lignes de tests), 284 templates, ~560 routes,
-155 modèles SQLAlchemy, 98 migrations, ~2 020 tests.
+**Volumétrie du code (repère, janvier 2027) :** ~108 000 lignes de Python
+dans `app/` (plus ~61 000 lignes de tests), 398 templates, ~700 routes,
+162 modèles SQLAlchemy, 123 migrations, ~3 900 tests.
 (Ces chiffres se recalculent en une commande — voir §10 — et servent surtout
 à mesurer l'écart quand ce document commence à dater.)
 
@@ -1068,7 +1068,7 @@ fumée navigateur (sinon ils se sautent proprement).
 ### 8.2 Tests
 
 ```bash
-python -m pytest          # ~2 020 tests, base SQLite jetable
+python -m pytest          # ~3 900 tests, base SQLite jetable
 # La même suite sur PostgreSQL (bases de travail créées puis supprimées,
 # la base nommée dans l'URL n'est jamais touchée) :
 TESTS_DATABASE_URL=postgresql+psycopg://user:motdepasse@localhost:5432/erp python -m pytest
@@ -1248,7 +1248,6 @@ Un repreneur honnête doit savoir où sont les faiblesses :
 | Ancienne installation (servisa, avant bascule) | `installation/Installer.ps1`, `deploy/windows/` (service NSSM, tâche de sauvegarde) ; raccourcis `backup_now.bat`, `restore_now.bat` à la racine |
 | Installation sous Linux (services, nginx, sauvegarde) | `docs/GUIDE-LINUX.md`, fichiers dans `deploy/linux/` |
 | Diagnostic avant/après déploiement | `tools/preflight_deploy.py`, `tools/run_reliability_checks.py` ; sur l'installateur, Administration → Santé du système |
-| Migration SQLite → PostgreSQL | `migrate_sqlite_to_postgres.py` |
 | Aide utilisateur | dans l'application : menu Aide, glossaire, guides, parcours par métier |
 | Licence | `LICENSE` (AGPL-3.0) |
 
@@ -1302,7 +1301,7 @@ python -m pytest --collect-only -q -o addopts= | tail -1       # tests
 10. [ ] Noter ici un **contact technique de secours** joignable en cas de
        blocage : `[À COMPLÉTER : nom, structure, téléphone]`. L'application
        est un monolithe Flask/Jinja/PostgreSQL sans build front, avec
-       ~2 000 tests et une CI verte sur SQLite et PostgreSQL : n'importe
+       ~3 900 tests et une CI verte sur SQLite et PostgreSQL : n'importe
        quel développeur Python la reprend en une semaine — encore faut-il
        qu'un nom soit écrit quelque part.
 
@@ -1311,7 +1310,8 @@ python -m pytest --collect-only -q -o addopts= | tail -1       # tests
 *Document créé en juillet 2026, révisé en septembre 2026 (copies hors
 serveur automatisées, chiffres et licence remis à jour) puis en octobre 2026
 (installateur Windows et section « ancienne installation » en attendant la
-bascule de servisa, pilote psycopg 3, CI PostgreSQL 16/18, chiffres). À
+bascule de servisa, pilote psycopg 3, CI PostgreSQL 16/18, chiffres), puis en
+janvier 2027 (guide Linux, ménage du dépôt, chiffres). À
 maintenir à chaque changement d'infrastructure (serveur, sauvegarde,
 tunnel) : un document de passation périmé est plus dangereux que pas de
 document du tout, parce qu'on lui fait confiance.*

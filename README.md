@@ -16,8 +16,8 @@ icône de notification assurent le fonctionnement en arrière-plan.
 Voir [le guide Windows](docs/GUIDE-WINDOWS.md),
 [le rapport de sécurité](docs/SECURITE-DISTRIBUTION-WINDOWS.md) et
 [la construction reproductible](desktop/README.md).
-La configuration manuelle décrite ci-dessous reste disponible pour les autres
-environnements. Les anciens scripts PowerShell ne sont plus la méthode de distribution.
+Sur un serveur Linux : [`docs/GUIDE-LINUX.md`](docs/GUIDE-LINUX.md). L'installation
+locale décrite plus bas sert au développement et aux essais.
 
 Application web de gestion interne pour structure associative, sociale ou centre social. Elle centralise le suivi des publics, des activités, des présences, des projets, des subventions, des dépenses, des bilans, de l'insertion, de la pédagogie, de l'inventaire et des indicateurs d'impact.
 
@@ -55,7 +55,8 @@ L'objectif principal est de relier le travail de terrain aux obligations de pilo
 ### Accueil et navigation
 
 - Tableau de bord avec indicateurs, alertes et actions rapides.
-- Mode d'interface simple ou expert.
+- Menus courts selon le métier ; mode expert et « Toutes les pages » à la demande.
+- Aide intégrée, guides et fiche réflexe imprimable ; confort de lecture (contraste, mode sombre, police adaptée).
 - Navigation filtrée selon les droits de l'utilisateur.
 - Support des modes desktop, mobile, tablette et kiosk.
 - Personnalisation des raccourcis et widgets du tableau de bord.
@@ -131,6 +132,13 @@ Voir [`docs/inscriptions-annuelles.md`](docs/inscriptions-annuelles.md).
 - Coffre-fort de documents (fiches de paie, contrats) à liste d'accès stricte.
 - Fiches salariés reliées aux comptes de connexion, automatiquement quand le nom est sans ambiguïté.
 - Détails : [`docs/ESPACE-SALARIE.md`](docs/ESPACE-SALARIE.md).
+
+### Salles, partenaires et questionnaires
+
+- Réservation de salles, contrats et factures de location.
+- Annuaire des partenaires et orientations des habitants.
+- Questionnaires et sondages.
+- Veille des financements.
 
 ### Administration
 
@@ -460,7 +468,7 @@ python tools/create_test_users.py
 ### Importer un référentiel de compétences depuis CSV
 
 ```bash
-python tools/import_skills_csv.py <chemin-du-fichier.csv>
+python tools/import_skills_csv.py --framework DIGCOMP_2_2 --name DigComp --version 2.2 --csv data/skills_template.csv
 ```
 
 ### Sauvegarder l'instance
@@ -727,7 +735,11 @@ Les rôles principaux sont :
 - `admin_tech` : administration technique, utilisateurs, RBAC, contrôle ;
 - `direction` : accès global ;
 - `finance` : accès global orienté pilotage ;
-- `responsable_secteur` : accès métier large, généralement borné au secteur.
+- `responsable_secteur` : accès métier large, généralement borné au secteur ;
+- `animateur` : ses ateliers, ses présences et les publics de son secteur ;
+- `accueil` : inscriptions, caisse et publics de toute la structure.
+
+La liste complète est dans `app/rbac.py` (`ROLE_TEMPLATES`).
 
 Les permissions sont initialisées automatiquement par le bootstrap RBAC.
 
@@ -751,6 +763,15 @@ app/
   pedagogie/                  # logique pédagogique
   previsionnel/               # budget prévisionnel et référentiels
   salaries/                   # espace salarié : heures sup, récupérations, frais km, coffre RH
+  kiosk/                      # émargement sur tablette, seule façade publique
+  nouvelle_interface/         # interface actuelle : menus par métier, pages refaites
+  main/                       # accueil, agenda, adhésions et caisse, coûts, justification
+  salles/, partenaires/, quartiers/, questionnaires/, transitions/, veille_financements/
+  inventaire/, inventaire_materiel/
+  aide/                       # contenu de l'aide intégrée
+  pwa/                        # application installable sur téléphone et tablette
+  setup/                      # assistant de premier démarrage
+  models.py, rbac.py          # tables de la base ; rôles et permissions
   templates/                  # templates Jinja
   services/                   # services métier partagés
   utils/                      # helpers partagés
@@ -761,8 +782,9 @@ docs/
   PASSATION.md                # reprise / passation, procédures d'urgence
   GUIDE-WINDOWS.md            # installation, reprise, sauvegarde avec l'installateur
   GUIDE-LINUX.md              # installation, sauvegarde, mise à jour sous Linux
-  navigation/                 # notes UX/navigation/responsive
-  pedagogie/                  # notes pédagogie
+  AUDIT-SUIVI.md              # points d'audit réglés et points encore ouverts
+
+deploy/linux/                 # fichiers du guide Linux : réglages, services, nginx
 
 migrations/
   versions/                   # migrations Alembic
@@ -775,7 +797,10 @@ tools/
   preflight_deploy.py         # diagnostic avant déploiement
   backup_instance.py          # sauvegarde base + uploads
   restore_instance.py         # restauration base + uploads
+  verify_backup.py            # contrôle d'une sauvegarde, sans rien restaurer
   run_reliability_checks.py   # smoke checks de fiabilité
+  smoke_crawl_buttons.py      # ouvre les pages à la suite et signale les liens cassés
+  sync_portail.py, sync_geocodage.py, publish_programme.py   # tâches planifiables
 
 config.py                     # configuration applicative
 run_waitress.py               # démarrage Waitress
