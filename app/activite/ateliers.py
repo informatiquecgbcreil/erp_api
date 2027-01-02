@@ -633,8 +633,17 @@ def sessions_actions(atelier_id: int):
         return reponse
 
     if action == "export_csat_participants":
-        # Personnes venues aux séances cochées, au format « Participants » CSAT.
-        return redirect(url_for("participants.export_csat_csv", session_id=[s.id for s in seances]))
+        # Personnes venues aux séances cochées et jamais envoyées, au format
+        # « Participants » CSAT ; elles sont marquées envoyées.
+        from app.participants.routes import _csat_sans_filtre, reponse_csv_csat
+
+        require_perm("participants:view")(lambda: None)()
+        reponse = reponse_csv_csat(_csat_sans_filtre(seances=[s.id for s in seances], nouveaux=True), marquer=True)
+        if reponse is None:
+            flash("Personne à envoyer : les participants de ces séances sont déjà partis à CSAT, "
+                  "ou personne n'y est venu.", "info")
+            return redirect(retour)
+        return reponse
 
     if action in {"annuler", "retablir"}:
         require_perm("ateliers:edit")(lambda: None)()

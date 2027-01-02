@@ -286,6 +286,16 @@ AIDE_NOUVELLE = {
         ],
         "astuce": "Vous ne voyez que les bilans que vos droits vous permettent d'ouvrir. Rien n'empêche d'envoyer un bilan incomplet : l'écran prévient, il ne bloque pas. Les chiffres sont ceux des documents eux-mêmes.",
     },
+    "csat": {
+        "titre": "Envoyer à CSAT",
+        "resume": "Préparer les fichiers à déposer sur le portail CSAT (Centres Sociaux Acteurs des Transitions), sans envoyer deux fois la même personne.",
+        "etapes": [
+            "La première fois, si des personnes sont déjà dans CSAT, faites-les reconnaître : « Des personnes sont déjà dans CSAT ? ».",
+            "Choisissez la période, et les ateliers si tous ne sont pas concernés. Touchez « Télécharger le fichier », puis importez-le dans CSAT.",
+            "Pour les séances, il y a un fichier par atelier.",
+        ],
+        "astuce": "L'application ne se connecte pas à CSAT : elle note ce que vous avez téléchargé, pas ce que vous y avez importé. Si l'import échoue là-bas, « L'import a échoué dans CSAT ? » redonne tout le monde. Seules les personnes venues sont envoyées, avec leur nom, ville, genre et date de naissance.",
+    },
     "guide": {
         "titre": "Commencez par ici",
         "resume": "Les premiers pas, l'un après l'autre. Le bandeau jaune montre toujours le prochain.",
@@ -2398,7 +2408,9 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Choisissez une période et, si besoin, les ateliers concernés, puis affichez les séances. Sans atelier choisi, ils sont tous pris.",
             "Gardez cochées les séances à prendre en compte (500 au maximum).",
-            "Décidez si vous ajoutez les personnes excusées, puis téléchargez le fichier.",
+            "Téléchargez le fichier : les personnes qu'il contient sont notées « envoyées » et ne repartiront plus, pour ne pas créer de doublons dans CSAT.",
+            "La première fois, marquez les personnes déjà saisies dans CSAT : là-bas, page Participants, « Exporter CSV » ; ici, « Marquer les personnes déjà dans CSAT ».",
+            "L'import a échoué dans CSAT ? Décochez « Seulement les personnes jamais envoyées » et téléchargez de nouveau.",
         ],
         "astuce": "Le fichier contient des noms et des dates de naissance : importez-le dans le portail, puis supprimez-le de votre ordinateur.",
     },

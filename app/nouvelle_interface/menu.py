@@ -142,6 +142,8 @@ THEMES: list[tuple[str, str, list[Page]]] = [
         Page("Préparer un bilan", "main.hub_bilans", BILANS, "caf senacs rapport financeur ca"),
         Page("Documents prêts", "main.documents_exports", DOCUMENTS, "export excel word pdf télécharger"),
         Page("Bilans complets", "bilans.bilans_lourds", ("bilans:view",), "rapport annuel"),
+        Page("Envoyer à CSAT", "participants.export_csat", ("participants:view",),
+             "csat portail transitions importer exporter participants séances fichier csv"),
         Page("Questionnaires", "questionnaires.index", ("questionnaires:view",), "sondage enquête satisfaction"),
         Page("Transitions", "transitions.dashboard", ("transitions:view",), "écologie défi développement durable"),
     ]),

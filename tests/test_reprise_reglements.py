@@ -35,11 +35,14 @@ def _migration(nom):
 
 
 def _personne(db, **extra):
+    """Insertion par la table, sans les colonnes ajoutées depuis : ces tests
+    l'emploient aussi sur une base ramenée à un ancien schéma. Seul
+    l'identifiant est utilisé."""
+    from types import SimpleNamespace
     from app.models import Participant
-    p = Participant(nom=f"Regl{uuid.uuid4().hex[:8]}", prenom="Test", created_secteur="Familles", **extra)
-    db.session.add(p)
-    db.session.flush()
-    return p
+    resultat = db.session.execute(Participant.__table__.insert().values(
+        nom=f"Regl{uuid.uuid4().hex[:8]}", prenom="Test", created_secteur="Familles", **extra))
+    return SimpleNamespace(id=resultat.inserted_primary_key[0])
 
 
 def _cotisation(db, *, participant=None, foyer_id=None, type_cotisation="participation", du=60.0, annee=ANNEE):

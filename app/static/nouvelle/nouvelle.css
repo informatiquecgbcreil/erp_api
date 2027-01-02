@@ -1309,3 +1309,7 @@ html[data-interface="nouvelle"] .ni-dehors__disque:has([value="inconnu"]:checked
   html[data-interface="nouvelle"] .ni-page .ni-dehors__etapes{ grid-template-columns:repeat(2,minmax(0,1fr)); }
   html[data-interface="nouvelle"] .ni-dehors__gestes > li{ gap:14px; }
 }
+/* Envoyer à CSAT */
+html[data-interface="nouvelle"] .ni-csat__ateliers{ border:0; margin:0 0 16px; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:4px 24px; }
+html[data-interface="nouvelle"] .ni-csat__ateliers legend{ padding:0 0 8px; font-size:17px; }
+html[data-interface="nouvelle"] .ni-page.ni-csat .ni-suite form{ margin:0; }

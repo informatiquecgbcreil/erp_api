@@ -40,6 +40,22 @@ def test_export_participants_csat_format(app, admin_client):
     assert rows[f"Sansdate{tag}"] == [f"Sansdate{tag}", "Nul", "", "N", ""]
 
 
+def test_export_participants_csat_genre_enregistre_par_l_application(app, admin_client):
+    """La base contient F et H, pas « Femme » et « Homme » : tout le monde
+    partait en « N » (ni homme ni femme)."""
+    from app.extensions import db
+    from app.models import Participant
+
+    tag = uuid.uuid4().hex[:6]
+    attendus = {"F": "F", "H": "M", "A": "N", "N": "N"}
+    with app.app_context():
+        db.session.add_all([Participant(nom=f"Genre{code}{tag}", prenom="Test", genre=code) for code in attendus])
+        db.session.commit()
+    corps = admin_client.get("/participants/export-csat.csv").data.decode("utf-8-sig")
+    lus = {l.split(";")[0]: l.split(";")[3] for l in corps.splitlines()[1:]}
+    assert {code: lus[f"Genre{code}{tag}"] for code in attendus} == attendus
+
+
 def test_export_participants_csat_exclut_anonymises(app, admin_client):
     from app.extensions import db
     from app.models import Participant
