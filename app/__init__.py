@@ -525,6 +525,13 @@ def create_app():
         if request.endpoint == "media_file":
             response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
             response.headers["Cache-Control"] = "private, no-store"
+        # Vu par une personne connectée : souvent des noms, des dossiers, des
+        # montants. Sans cela, le navigateur en garde une copie sur le disque,
+        # lisible sur un portable volé, et « Retour » la remontre après la
+        # déconnexion. Les fichiers de présentation (CSS, polices) restent gardés.
+        elif (request.blueprint != "pwa" and not (request.endpoint or "").endswith("static")
+              and "_user_id" in session and "no-store" not in response.headers.get("Cache-Control", "")):
+            response.headers["Cache-Control"] = "private, no-store"
         return response
 
     # Seules routes autorisées à renvoyer le navigateur vers un autre site.
