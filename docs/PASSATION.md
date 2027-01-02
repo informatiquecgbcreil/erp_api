@@ -975,6 +975,21 @@ par `tests/test_mineurs.py` :
 - L'accord signé écrit aussi `participant.droit_image_statut`, que lisent
   l'appel et les listes : une seule réponse partout.
 
+### 7.17 Rien ne reste sur le disque des ordinateurs
+
+Tout ce qui est vu par une personne connectée part avec `Cache-Control:
+private, no-store` (`_response_security`, `app/__init__.py`) : un portable volé
+ne garde pas les fiches consultées, et « Retour » ne remontre rien après la
+déconnexion. Seuls les fichiers de présentation (CSS, polices, scripts) restent
+gardés. Ne jamais écrire un nom, un numéro ou un brouillon dans `localStorage`
+ou `sessionStorage`. En contrepartie, « Retour » ne rend plus une saisie en
+cours : `app/static/js/saisie-en-cours.js` demande donc confirmation avant de
+quitter par un lien une page en cours de remplissage. Un formulaire qui
+s'enregistre tout seul porte `data-saisie-libre`.
+
+Les fichiers téléchargés (Excel, Word, PDF) restent, eux, dans le dossier
+Téléchargements : seul le chiffrement du disque (BitLocker) les protège.
+
 ## 8. Développer et mettre à jour
 
 ### 8.1 Poste de développement
