@@ -804,6 +804,11 @@ def _csat_sans_filtre(**valeurs) -> dict:
             "excuses": False, "nouveaux": False, **valeurs}
 
 
+def _csat_page(**filtres) -> str:
+    """L'adresse de l'écran d'où l'on vient, simple ou complet."""
+    return url_for("participants.export_csat", vue="complete" if request.values.get("vue") == "complete" else None, **filtres)
+
+
 def _csat_filtre_activite(f: dict) -> bool:
     return bool(f["du"] or f["au"] or f["ateliers"] or f["seances"])
 
@@ -915,6 +920,9 @@ def _page_export_csat(f: dict, rapprochement: dict | None = None):
 
     if not current_user.has_perm("participants:view_all") and not _current_secteur():
         abort(403)
+    from app.nouvelle_interface import csat as simple
+    if simple.demandee():
+        return simple.montrer(f, rapprochement)
     ateliers_q = AtelierActivite.query.filter(AtelierActivite.is_deleted.is_(False))
     if not current_user.has_perm("participants:view_all"):
         ateliers_q = ateliers_q.filter(AtelierActivite.secteur == _current_secteur())
@@ -961,9 +969,8 @@ def export_csat_csv():
     retient l'envoi ; une lecture (GET) ne modifie rien.
     """
     f = _csat_filtres()
-    retour = url_for("participants.export_csat", du=f["du"], au=f["au"], secteur=f["secteur"] or None,
-                     atelier_id=f["ateliers"], excuses="1" if f["excuses"] else None,
-                     filtre="1", nouveaux="1" if f["nouveaux"] else None)
+    retour = _csat_page(du=f["du"], au=f["au"], secteur=f["secteur"] or None, atelier_id=f["ateliers"],
+                        excuses="1" if f["excuses"] else None, filtre="1", nouveaux="1" if f["nouveaux"] else None)
     if request.values.get("choix_seances") == "1" and not f["seances"]:
         flash("Cochez au moins une séance à exporter.", "warning")
         return redirect(retour)
@@ -986,7 +993,7 @@ def _reprendre_depuis_csat():
     fichier = request.files.get("fichier")
     if not fichier or not fichier.filename:
         flash("Choisissez le fichier CSV exporté depuis CSAT.", "warning")
-        return redirect(url_for("participants.export_csat"))
+        return redirect(_csat_page())
     contenu = fichier.read(TAILLE_MAX + 1)
     try:
         if len(contenu) > TAILLE_MAX:
@@ -994,7 +1001,7 @@ def _reprendre_depuis_csat():
         resultat = rapprocher(contenu, _csat_participants(_csat_sans_filtre()).all())
     except ValueError as exc:
         flash(f"Fichier non reconnu : {exc}", "danger")
-        return redirect(url_for("participants.export_csat"))
+        return redirect(_csat_page())
     db.session.commit()
     journaliser("participants.export_csat_rapprochement", cible="participants", details={
         k: (len(v) if isinstance(v, list) else v) for k, v in resultat.items()})

@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% import "nouvelle/_finances.html" as f with context %}
+{% block title %}Envoyer à CSAT{% endblock %}
+{% macro s(n, mot) %}{{ n }} {{ mot }}{{ 's' if n > 1 }}{% endmacro %}
+{% macro filtre() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if page.du %}<input type="hidden" name="du" value="{{ page.du.isoformat() }}">{% endif %}{% if page.au %}<input type="hidden" name="au" value="{{ page.au.isoformat() }}">{% endif %}{% for a in page.choisis %}<input type="hidden" name="atelier_id" value="{{ a }}">{% endfor %}{% endmacro %}
+{% block body %}
+<div class="ni-page ni-csat">
+  <header class="ni-bloc"><h1>Envoyer à CSAT</h1>
+    <p class="ni-sous-titre">L'application prépare les fichiers, vous les déposez sur le portail.</p>
+    <nav class="ni-periodes" aria-label="Période"><ul>{% for p in page.periodes %}<li><a href="{{ p.lien }}"{% if p.ici %} aria-current="true"{% endif %}>{{ p.nom }}</a></li>{% endfor %}</ul></nav>
+    {% if page.ateliers %}<details class="ni-creer"><summary>{{ page.dit_ateliers }}&nbsp;: changer</summary>
+      <form method="get" action="{{ url_for('participants.export_csat') }}">
+        {% if page.du %}<input type="hidden" name="du" value="{{ page.du.isoformat() }}">{% endif %}{% if page.au %}<input type="hidden" name="au" value="{{ page.au.isoformat() }}">{% endif %}
+        <fieldset class="ni-csat__ateliers"><legend>Seulement ces ateliers (rien de coché&nbsp;: tous)</legend>
+          {% for a in page.ateliers %}<label class="ni-cocher"><input type="checkbox" name="atelier_id" value="{{ a.id }}"{% if a.ici %} checked{% endif %}><span>{{ a.nom }}<small class="ni-discret"> {{ a.secteur }}</small></span></label>{% endfor %}</fieldset>
+        <div class="ni-gestes"><button class="ni-bouton" type="submit">Montrer</button></div></form></details>{% endif %}
+  </header>
+
+  {% if page.rapprochement %}{% set r = page.rapprochement %}
+  <section class="ni-bloc" aria-labelledby="ni-retrouves" data-csat-rapprochement><h2 id="ni-retrouves">{{ s(r.marquees + r.deja, 'personne') }} de CSAT retrouvée{{ 's' if r.marquees + r.deja > 1 }} ici</h2>
+    <p>{{ s(r.lignes, 'ligne') }} dans le fichier. Les personnes retrouvées ne repartiront plus.</p>
+    {% if r.ambigues %}<details class="ni-creer" open><summary>{{ s(r.ambigues | length, 'nom') }} à vérifier&nbsp;: plusieurs fiches le portent</summary><p>Rien n'a été noté pour {{ 'eux' if r.ambigues | length > 1 else 'lui' }}. Ajoutez les dates de naissance, ou réunissez les fiches en double, puis recommencez.</p><ul>{% for n in r.ambigues %}<li>{{ n }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if r.introuvables %}<details class="ni-creer"><summary>{{ s(r.introuvables | length, 'personne') }} de CSAT sans fiche ici</summary><p>Ou écrite{{ 's' if r.introuvables | length > 1 }} autrement&nbsp;: nom, prénom ou date de naissance.</p><ul>{% for n in r.introuvables %}<li>{{ n }}</li>{% endfor %}</ul></details>{% endif %}
+  </section>{% endif %}
+
+  <section class="ni-suite ni-suite--ligne" aria-labelledby="ni-envoyer"><div><h2 id="ni-envoyer">{% if page.nb %}{{ s(page.nb, 'personne') }} à envoyer{% elif page.deja %}Tout le monde est déjà parti{% else %}Personne à envoyer{% endif %}</h2>
+    <p>{% if page.nb %}Venue{{ 's' if page.nb > 1 }} {{ page.quand }}, jamais envoyée{{ 's' if page.nb > 1 }}.{% if page.sans_naissance %} {{ page.sans_naissance }} sans date de naissance.{% endif %}{% elif page.deja %}{{ s(page.deja, 'personne') }} venue{{ 's' if page.deja > 1 }} {{ page.quand }}, toutes envoyées.{% else %}Aucune présence notée sur cette période.{% endif %}</p></div>
+    {% if page.nb %}<form method="post" action="{{ url_for('participants.export_csat_csv') }}">{{ filtre() }}<input type="hidden" name="nouveaux" value="1">
+      <button class="ni-bouton ni-bouton--fort" type="submit" data-telechargement>Télécharger le fichier</button></form>{% endif %}</section>
+
+  <div class="ni-deux">
+    <section class="ni-bloc" aria-labelledby="ni-ensuite"><h2 id="ni-ensuite">Les personnes</h2>
+      <p>Dans CSAT, ouvrez <strong>Participants</strong>, puis <strong>Importer CSV</strong>. Une personne téléchargée est notée «&nbsp;envoyée&nbsp;»&nbsp;: elle ne repartira plus, pour ne pas s'y trouver deux fois.</p>
+      {% if page.noms %}<details class="ni-creer"><summary>Voir qui sera envoyé</summary><ul class="ni-liste">{% for p in page.noms %}<li><div><strong>{{ p.nom }}</strong>{% if not p.naissance %}<br>Sans date de naissance{% endif %}</div><a class="ni-lien" href="{{ p.fiche }}">Ouvrir la fiche<span class="sr-only"> : {{ p.nom }}</span></a></li>{% endfor %}</ul>{% if page.encore %}<p>Et {{ page.encore }} de plus dans le fichier.</p>{% endif %}</details>{% endif %}
+      {% if page.deja %}<details class="ni-creer"><summary>L'import a échoué dans CSAT&nbsp;?</summary><p>Reprenez tout le monde sur cette période, y compris les {{ page.deja }} déjà envoyée{{ 's' if page.deja > 1 }}. <strong>Seulement si elles n'y sont pas</strong>&nbsp;: sinon, elles risquent d'y être en double.</p>
+        <form method="post" action="{{ url_for('participants.export_csat_csv') }}">{{ filtre() }}<input type="hidden" name="nouveaux" value="0"><button class="ni-bouton" type="submit" data-telechargement>Télécharger les {{ page.nb + page.deja }}</button></form></details>{% endif %}
+      <details class="ni-creer"{% if not page.connues %} open{% endif %}><summary>Des personnes sont déjà dans CSAT&nbsp;?</summary>
+        <p>Faites-les reconnaître avant le premier envoi. Dans CSAT, page Participants, touchez <strong>Exporter CSV</strong>, puis donnez ce fichier ici. Il n'est pas conservé.</p>
+        <form method="post" enctype="multipart/form-data" action="{{ url_for('participants.export_csat') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="ni-champs"><label>Le fichier de CSAT<input class="ni-fichier" type="file" name="fichier" accept=".csv,text/csv" required></label></div>
+          <div class="ni-gestes"><button class="ni-bouton" type="submit" data-pending-text="Lecture…">Reconnaître ces personnes</button></div></form></details>
+    </section>
+    {% if page.seances is not none %}<section class="ni-bloc" aria-labelledby="ni-seances"><h2 id="ni-seances">Les séances</h2>
+      {% if page.seances %}<p>Un fichier par atelier. Dans CSAT, ouvrez l'atelier, puis <strong>Importer des sessions</strong>.</p>
+      <ul class="ni-liste">{% for a in page.seances %}<li><div><strong>{{ a.nom }}</strong><br>{{ a.nb }} nouvelle{{ 's' if a.nb > 1 }} séance{{ 's' if a.nb > 1 }}</div>
+        <form method="post" action="{{ url_for('activite.sessions_actions', atelier_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="export_csat_sessions"><input type="hidden" name="retour" value="{{ page.ici }}">{% for n in a.seances %}<input type="hidden" name="sid" value="{{ n }}">{% endfor %}<button class="ni-bouton" type="submit" data-telechargement>Télécharger<span class="sr-only"> : {{ a.nom }}</span></button></form></li>{% endfor %}</ul>
+      {% else %}<p>Rien de nouveau&nbsp;: toutes les séances {{ page.quand }} sont déjà parties, ou il n'y en a pas eu.</p>{% endif %}</section>{% endif %}
+  </div>
+  {{ f.pied([("Choisir séance par séance", page.complet)]) }}
+</div>
+{% endblock %}

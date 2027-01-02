@@ -34,7 +34,7 @@
   {% endif %}
 
   <form method="get" action="{{ url_for('participants.export_csat') }}" class="card stack" id="csat-filtres">
-    <input type="hidden" name="filtre" value="1">
+    <input type="hidden" name="filtre" value="1">{% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
     <h2 style="margin:0;">1. Période et ateliers</h2>
     <div class="row" style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;">
       <label>Du<br><input class="in" type="date" name="du" value="{{ f.du.isoformat() if f.du else '' }}"></label>
@@ -68,7 +68,7 @@
 
   {% if f.du or f.au or f.ateliers %}
   <form method="post" action="{{ url_for('participants.export_csat_csv') }}" class="card stack" id="csat-export">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
     <input type="hidden" name="nouveaux" value="{{ '1' if f.nouveaux else '0' }}">
     <h2 style="margin:0;">2. Séances à inclure ({{ seances|length }}{% if seances|length == 500 %}, limitées aux 500 premières{% endif %})</h2>
     {% if f.du %}<input type="hidden" name="du" value="{{ f.du.isoformat() }}">{% endif %}
@@ -110,7 +110,7 @@
       repartiront plus. Le fichier n'est pas conservé.</p>
     <form method="post" action="{{ url_for('participants.export_csat') }}" enctype="multipart/form-data"
           style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
       <input class="in" type="file" name="fichier" accept=".csv,text/csv" required>
       <button class="btn" type="submit">Marquer les personnes déjà dans CSAT</button>
     </form>
@@ -120,7 +120,7 @@
     <summary>Exporter tout l'annuaire, sans filtre de séance</summary>
     <p class="muted">Toutes les fiches de votre périmètre, qu'elles soient venues ou non.</p>
     <form method="post" action="{{ url_for('participants.export_csat_csv') }}" style="display:flex; gap:8px; flex-wrap:wrap;">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if NI %}<input type="hidden" name="vue" value="complete">{% endif %}
       <button class="btn" type="submit" data-telechargement name="nouveaux" value="1">⬇ Tout l'annuaire, jamais envoyées</button>
       <button class="btn" type="submit" data-telechargement name="nouveaux" value="0"
               onclick="return confirm('Renvoyer aussi les personnes déjà envoyées ? CSAT risque de les créer en double.');">⬇ Tout l'annuaire, même déjà envoyées</button>

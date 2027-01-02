@@ -28,6 +28,7 @@ Tout ce qui la concerne vit ici, dans ``app/templates/nouvelle`` et dans
 - ``equipe`` : répondre aux demandes de l'équipe, en signant une fois ;
 - ``partenaires`` : qui peut aider, et les suites à donner ;
 - ``benevoles`` : les heures de tout un groupe ;
+- ``csat`` : les personnes et les séances à déposer sur le portail CSAT ;
 - ``bilans`` : pour qui, ce qui manque, les documents ;
 - ``reglages`` : l'administration en sept écrans (comptes, droits, le centre,
   sauvegardes, messages, historique) ;

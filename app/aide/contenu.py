@@ -286,6 +286,16 @@ AIDE_NOUVELLE = {
         ],
         "astuce": "Vous ne voyez que les bilans que vos droits vous permettent d'ouvrir. Rien n'empêche d'envoyer un bilan incomplet : l'écran prévient, il ne bloque pas. Les chiffres sont ceux des documents eux-mêmes.",
     },
+    "csat": {
+        "titre": "Envoyer à CSAT",
+        "resume": "Préparer les fichiers à déposer sur le portail CSAT (Centres Sociaux Acteurs des Transitions), sans envoyer deux fois la même personne.",
+        "etapes": [
+            "La première fois, si des personnes sont déjà dans CSAT, faites-les reconnaître : « Des personnes sont déjà dans CSAT ? ».",
+            "Choisissez la période, et les ateliers si tous ne sont pas concernés. Touchez « Télécharger le fichier », puis importez-le dans CSAT.",
+            "Pour les séances, il y a un fichier par atelier.",
+        ],
+        "astuce": "L'application ne se connecte pas à CSAT : elle note ce que vous avez téléchargé, pas ce que vous y avez importé. Si l'import échoue là-bas, « L'import a échoué dans CSAT ? » redonne tout le monde. Seules les personnes venues sont envoyées, avec leur nom, ville, genre et date de naissance.",
+    },
     "guide": {
         "titre": "Commencez par ici",
         "resume": "Les premiers pas, l'un après l'autre. Le bandeau jaune montre toujours le prochain.",
