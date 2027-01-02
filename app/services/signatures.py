@@ -31,11 +31,15 @@ def save_signature(data, directory, prefix, *, vide_autorise=False):
     try:
         binary = base64.b64decode(data.split(",", 1)[1], validate=True)
         from PIL import Image
-        with Image.open(BytesIO(binary)) as picture:
+        # Seul le lecteur PNG est essayé : sans cela, Pillow passerait le fichier
+        # à tous ses lecteurs (TIFF, BMP…), où se trouvent la plupart de ses
+        # failles, avant que nous regardions le format. Le kiosque est ouvert
+        # aux visiteurs.
+        with Image.open(BytesIO(binary), formats=("PNG",)) as picture:
             if picture.format != "PNG" or not (1 <= picture.width <= 2048 and 1 <= picture.height <= 1024):
                 raise ValueError()
             picture.verify()
-        with Image.open(BytesIO(binary)) as picture:  # verify() rend l'image inutilisable
+        with Image.open(BytesIO(binary), formats=("PNG",)) as picture:  # verify() rend l'image inutilisable
             vierge = _sans_encre(picture)
     except Exception:
         raise ValueError("Signature invalide. Effacez-la et signez à nouveau.") from None

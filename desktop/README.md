@@ -1,7 +1,7 @@
 # Construire la distribution Windows
 
 Depuis Windows x64 et Python 3.13 x64, installer les dépendances de construction
-dans un environnement isolé (Pillow 12.3.0 pour l'icône) puis exécuter :
+dans un environnement isolé (Pillow 13.0.0 pour l'icône) puis exécuter :
 
 ```text
 python desktop/build.py --work C:/build/mcs-01 --output C:/livraison --iscc "C:/Inno Setup 6/ISCC.exe"
@@ -38,6 +38,7 @@ Les dépendances JavaScript sont hébergées dans `app/static/vendor`. Le fichie
 ```text
 python -m pytest
 python -m pip_audit --require-hashes -r desktop/requirements-windows.lock
+python tools/veille_failles.py
 MonCentreSocial.exe --self-test
 ```
 

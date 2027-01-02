@@ -1,0 +1,57 @@
+name: Veille des failles
+
+# Chaque lundi matin : les composants livrés par l'installateur ont-ils une
+# faille connue ? Si oui, un ticket s'ouvre (un seul, mis à jour ensuite) ; il
+# se ferme tout seul une fois les composants à jour sur main. GitHub suspend
+# les tâches programmées d'un dépôt public sans activité depuis 60 jours : les
+# réactiver depuis l'onglet « Actions ».
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: veille-failles
+
+jobs:
+  veille:
+    name: Composants livrés
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Chercher les failles connues
+        id: veille
+        run: |
+          code=0
+          python tools/veille_failles.py --rapport rapport.md || code=$?
+          # 2 : une source ne répond pas. On échoue, sans toucher au ticket.
+          if [ "$code" -gt 1 ]; then exit "$code"; fi
+          cat rapport.md >> "$GITHUB_STEP_SUMMARY"
+          echo "failles=$code" >> "$GITHUB_OUTPUT"
+      - name: Ouvrir, mettre à jour ou fermer le ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILLES: ${{ steps.veille.outputs.failles }}
+          TITRE: Composants à mettre à jour (veille des failles)
+        run: |
+          numero=$(gh issue list --state open --author 'app/github-actions' --limit 100 --json number,title \
+            --jq 'map(select(.title == env.TITRE))[0].number // empty')
+          if [ "$FAILLES" = "1" ]; then
+            if [ -z "$numero" ]; then
+              gh issue create --title "$TITRE" --body-file rapport.md
+            elif [ "$(gh issue view "$numero" --json body --jq .body | tr -d '\r')" != "$(cat rapport.md)" ]; then
+              gh issue edit "$numero" --body-file rapport.md
+              gh issue comment "$numero" --body "La liste a changé : voir le ticket ci-dessus."
+            fi
+          elif [ -n "$numero" ]; then
+            gh issue close "$numero" --comment "Tous les composants livrés sont à jour."
+          fi

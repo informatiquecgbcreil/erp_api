@@ -36,7 +36,7 @@ jobs:
       - name: Préparer les outils de construction
         shell: pwsh
         run: |
-          python -m pip install Pillow==12.3.0
+          python -m pip install Pillow==13.0.0
           Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe -OutFile "$env:RUNNER_TEMP/inno.exe"
           if ((Get-FileHash "$env:RUNNER_TEMP/inno.exe").Hash -ne '9C73C3BAE7ED48D44112A0F48E66742C00090BDB5BEF71D9D3C056C66E97B732') { throw 'Empreinte Inno Setup invalide' }
           $setup = Start-Process "$env:RUNNER_TEMP/inno.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=$env:RUNNER_TEMP/inno" -WindowStyle Hidden -Wait -PassThru
