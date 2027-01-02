@@ -1,0 +1,14 @@
+[Unit]
+Description=Mon Centre Social : sauvegarde quotidienne
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=appgestion
+Group=appgestion
+WorkingDirectory=/opt/app-gestion
+# Échoue (et se voit dans « systemctl --failed ») si la sauvegarde ou sa copie
+# hors serveur n'aboutit pas.
+ExecStart=/opt/app-gestion/.venv/bin/python tools/backup_instance.py
+# Une sauvegarde contient toutes les fiches : lisible par l'application seule.
+UMask=0077

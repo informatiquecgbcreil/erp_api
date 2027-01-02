@@ -29,10 +29,11 @@ def _charger_dotenv(chemin: str) -> None:
 
 _charger_dotenv(os.path.join(BASE_DIR, ".env"))
 
-# Dossier "data" optionnel (utile si tu pack en exe ou si tu veux stocker ailleurs)
-DEFAULT_DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")  # ex: si ton exe est dans C:\AppGestion\app\
-DATA_DIR = os.environ.get("APP_DATA_DIR", DEFAULT_DATA_DIR)
-os.makedirs(DATA_DIR, exist_ok=True)
+# Dossier des données du centre (registres hors base). Seulement s'il est réglé :
+# un « data » créé d'office à côté du programme ne servait à rien, et empêchait
+# l'application de démarrer sous Linux (/opt appartient à root).
+if os.environ.get("APP_DATA_DIR"):
+    os.makedirs(os.environ["APP_DATA_DIR"], exist_ok=True)
 
 
 class Config:

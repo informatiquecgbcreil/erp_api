@@ -39,6 +39,10 @@ def main() -> int:
     warnings: list[str] = []
     infos: list[str] = []
 
+    # Le code demande 3.12 : dessous, l'application s'arrête sur une erreur de syntaxe.
+    if sys.version_info < (3, 12):
+        errors.append(f"Python {sys.version_info.major}.{sys.version_info.minor} : il faut Python 3.12 ou plus récent.")
+
     erp_env = (os.getenv("ERP_ENV", "development") or "development").strip().lower()
     secret_key = os.getenv("SECRET_KEY", "").strip()
     database_url = (os.getenv("SQLALCHEMY_DATABASE_URI") or os.getenv("DATABASE_URL") or "").strip()
@@ -64,6 +68,14 @@ def main() -> int:
 
     if erp_env == "production" and not public_base_url:
         warnings.append("ERP_PUBLIC_BASE_URL vide (liens email/QR potentiellement incorrects).")
+
+    if erp_env == "production" and public_base_url.startswith("https://") and not os.getenv("ERP_TRUSTED_PROXY", "").strip():
+        warnings.append("ERP_TRUSTED_PROXY vide : derrière nginx, tous les postes paraissent venir de la même adresse, "
+                        "et quelques mots de passe ratés bloquent la connexion de tout le centre.")
+    if erp_env == "production" and not os.getenv("APP_DATA_DIR", "").strip():
+        warnings.append("APP_DATA_DIR vide : les registres des numéros de reçus et des effacements ne sont pas tenus hors de la base.")
+    if erp_env == "production" and not os.getenv("BACKUP_OFFSITE_DIRS", "").strip():
+        warnings.append("BACKUP_OFFSITE_DIRS vide : les sauvegardes restent sur la machine qu'elles protègent.")
 
     try:
         upload_dir.mkdir(parents=True, exist_ok=True)

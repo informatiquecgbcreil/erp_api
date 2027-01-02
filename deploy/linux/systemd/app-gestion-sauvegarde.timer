@@ -1,0 +1,10 @@
+[Unit]
+Description=Mon Centre Social : sauvegarde chaque nuit
+
+[Timer]
+OnCalendar=*-*-* 02:30
+# Serveur éteint la nuit : la sauvegarde se fait au démarrage suivant.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

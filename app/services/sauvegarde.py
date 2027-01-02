@@ -39,7 +39,10 @@ def _sha256(path: Path) -> str:
 
 def dossier_sauvegardes() -> Path:
     """Dossier de stockage des sauvegardes (créé si besoin)."""
-    out_dir = Path(current_app.config.get("BACKUP_DIR") or (Path(current_app.root_path).parent / "backups"))
+    # Depuis ce fichier, et non current_app.root_path : tools/restore_instance.py
+    # monte une application réduite dont la racine est le dossier courant, et
+    # cherchait donc « backups » un cran trop haut.
+    out_dir = Path(current_app.config.get("BACKUP_DIR") or (Path(__file__).resolve().parents[2] / "backups"))
     out_dir.mkdir(parents=True, exist_ok=True)
     return out_dir
 
