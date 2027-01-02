@@ -695,16 +695,6 @@ def _pages_annuaire(total: int) -> dict:
     }
 
 
-def _csat_gender_code(genre: str | None) -> str:
-    """Convertit le genre interne (Homme/Femme/Autre) vers le code attendu par
-    l'import CSV du portail CSAT (M/F/N)."""
-    if genre == "Homme":
-        return "M"
-    if genre == "Femme":
-        return "F"
-    return "N"
-
-
 @bp.route("/export-contacts-emailing.csv")
 @login_required
 @require_perm("participants:view")
@@ -803,7 +793,15 @@ def _csat_filtres() -> dict:
         "ateliers": _csat_entier_liste("atelier_id"),
         "seances": _csat_entier_liste("session_id"),
         "excuses": request.values.get("excuses") == "1",
+        # Par défaut, seulement les personnes jamais envoyées. Une case décochée
+        # n'est pas transmise : « filtre » dit que le formulaire a été soumis.
+        "nouveaux": request.values.get("nouveaux", "0" if request.values.get("filtre") == "1" else "1") == "1",
     }
+
+
+def _csat_sans_filtre(**valeurs) -> dict:
+    return {"du": None, "au": None, "secteur": "", "ateliers": [], "seances": [],
+            "excuses": False, "nouveaux": False, **valeurs}
 
 
 def _csat_filtre_activite(f: dict) -> bool:
@@ -860,20 +858,63 @@ def _csat_participants(f: dict):
             presents = presents.filter(venue_reelle())
         participants_q = participants_q.filter(Participant.id.in_(presents.distinct()))
 
+    if f["nouveaux"]:
+        participants_q = participants_q.filter(Participant.exported_csat_at.is_(None))
     return participants_q.order_by(Participant.nom.asc(), Participant.prenom.asc())
 
 
-@bp.route("/export-csat")
+def reponse_csv_csat(f: dict, *, marquer: bool):
+    """Le fichier CSV des personnes visées, ou None s'il n'y a personne.
+    ``marquer`` retient qu'elles sont parties à CSAT."""
+    from app.services import export_csat as csat
+    from app.services.audit import journaliser
+
+    participants = _csat_participants(f).all()
+    if not participants:
+        return None
+    output = StringIO()
+    writer = csv.writer(output, delimiter=";")
+    writer.writerow(["last_name", "first_name", "location", "gender", "birthdate"])
+    for p in participants:
+        writer.writerow([
+            p.nom,
+            p.prenom,
+            p.ville or "",
+            csat.code_genre(p.genre),
+            p.date_naissance.strftime("%d/%m/%Y") if p.date_naissance else "",
+        ])
+    nombre = len(participants)
+    if marquer:
+        csat.marquer([p.id for p in participants])
+        db.session.commit()
+    journaliser("participants.export_csat", cible="participants", details={
+        "personnes": nombre, "marquees": marquer, "jamais_envoyees": f["nouveaux"],
+        "du": f["du"].isoformat() if f["du"] else None, "au": f["au"].isoformat() if f["au"] else None,
+        "secteur": f["secteur"] or None, "ateliers": f["ateliers"], "seances": f["seances"][:50],
+    })
+    periode = "_".join(d.isoformat() for d in (f["du"], f["au"]) if d)
+    filename = f"participants_csat_{periode + '_' if periode else ''}{date.today().isoformat()}.csv"
+    return Response(output.getvalue().encode("utf-8-sig"), mimetype="text/csv", headers={
+        "Content-Disposition": f"attachment; filename={filename}"
+    })
+
+
+@bp.route("/export-csat", methods=["GET", "POST"])
 @login_required
 @require_perm("participants:view")
 def export_csat():
     """Préparer l'export CSAT : période, secteur, ateliers, puis choix des
     séances (toutes cochées par défaut) et aperçu du nombre de personnes."""
+    if request.method == "POST":
+        return _reprendre_depuis_csat()
+    return _page_export_csat(_csat_filtres())
+
+
+def _page_export_csat(f: dict, rapprochement: dict | None = None):
     from app.services.presences_comptees import date_seance
 
     if not current_user.has_perm("participants:view_all") and not _current_secteur():
         abort(403)
-    f = _csat_filtres()
     ateliers_q = AtelierActivite.query.filter(AtelierActivite.is_deleted.is_(False))
     if not current_user.has_perm("participants:view_all"):
         ateliers_q = ateliers_q.filter(AtelierActivite.secteur == _current_secteur())
@@ -890,15 +931,18 @@ def export_csat():
     noms_ateliers = {a.id: a.nom for a in AtelierActivite.query.filter(
         AtelierActivite.id.in_({s.atelier_id for s in seances})).all()} if seances else {}
     nombre = _csat_participants(f).count() if _csat_filtre_activite(f) else None
+    deja_envoyees = _csat_participants(_csat_sans_filtre()).filter(
+        Participant.exported_csat_at.isnot(None)).count()
     return render_template(
         "participants/export_csat.html", f=f, ateliers=ateliers, seances=seances,
+        deja_envoyees=deja_envoyees, rapprochement=rapprochement,
         noms_ateliers=noms_ateliers, nombre=nombre,
         secteurs=get_secteur_labels() if current_user.has_perm("participants:view_all") else [],
         seances_cochees=set(f["seances"]) if f["seances"] else {s.id for s in seances},
     )
 
 
-@bp.route("/export-csat.csv")
+@bp.route("/export-csat.csv", methods=["GET", "POST"])
 @login_required
 @require_perm("participants:view")
 def export_csat_csv():
@@ -912,39 +956,51 @@ def export_csat_csv():
     Sans filtre : tout l'annuaire du périmètre. Avec période (``du``/``au``),
     atelier(s) (``atelier_id``) ou séance(s) (``session_id``) : les personnes
     venues à ces séances (``excuses=1`` ajoute les absences excusées), chacune
-    une seule fois.
+    une seule fois, et seulement si elles ne sont jamais parties
+    (``nouveaux=0`` pour tout renvoyer). Les écrans téléchargent en POST, qui
+    retient l'envoi ; une lecture (GET) ne modifie rien.
     """
     f = _csat_filtres()
+    retour = url_for("participants.export_csat", du=f["du"], au=f["au"], secteur=f["secteur"] or None,
+                     atelier_id=f["ateliers"], excuses="1" if f["excuses"] else None,
+                     filtre="1", nouveaux="1" if f["nouveaux"] else None)
     if request.values.get("choix_seances") == "1" and not f["seances"]:
         flash("Cochez au moins une séance à exporter.", "warning")
-        return redirect(url_for("participants.export_csat", du=f["du"], au=f["au"], secteur=f["secteur"] or None,
-                                atelier_id=f["ateliers"], excuses="1" if f["excuses"] else None))
-    participants = _csat_participants(f).all()
+        return redirect(retour)
+    reponse = reponse_csv_csat(f, marquer=request.method == "POST")
+    if reponse is None:
+        deja = f["nouveaux"] and _csat_participants(dict(f, nouveaux=False)).first() is not None
+        flash("Personne à envoyer : toutes ces personnes sont déjà parties à CSAT."
+              if deja else "Personne ne correspond à ces critères.", "info")
+        if request.form.get("retour") == "emargement" and len(f["seances"]) == 1:
+            return redirect(url_for("activite.emargement", session_id=f["seances"][0]))
+        return redirect(retour)
+    return reponse
 
-    output = StringIO()
-    writer = csv.writer(output, delimiter=";")
-    writer.writerow(["last_name", "first_name", "location", "gender", "birthdate"])
-    for p in participants:
-        writer.writerow([
-            p.nom,
-            p.prenom,
-            p.ville or "",
-            _csat_gender_code(p.genre),
-            p.date_naissance.strftime("%d/%m/%Y") if p.date_naissance else "",
-        ])
 
+def _reprendre_depuis_csat():
+    """Reprise : marquer les personnes déjà dans CSAT avant ce suivi."""
     from app.services.audit import journaliser
-    journaliser("participants.export_csat", cible="participants", details={
-        "personnes": len(participants),
-        "du": f["du"].isoformat() if f["du"] else None, "au": f["au"].isoformat() if f["au"] else None,
-        "secteur": f["secteur"] or None, "ateliers": f["ateliers"], "seances": f["seances"][:50],
-    })
-    content = output.getvalue().encode("utf-8-sig")
-    periode = "_".join(d.isoformat() for d in (f["du"], f["au"]) if d)
-    filename = f"participants_csat_{periode + '_' if periode else ''}{date.today().isoformat()}.csv"
-    return Response(content, mimetype="text/csv", headers={
-        "Content-Disposition": f"attachment; filename={filename}"
-    })
+    from app.services.export_csat import TAILLE_MAX, rapprocher
+
+    fichier = request.files.get("fichier")
+    if not fichier or not fichier.filename:
+        flash("Choisissez le fichier CSV exporté depuis CSAT.", "warning")
+        return redirect(url_for("participants.export_csat"))
+    contenu = fichier.read(TAILLE_MAX + 1)
+    try:
+        if len(contenu) > TAILLE_MAX:
+            raise ValueError("il dépasse 5 Mo.")
+        resultat = rapprocher(contenu, _csat_participants(_csat_sans_filtre()).all())
+    except ValueError as exc:
+        flash(f"Fichier non reconnu : {exc}", "danger")
+        return redirect(url_for("participants.export_csat"))
+    db.session.commit()
+    journaliser("participants.export_csat_rapprochement", cible="participants", details={
+        k: (len(v) if isinstance(v, list) else v) for k, v in resultat.items()})
+    # Affiché tout de suite : des centaines de noms ne tiennent pas dans le
+    # cookie de session, et n'ont rien à y faire.
+    return _page_export_csat(_csat_sans_filtre(nouveaux=True), resultat)
 
 
 @bp.route("/search")
@@ -2402,6 +2458,8 @@ def _transferer_liens(keep_id, merge_ids):
     _reporter_signatures(keep_id, merge_ids)
     from app.services.mineurs import reunir
     reunir(keep_id, merge_ids)
+    from app.services.export_csat import reunir as reunir_csat
+    reunir_csat(keep_id, merge_ids)
     for table, colonne in _colonnes_vers_participant():
         for autres in _colonnes_uniques_avec(table, colonne):
             deja = {tuple(ligne) for ligne in db.session.execute(

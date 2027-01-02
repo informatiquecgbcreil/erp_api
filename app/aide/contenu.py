@@ -2398,7 +2398,9 @@ AIDE_PAGES: dict[str, dict] = {
         "etapes": [
             "Choisissez une période et, si besoin, les ateliers concernés, puis affichez les séances. Sans atelier choisi, ils sont tous pris.",
             "Gardez cochées les séances à prendre en compte (500 au maximum).",
-            "Décidez si vous ajoutez les personnes excusées, puis téléchargez le fichier.",
+            "Téléchargez le fichier : les personnes qu'il contient sont notées « envoyées » et ne repartiront plus, pour ne pas créer de doublons dans CSAT.",
+            "La première fois, marquez les personnes déjà saisies dans CSAT : là-bas, page Participants, « Exporter CSV » ; ici, « Marquer les personnes déjà dans CSAT ».",
+            "L'import a échoué dans CSAT ? Décochez « Seulement les personnes jamais envoyées » et téléchargez de nouveau.",
         ],
         "astuce": "Le fichier contient des noms et des dates de naissance : importez-le dans le portail, puis supprimez-le de votre ordinateur.",
     },

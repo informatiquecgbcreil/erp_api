@@ -74,6 +74,7 @@ def construire_export_rgpd(participant: Participant) -> Workbook:
         ("Précision géographique", participant.geocode_precision),
         ("Score géographique", participant.geocode_score), ("Géocodage le", participant.geocoded_at),
         ("Code portail", participant.portail_code),
+        ("Nom, ville, genre et naissance transmis au portail CSAT le", participant.exported_csat_at),
         ("Code pseudonyme (exports statistiques)", participant.code_pseudonyme),
         ("Genre", _genre_lisible(participant)),
         ("Adresse", participant.adresse),

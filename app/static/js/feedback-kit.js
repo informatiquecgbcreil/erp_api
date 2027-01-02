@@ -73,9 +73,19 @@
     submit.dataset.originalText = submit.innerHTML;
     submit.classList.add('is-pending');
     submit.disabled = true;
-    const pendingText = submit.getAttribute('data-pending-text') || 'Enregistrement…';
+    const telechargement = submit.hasAttribute('data-telechargement');
+    const pendingText = submit.getAttribute('data-pending-text') || (telechargement ? 'Téléchargement…' : 'Enregistrement…');
     submit.innerHTML = pendingText;
     form.setAttribute('aria-busy', 'true');
+    // Un fichier téléchargé ne change pas de page : sans ceci, le bouton
+    // restait bloqué jusqu'au rechargement.
+    if(telechargement) setTimeout(()=>{
+      submit.innerHTML = submit.dataset.originalText;
+      submit.disabled = false;
+      submit.classList.remove('is-pending');
+      delete submit.dataset.pendingApplied;
+      form.removeAttribute('aria-busy');
+    }, 3000);
   }, true);
 
   function buildErrorSummary(form){
