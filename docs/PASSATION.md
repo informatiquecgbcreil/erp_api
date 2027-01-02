@@ -120,6 +120,14 @@ dans `app/` (plus ~36 000 lignes de tests), 284 templates, ~560 routes,
   (Flask-Migrate), appliquées automatiquement au démarrage
   (`DB_AUTO_UPGRADE_ON_START=1`). La suite de tests tourne sur SQLite en
   local et, en CI, **aussi sur PostgreSQL 16 et 18** (§8.2).
+- **Un seul processus, obligatoirement.** Ne pas lancer l'application avec
+  Gunicorn ou uWSGI à plusieurs « workers », ni deux copies derrière un
+  répartiteur. Les freins contre les essais en boucle (codes du kiosque,
+  recherche de noms, mots de passe : `app/utils/limiteur.py`) et les tâches
+  quotidiennes comptent dans la mémoire du processus : avec quatre, un automate
+  a jusqu'à quatre fois plus d'essais, et une tâche peut partir en double. Pour
+  plus de monde, augmenter `ERP_THREADS` (12 par défaut), sans dépasser 15 : la
+  réserve de connexions à la base n'en compte pas plus.
 - **Serveur d'application : Waitress** (`run_waitress.py`). Deux façons de
   l'exploiter sous Windows :
   - **Installateur Windows (méthode de distribution actuelle)** :
@@ -937,9 +945,9 @@ compare que les mêmes personnes, sur la même question, à deux jours différen
 Le jour est celui de la séance, pas de la saisie : des feuilles papier se
 recopient souvent le même après-midi.
 
-**La tablette** (`app/static/kiosk-avis.js`) montre une question par écran et
-la lit avec la voix de l'appareil : rien n'est envoyé à un service extérieur.
-Sans JavaScript, toutes les questions restent sur la même page.
+**La tablette** (`app/static/kiosk-avis.js`) montre une question par écran.
+Sans JavaScript, toutes les questions restent sur la même page. Le reste du
+kiosque est décrit au §7.17.
 
 ### 7.13 L'analyse détaillée : lire une fois, n'envoyer que l'onglet ouvert
 
@@ -989,6 +997,34 @@ par `tests/test_mineurs.py` :
 - **Âge inconnu** = adulte : on ne devine pas.
 - L'accord signé écrit aussi `participant.droit_image_statut`, que lisent
   l'appel et les listes : une seule réponse partout.
+
+### 7.17 Le kiosque : un écran à la fois, et rien ne reste pour le suivant
+
+`kiosk/session.html` porte tous les écrans du pointage (nom, première venue,
+motif, signature) et n'en montre qu'un : la personne peut donc continuer quand
+le réseau est coupé. `app/static/kiosk.js` réunit ce que toutes les pages du
+kiosque partagent. À ne pas casser :
+
+- **« Écouter »** ne lit que les textes marqués `data-k-dire`, et seulement avec
+  une voix installée sur l'appareil (`localService`) : les autres voix envoient
+  le texte à un service extérieur. Ne jamais poser `data-k-dire` sur un nom.
+- **La personne suivante** (`data-k-suivante`, ou 20 secondes sans geste après
+  « C'est fait ») repart d'un écran vierge : ni prénom, ni réglages de lecture,
+  ni retour arrière possible.
+- **Aucun nom sur la tablette** : les noms trouvés restent dans la mémoire de
+  la page, jamais dans `localStorage` ni `sessionStorage`, et toutes les réponses
+  du kiosque portent `Cache-Control: private, no-store`. Une tablette volée,
+  même éteinte, ne doit rien livrer.
+- **Un écran abandonné** s'efface après deux minutes sans geste
+  (`oublierSiAbandon`), avec un avertissement 20 secondes avant. Seule exception :
+  une signature faite qui attend le réseau.
+- **La signature** est gardée sous forme de tracé, et envoyée en 700 × 200
+  quelle que soit la tablette : c'est la taille qu'attend la feuille
+  d'émargement. Avant l'envoi, la page vérifie que le serveur répond.
+- **Créer sa fiche** se fait en deux temps : `etape=nom` cherche les fiches
+  proches et ne crée rien, la création vient ensuite.
+- Un seul bouton jaune par écran (`k-btn--actif`), l'action principale. Les
+  tailles sont en `rem` : « Mieux lire » n'a qu'une valeur à changer.
 
 ## 8. Développer et mettre à jour
 

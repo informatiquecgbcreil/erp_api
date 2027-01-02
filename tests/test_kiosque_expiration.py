@@ -42,7 +42,7 @@ def test_reproduction_seance_ouverte_la_veille(app, client, admin_client):
     reponse = client.get(f"/kiosk/session/{seance['token']}")
     assert reponse.status_code == 404
     texte = reponse.get_data(as_text=True)
-    assert "Ce pointage n'est plus ouvert" in texte and "Not Found" not in texte
+    assert "Le pointage est terminé pour cet atelier" in texte and "Not Found" not in texte
     # Page d'émargement : « expiré », plus d'ancien code ni d'ancien QR code.
     page = _emargement(admin_client, seance)
     assert 'data-kiosk-expire="1"' in page and "Pointage tablette expiré" in page

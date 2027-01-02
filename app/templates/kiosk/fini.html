@@ -1,0 +1,17 @@
+{% extends 'kiosk/base.html' %}
+{% from "kiosk/_dessins.html" import coche %}
+{#- Le prénom ne reste pas affiché : au bout de 20 secondes sans geste, l'écran
+    revient seul à « Quel est votre nom ? » (kiosk.js, data-k-retour). -#}
+{% block title %}C'est fait{% endblock %}
+{% block main_class %}k-main--fini{% endblock %}
+{% block body %}
+  {{ coche() }}
+  <h1 class="k-titre" role="status" data-k-dire="C'est fait.">C'est fait, {{ prenom }}</h1>
+  <p class="k-texte" data-k-dire>Votre présence est enregistrée. Bon atelier !</p>
+  <p>Reçu n° {{ recu }}</p>
+  <div class="k-actions" data-k-retour="{{ url_for('kiosk.kiosk_session', token=token) }}" data-k-delai="20">
+    {% if avis_possible %}<a class="k-btn" href="{{ url_for('kiosk.kiosk_feedback', token=token, suite='pointage') }}">Donner mon avis</a>{% endif %}
+    <a class="k-btn k-btn--actif" href="{{ url_for('kiosk.kiosk_session', token=token) }}" data-k-suivante>Personne suivante</a>
+  </div>
+  <p class="k-petit">Sans réponse, l'écran revient tout seul à « Quel est votre nom ? » au bout de 20 secondes.</p>
+{% endblock %}

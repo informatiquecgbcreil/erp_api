@@ -52,5 +52,8 @@ def test_kiosk_page_offline_resilience(app, client):
     assert r.status_code == 200
     body = r.get_data(as_text=True)
     assert "offlineBanner" in body            # bannière hors-ligne
-    assert "kiosk_search_cache_" in body       # cache local de recherche
-    assert "resizeCanvas" in body              # signature responsive
+    assert "dejaVus" in body                   # noms déjà trouvés, en mémoire seulement
+    assert "localStorage" not in body
+    assert "kiosk.js" in body                  # cadre de signature commun
+    commun = client.get("/static/kiosk.js").get_data(as_text=True)
+    assert "resizeCanvas" in commun            # signature responsive
